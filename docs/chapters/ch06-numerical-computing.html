@@ -789,7 +789,7 @@ window.Quarto = {
 </div>
 <div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>R’s <code>sum()</code> uses pairwise summation, splitting the vector in half and summing each half recursively, so that no single running total absorbs a million rounding errors in sequence. For extreme precision, compensated summation algorithms like Kahan’s (1965) track the accumulated error in a separate variable and correct for it at each step.</p>
+<p>R’s <code>sum()</code> adds from left to right and, where the platform supports it, keeps the running total in extended precision, so each addition rounds off much less. The total is rounded to an ordinary double once, at the end. When that is not enough, compensated summation algorithms like Kahan’s (1965) track the accumulated error in a separate variable and correct for it at each step.</p>
 </div>
 </div>
 </div>
@@ -842,7 +842,7 @@ window.Quarto = {
 <span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The naive formula returns a wildly wrong answer (possibly negative, depending on the data), because <code>mean(y^2)</code> and <code>mean(y)^2</code> are both enormous and nearly equal; their difference is noise.</p>
-<p>R’s built-in <code>var()</code> uses a numerically stable one-pass algorithm that avoids this trap. Mathematically equivalent expressions are not numerically equivalent. Prefer formulations that avoid subtracting nearly equal quantities, and when you see unexpected negative values for something that should be positive (a variance, a squared distance), suspect cancellation.</p>
+<p>R’s built-in <code>var()</code> uses a numerically stable two-pass algorithm that avoids this trap: it computes the mean first, then sums the squared deviations from it. Mathematically equivalent expressions are not numerically equivalent. Prefer formulations that avoid subtracting nearly equal quantities, and when you see unexpected negative values for something that should be positive (a variance, a squared distance), suspect cancellation.</p>
 <p>The same problem appears when computing <code>sqrt(x^2 + 1) - 1</code> for small <code>x</code>. As <code>x</code> approaches zero, <code>sqrt(x^2 + 1)</code> rounds to <code>1</code>, and the subtraction gives <code>0</code>, even though the true answer is a small positive number. The algebraically equivalent form <code>x^2 / (sqrt(x^2 + 1) + 1)</code> avoids the cancellation:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fl">1e-8</span></span>

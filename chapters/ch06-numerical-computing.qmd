@@ -95,7 +95,7 @@ The result should be 1. It is 0, because `1e16 + 1` cannot be distinguished from
 
 ::: {.callout-note collapse="true"}
 ## How `sum()` limits the drift
-R's `sum()` uses pairwise summation, splitting the vector in half and summing each half recursively, so that no single running total absorbs a million rounding errors in sequence. For extreme precision, compensated summation algorithms like Kahan's (1965) track the accumulated error in a separate variable and correct for it at each step.
+R's `sum()` adds from left to right and, where the platform supports it, keeps the running total in extended precision, so each addition rounds off much less. The total is rounded to an ordinary double once, at the end. When that is not enough, compensated summation algorithms like Kahan's (1965) track the accumulated error in a separate variable and correct for it at each step.
 :::
 
 Sequences suffer the same problem:
@@ -155,7 +155,7 @@ var(y) * (length(y) - 1) / length(y)
 
 The naive formula returns a wildly wrong answer (possibly negative, depending on the data), because `mean(y^2)` and `mean(y)^2` are both enormous and nearly equal; their difference is noise.
 
-R's built-in `var()` uses a numerically stable\index{numerical stability} one-pass algorithm that avoids this trap. Mathematically equivalent expressions are not numerically equivalent. Prefer formulations that avoid subtracting nearly equal quantities, and when you see unexpected negative values for something that should be positive (a variance, a squared distance), suspect cancellation.
+R's built-in `var()` uses a numerically stable\index{numerical stability} two-pass algorithm that avoids this trap: it computes the mean first, then sums the squared deviations from it. Mathematically equivalent expressions are not numerically equivalent. Prefer formulations that avoid subtracting nearly equal quantities, and when you see unexpected negative values for something that should be positive (a variance, a squared distance), suspect cancellation.
 
 The same problem appears when computing `sqrt(x^2 + 1) - 1` for small `x`. As `x` approaches zero, `sqrt(x^2 + 1)` rounds to `1`, and the subtraction gives `0`, even though the true answer is a small positive number. The algebraically equivalent form `x^2 / (sqrt(x^2 + 1) + 1)` avoids the cancellation:
 
