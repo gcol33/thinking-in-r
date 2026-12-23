@@ -28,15 +28,15 @@ sapply(c(-3, 0, 4, -1, 7), abs)
 sapply(c("hello", "world"), nchar)
 ```
 
-Any function that takes a single argument works here: `abs` computes absolute values, `nchar` counts characters, and you can pass either to `sapply` with the same syntax.
+Any function that can take each element as its only argument works here: `abs` computes absolute values, `nchar` counts characters, and you can pass either to `sapply` with the same syntax.
 
-`sapply` applies your function to each element and then tries to simplify the results into a vector. Every example above returned one value per input, so a vector came back. When the results differ in length or type, `sapply` returns a list instead, and `lapply()`\index{lapply()} always returns a list; @sec-iteration-without-loops covers when each is the right choice.
+`sapply` applies your function to each element and then tries to simplify the results into a vector. Every example above returned one value per input, so a vector came back. Different types can be coerced to a common type. When the results differ in length, `sapply` returns a list instead, and `lapply()`\index{lapply()} always returns a list; @sec-iteration-without-loops covers when each is the right choice.
 
-A function that takes another function as an argument\index{function!as argument} is called a *higher-order function*\index{higher-order function}. `sapply` is the first of many in this book.
+A function that takes another function as an argument\index{function!as argument} or returns one as a result is called a *higher-order function*\index{higher-order function}. `sapply` is the first of many in this book.
 
 ::: {.callout-note collapse="true"}
 ## The lambda calculus connection
-In lambda calculus notation (@sec-church), passing a function to another function is just application:
+In lambda calculus notation (@sec-church), passing a function to another function is just application. Here `xs` stands for a vector of `n` numbers and `f` for a function that returns one number per element:
 
 ```
 sapply = λxs. λf. [f(xs₁), f(xs₂), ..., f(xsₙ)]
@@ -62,7 +62,7 @@ You can pass a named function like `sqrt` to `sapply`. But suppose you need to s
 sapply(1:5, function(x) x^2)
 ```
 
-`function(x) x^2` creates a function right where it is needed, with no name and no assignment; it exists only for this one call to `sapply`, and then it vanishes. This is an *anonymous function*\index{anonymous function}, and you already saw a brief example in @sec-functions-are-values.
+`function(x) x^2` creates a function right where it is needed, with no name and no assignment. This is an *anonymous function*\index{anonymous function}, and you already saw a brief example in @sec-functions-are-values.
 
 Since R 4.1 there is a shorter way to write the same thing:
 
@@ -70,7 +70,7 @@ Since R 4.1 there is a shorter way to write the same thing:
 sapply(1:5, \(x) x^2)
 ```
 
-`\(x)` is shorthand for `function(x)`. The backslash is meant to evoke the Greek letter lambda (λ), which is where the whole idea comes from (@sec-church): in lambda calculus this function is written `λx. x²`.
+`\(x)` is shorthand for `function(x)`. The backslash plays the same role as the Greek letter lambda in `λx. x²` (@sec-church).
 
 Anonymous functions shine when the operation is short and you only need it once:
 
@@ -99,7 +99,7 @@ If you use a function twice, name it. Anonymous functions belong inside `sapply`
 
 ## Storing functions in lists {#sec-functions-in-lists}
 
-Consider a data frame with mixed column types: some numeric, some character, some logical. You want a one-number summary of each column, but `mean` is meaningless for character data and `length(unique(...))` is meaningless for logicals. The brute-force solution is a chain of `if`/`else if` blocks that checks each column's type and calls the right function. That works for three types and gets ugly at six, and every new type means hunting through the chain for the right insertion point.
+Consider a data frame with mixed column types: some numeric, some character, some logical. You want a one-number summary of each column, but `mean` is meaningless for character data and for logicals you want to count the `TRUE`s, which `length(unique(...))` won't do. The brute-force solution is a chain of `if`/`else if` blocks that checks each column's type and calls the right function. That works for three types and gets ugly at six, and every new type means hunting through the chain for the right insertion point.
 
 The summaries themselves are fine; what tangles is the control flow around them. If functions are values, you can store the summaries in a list, keyed by type, and let a single lookup replace the entire chain.
 
@@ -115,11 +115,13 @@ summarizers$character(c("a", "b", "a", "c"))
 summarizers$logical(c(TRUE, FALSE, TRUE, TRUE))
 ```
 
-`summarizers` is a list of three functions, accessed with `$` like any named list element. A list of functions keyed by name is a *dispatch table*: given a key, it returns the function you need. Adding a new type means adding one entry to the list, and the entries that already work never see the change. Package internals, Shiny applications, and testing frameworks all use this pattern to select behavior at runtime.
+`summarizers` is a list of three functions, accessed with `$` like any named list element. If `type <- "numeric"`, you can look up the function by name with double brackets: `summarizers[[type]](1:3)`.
+
+A list of functions keyed by name is a *dispatch table*: given a key, it returns the function you need. Adding a new type means adding one entry to the list, and the entries that already work never see the change. Package internals, Shiny applications, and testing frameworks all use this pattern to select behavior at runtime.
 
 ::: {.callout-note collapse="true"}
 ## Why dispatch tables feel natural in R
-In Church's lambda calculus, functions were values from the start, so a table of them is the ordinary way to hold several alternatives. The `if`/`else` chain is the habit of languages where functions could only be called, never stored.
+In Church's lambda calculus, functions were values from the start. In R you can store them in a list and let `[[` return the one you need. In a language where functions could only be called, never stored, you might write an `if`/`else` chain instead.
 :::
 
 A smaller table makes the shape easier to see:
@@ -136,7 +138,7 @@ transforms$triple(5)
 transforms$negate(5)
 ```
 
-The dispatch table stores functions that already exist. But what if you need to manufacture a function that does not exist yet?
+The dispatch table stores functions that already exist.
 
 
 ### Exercises {.unnumbered}
@@ -168,11 +170,13 @@ add10 <- make_adder(10)
 add10(3)
 ```
 
-`add5` and `add10` are both functions, built by `make_adder` with different values of `n`, and each one remembers the value it was created with\index{function!as return value}. A function that manufactures functions this way is a *function factory*. `add5` remembers 5; `add10` remembers 10. How?
+`add5` and `add10` are both functions, built by `make_adder` with different values of `n`, and each one remembers the value it was created with\index{function!as return value}. A function that manufactures functions this way is a *function factory*. `add5` remembers 5; `add10` remembers 10.
 
-When `make_adder(5)` runs, it creates a local environment where `n = 5`. The returned function `function(x) x + n` was defined inside that environment. When you later call `add5(3)`, R finds `n` through lexical scoping (@sec-scope-first-look): it looks in the environment where the function was defined and finds `n = 5`. But that environment was created during a function call that has already returned. The call is gone. So where does the environment live?
+When `make_adder(5)` runs, it creates a local environment where `n = 5`. The returned function `function(x) x + n` was defined inside that environment. When you later call `add5(3)`, R finds `n` through lexical scoping (@sec-scope-first-look): it looks in the environment where the function was defined and finds `n = 5`. But that environment was created during a function call that has already returned. The call is gone.
 
-It lives with the function. A function that travels with its creation environment is called a *closure*\index{closure}. Every function in R is technically a closure, but the term earns its weight when a function returned by another function captures variables from the enclosing scope. @sec-closures-and-scope shows what else that captured environment can hold: counters, caches, and state that survives between calls.
+The environment lives with the function. A function that travels with its creation environment is called a *closure*\index{closure}. Every function you create with `function` is a closure, but the term earns its weight when a function returned by another function captures variables from the enclosing scope. @sec-closures-and-scope shows what else that captured environment can hold: counters, caches, and state that survives between calls.
+
+Some functions supplied with R, such as `sqrt`, have no enclosing environment. These are called *primitive functions*.
 
 ::: {.callout-note collapse="true"}
 ## The lambda calculus connection
@@ -183,7 +187,7 @@ make_adder = λn. λx. x + n
 make_adder(5) = (λn. λx. x + n)(5) = λx. x + 5
 ```
 
-Replacing `n` with `5` gives a new function, `λx. x + 5`, which is `add5`. The returned function has one argument already filled in: this is the currying from @sec-arguments-defaults, and each call to a function factory is one beta reduction with the returned function as the reduced term.
+Replacing `n` with `5` gives a new function, `λx. x + 5`, which corresponds to `add5`. This is one beta reduction. Writing addition as a function of `n` that returns a function of `x` is the currying from @sec-arguments-defaults. In R, the body of `add5` is still `x + n`, and R looks up `n` in the enclosing environment.
 :::
 
 ```{r}
@@ -198,13 +202,13 @@ twice(7)
 triple(7)
 ```
 
-`make_multiplier` is another function factory, producing `twice` and `triple` from the same template with different values baked in. Function factories appear throughout R, in custom plot themes, parameterized statistical tests, and configured data transformations, and @sec-function-factories covers them in depth. Every function in this chapter so far, passed around, stored in a list, or returned from a factory, has leaned on `+` or `*` to do its work. Are those functions too?
+`make_multiplier` is another function factory, producing `twice` and `triple` from the same template with different values baked in. Function factories appear throughout R, in custom plot themes, parameterized statistical tests, and configured data transformations, and @sec-function-factories covers them in depth. The functions returned by these two factories lean on `+` or `*` to do their work.
 
 
 ### Exercises {.unnumbered}
 
 1. Write a function `make_power` that takes an exponent `n` and returns a function that raises its argument to the `n`th power. Create `square <- make_power(2)` and `cube <- make_power(3)` and test them.
-2. What does `make_adder(0)` return? Is it the identity function?
+2. What does `make_adder(0)` return? Is it an *identity function*, one that returns its input unchanged? (Hint: try `3L` and check the result with `typeof()`.)
 3. Write a function `make_greeter` that takes a greeting string (like `"Hello"` or `"Bonjour"`) and returns a function that takes a name and produces the greeting. Test: `greet_en <- make_greeter("Hello"); greet_en("Alice")` should return `"Hello, Alice"`.
 
 
@@ -216,9 +220,9 @@ Try this:
 `+`(2, 3)
 ```
 
-`+` is a function. It takes two arguments and returns their sum, and when you write `2 + 3`, R translates it to `` `+`(2, 3) ``. The infix notation is syntactic sugar; underneath, it is a function call.
+`+` is a function. It takes two arguments and returns their sum, and when you write `2 + 3`, R translates it to `` `+`(2, 3) ``. Writing `+` between its arguments is called *infix notation*. It is *syntactic sugar*, a convenient way to write the same function call.
 
-The same is true for every operator:
+The same is true for these operators:
 
 ```{r}
 `*`(4, 5)
@@ -226,20 +230,20 @@ The same is true for every operator:
 `&`(TRUE, FALSE)
 ```
 
-It goes further than arithmetic. Indexing with `[` is a function call:
+Indexing with `[` is a function call too:
 
 ```{r}
 x <- c(10, 20, 30)
 `[`(x, 2)
 ```
 
-Accessing a list element with `$` is a function call, and so is assignment with `<-`. Even the curly brace `{` is a function call (it evaluates each expression inside and returns the last one).
+Accessing a list element with `$` is a function call, and so is assignment with `<-`. Even the curly brace `{` is a function call (it evaluates each expression inside and returns the value of the last one).
 
-John Chambers, the creator of S (@sec-s-language), summarized R's design with two principles:
+John Chambers, one of the creators of S (@sec-s-language), summarized R's design with two principles:
 
 > "Everything that exists is an object. Everything that happens is a function call."
 
-Numbers, strings, vectors, functions, even `NULL` are all objects. Addition, comparison, indexing, assignment, and control flow are all function calls. Since functions are themselves objects, the two principles fold into each other.
+Numbers, strings, vectors, functions, even `NULL` are all objects. Addition, comparison, indexing, assignment, and control flow are all function calls.
 
 You can even override built-in operators. (This is a demonstration, not a recommendation.)
 
@@ -253,7 +257,7 @@ rm(`+`)
 2 + 3
 ```
 
-After redefining `+` to mean multiplication, `2 + 3` returns 6. `rm()` removes the custom definition and restores the original. The fact that you *can* redefine `+` shows that it really is just a name bound to a function, like any other name, a value you can inspect, replace, and pass around.
+After redefining `+` to mean multiplication, `2 + 3` returns 6. `rm()` removes the custom definition so R finds the original again. The fact that you *can* redefine `+` shows that it really is just a name bound to a function, like any other name, a value you can inspect, replace, and pass around.
 
 ::: callout-tip
 ## Opinion
@@ -264,5 +268,5 @@ Never redefine built-in operators in real code. The example above exists to show
 ### Exercises {.unnumbered}
 
 1. Rewrite `10 - 3` as an explicit function call using backticks.
-2. Rewrite `x[1]` as an explicit function call. (Hint: `` `[`(x, 1) ``.)
+2. Rewrite `x[1]` as an explicit function call. Check that the two expressions return the same value.
 3. What does `` `{`(1, 2, 3) `` return? Why?

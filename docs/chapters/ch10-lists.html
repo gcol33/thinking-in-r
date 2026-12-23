@@ -113,6 +113,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../custom.css">
 </head>
@@ -656,7 +685,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>You have a penguin. It has a species (character), a body mass (double), and a vector of bill and flipper measurements (also doubles). Try cramming all of that into a single atomic vector and R will coerce everything to character, because vectors are strict: one type, no exceptions (<a href="ch04-vectors.html#sec-coercion" class="quarto-xref"><span>Section 4.3</span></a>). The species survives, the numbers become strings, and the measurements lose their identity as a group. What you need is a container that keeps each piece intact, preserving its type and its shape, without flattening or coercing anything. R calls that container a list.</p>
+<p>You have a penguin. It has a species (character), a body mass (double), and a vector of bill and flipper measurements (also doubles). Try cramming all of that into a single atomic vector and R will coerce everything to character, because atomic vectors are strict: one type, no exceptions (<a href="ch04-vectors.html#sec-coercion" class="quarto-xref"><span>Section 4.3</span></a>). The species survives, the numbers become strings, and the measurements lose their identity as a group. What you need is a container that keeps each piece intact, preserving its type and its shape, without flattening or coercing anything. R calls that container a list.</p>
 <section id="sec-why-lists" class="level2" data-number="10.1">
 <h2 data-number="10.1" class="anchored" data-anchor-id="sec-why-lists"><span class="header-section-number">10.1</span> Why lists exist</h2>
 <p>Put the three pieces in a list and each one keeps its type:</p>
@@ -676,14 +705,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; $measurements</span></span>
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1]  39.1  18.7 181.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>species</code> is still a character scalar, <code>mass</code> a numeric scalar, <code>measurements</code> a numeric vector of length 3. Nothing was coerced. This is what makes a list heterogeneous: each element can be a number, a string, a vector of any length, a function, or another list, and none of them interferes with the others.</p>
+<p><code>species</code> is still a character vector of length 1, <code>mass</code> a numeric vector of length 1, <code>measurements</code> a numeric vector of length 3. Nothing was coerced. This is what makes a list heterogeneous: each element can be a number, a string, a vector of any length, a function, or another list, and none of them interferes with the others.</p>
 <p><code>typeof()</code> puts a name on the container:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(penguin)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "list"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>R’s documentation calls this a <em>generic vector</em>, to set it apart from the atomic vectors of <a href="ch04-vectors.html#sec-atomic-vectors" class="quarto-xref"><span>Section 4.2</span></a>.</p>
-<p>You already used one in <a href="ch07-functions-are-values.html#sec-functions-in-lists" class="quarto-xref"><span>Section 7.3</span></a> when you stored functions as named elements. A list is the same structure whether it holds numbers, strings, or functions; getting the right element back out is where the care is needed.</p>
+<p>You already used one in <a href="ch07-functions-are-values.html#sec-functions-in-lists" class="quarto-xref"><span>Section 7.3</span></a> when you stored functions as named elements. A list is the same structure whether it holds numbers, strings, or functions.</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -724,7 +753,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(x[[<span class="dv">1</span>]])</span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "double"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Now it is the number 10, with no list around it. Think of the list as a train where each carriage holds its own cargo. <code>x[1]</code> returns the first carriage still attached to the train, and <code>x[[1]]</code> opens the carriage and pulls out what is inside.</p>
+<p>Now it is the number 10, with no list around it. Think of the list as a train where each carriage holds its own cargo. <code>x[1]</code> returns the first carriage as a train of its own, and <code>x[[1]]</code> opens the carriage and pulls out what is inside.</p>
 <div id="fig-list-train" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-list-train-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -736,14 +765,15 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 </figure>
 </div>
 <p><code>[</code> keeps the container and <code>[[</code> removes it, and mixing the two up is the most common source of confusion with lists.</p>
-<p><code>$</code> is shorthand for <code>[[</code> with a name:</p>
+<p><code>$</code> is shorthand for <code>[[</code> with a full name:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>x<span class="sc">$</span>b</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1 2 3</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>x[[<span class="st">"b"</span>]]</span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1 2 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Both return the same thing. <code>$</code> is convenient for interactive use, but <code>[[</code> is necessary when the name is stored in a variable:</p>
+<p>Both return the same thing. Try <code>penguin$meas</code> and <code>penguin[["meas"]]</code>. <code>$</code> accepts an unambiguous abbreviation, while <code>[[</code> requires an exact match by default.</p>
+<p><code>$</code> is convenient for interactive use, but <code>[[</code> is necessary when the name is stored in a variable:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>key <span class="ot">&lt;-</span> <span class="st">"b"</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>x[[key]]</span>
@@ -769,7 +799,7 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 <span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; $c</span></span>
 <span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "hello"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>But <code>[[</code> only works with a single index, extracting one element at a time.</p>
+<p>But <code>[[</code> extracts one element at a time. Give it several positions and it follows them in order: <code>x[[c(2, 3)]]</code> means <code>x[[2]][[3]]</code>.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -825,15 +855,15 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 <span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   .. ..$ count: num 68</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>str()</code> is the single most useful function for lists. It works on any R object, but with lists it shows you the nesting, the types, and the lengths in one compact summary. Get in the habit of calling it on anything you did not build yourself.</p>
-<p>This is why R’s documentation also calls lists <em>recursive vectors</em>: an element can itself be a list, so one list can grow into a tree of any depth.</p>
-<p>Inspecting is only half the problem. How do you reach into the tree and pull out what you need? Chain <code>[[</code> or <code>$</code>:</p>
+<p>Lists are also called <em>recursive vectors</em>: an element can itself be a list.</p>
+<p>How do you reach into the tree and pull out what you need? Chain <code>[[</code> or <code>$</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>study<span class="sc">$</span>species[[<span class="dv">1</span>]]<span class="sc">$</span>name</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "Adelie"</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>study[[<span class="st">"species"</span>]][[<span class="dv">2</span>]][[<span class="st">"count"</span>]]</span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 124</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Each <code>[[</code> or <code>$</code> steps one level deeper: <code>study$species</code> is a list of three lists, <code>study$species[[1]]</code> is the first of those, and <code>study$species[[1]]$name</code> is the string <code>"Adelie"</code>. Sub-lists are branches and atomic values are leaves, which is also the shape of a file system, of a JSON document from a web API, and of the object <code>lm()</code> returns. All of them read into R as nested lists because all of them are trees.</p>
+<p>Each <code>[[</code> or <code>$</code> steps one level deeper: <code>study$species</code> is a list of three lists, <code>study$species[[1]]</code> is the first of those, and <code>study$species[[1]]$name</code> is the string <code>"Adelie"</code>. Sub-lists are branches and atomic values are leaves, which is also the shape of a file system, of a JSON (JavaScript Object Notation) document from a website, and of the object <code>lm()</code> returns. All of them can be represented in R as nested lists because all of them are trees.</p>
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
@@ -865,12 +895,12 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 <span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  [9] "xlevels"       "call"          "terms"         "model"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>fit$coefficients</code>, <code>fit$residuals</code>, and <code>fit$fitted.values</code> are ordinary <code>$</code> extractions on a list. The <code>"lm"</code> class attribute changes how R prints and summarizes the object, not how you get data out of it.</p>
-<p>Data frames (<a href="ch11-data-frames.html" class="quarto-xref"><span>Chapter 11</span></a>), model objects, and environments are all lists (or list-like structures) with different rules about what they can contain. The most interesting rule is also the simplest: what happens when every element is a vector of the same length?</p>
+<p>Data frames (<a href="ch11-data-frames.html" class="quarto-xref"><span>Chapter 11</span></a>), model objects, and environments are all lists (or list-like structures) with different rules about what they can contain.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
 <li>Run <code>typeof()</code> on a data frame you create. Then run <code>is.list()</code> on it. What do you conclude?</li>
-<li>Fit a model with <code>lm(Sepal.Length ~ Petal.Length, data = iris)</code>. Use <code>names()</code> to see its elements, then extract the R-squared from <code>summary()</code> of the fit. (Hint: <code>str(summary(fit))</code> will help.)</li>
+<li>Fit a model with <code>fit &lt;- lm(Sepal.Length ~ Petal.Length, data = iris)</code>. Use <code>names()</code> to see its elements, then extract R-squared (the fraction of the variation in sepal length the model explains) from <code>summary()</code> of the fit. (Hint: <code>str(summary(fit))</code> will help.)</li>
 <li>What does <code>length()</code> return for a data frame with 5 columns and 100 rows? Why?</li>
 </ol>
 </section>
@@ -908,14 +938,14 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 <span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  $ d: chr "new"</span></span>
 <span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  $ e: NULL</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Now <code>e</code> exists and its value is <code>NULL</code>. The single-bracket assignment with <code>list(NULL)</code> is the only way to store an actual <code>NULL</code> in a list, an asymmetry worth memorizing because it bites everyone at least once.</p>
+<p>Now <code>e</code> exists and its value is <code>NULL</code>. The single-bracket assignment with <code>list(NULL)</code> stores an actual <code>NULL</code> where <code>x$e &lt;- NULL</code> would delete <code>e</code>, an asymmetry worth memorizing because it bites everyone at least once.</p>
 <p>Replacing an element is just assignment to an existing name:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>x<span class="sc">$</span>a <span class="ot">&lt;-</span> <span class="dv">100</span></span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>x<span class="sc">$</span>a</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>R uses copy-on-modify for lists, the same semantics as for vectors (<a href="ch09-complexity-and-algorithms.html#sec-space-complexity" class="quarto-xref"><span>Section 9.4</span></a>): it copies only the parts that change, not the entire structure, so for practical purposes you can treat assignment as modifying in place.</p>
+<p>R uses copy-on-modify for lists, the same semantics as for vectors (<a href="ch09-complexity-and-algorithms.html#sec-space-complexity" class="quarto-xref"><span>Section 9.4</span></a>): when you change one element of a shared list, R copies the list of references and leaves the unchanged elements shared.</p>
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">
@@ -927,7 +957,7 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 </section>
 <section id="sec-linked-lists" class="level2" data-number="10.6">
 <h2 data-number="10.6" class="anchored" data-anchor-id="sec-linked-lists"><span class="header-section-number">10.6</span> Linked lists</h2>
-<p>Three one-line functions are enough to build a data structure R does not ship with:</p>
+<p>Three one-line functions are enough to build a chain of lists:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>cons <span class="ot">&lt;-</span> <span class="cf">function</span>(head, tail) <span class="fu">list</span>(<span class="at">head =</span> head, <span class="at">tail =</span> tail)</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>car  <span class="ot">&lt;-</span> <span class="cf">function</span>(lst) lst<span class="sc">$</span>head</span>
@@ -954,7 +984,7 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 <span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ll_to_vector</span>(ll)</span>
 <span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1 2 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Adding a node at the front costs one <code>cons</code> call however long the chain is, while reaching element <em>k</em> means following <em>k</em> <code>tail</code> pointers. An R vector is the reverse: element <em>k</em> is one address computation away, and putting a value in front copies everything. R does not use linked lists for everyday work because <code>sum()</code>, and the BLAS routines behind matrix algebra, expect one contiguous block of doubles that a C loop can walk with a pointer, and a linked list scatters its nodes across memory. R’s own lists are contiguous arrays of pointers too, which is why <code>x[[k]]</code> on a list is O(1). Lisp made the cons cell its primary structure instead, which is where the names come from.</p>
+<p>Adding a node at the front costs one <code>cons</code> call however long the chain is, while reaching element <em>k</em> means following <span class="math inline">\(k - 1\)</span> <code>tail</code> pointers. An R vector is the reverse: element <em>k</em> is one address computation away, and putting a value in front copies everything. For a vector of doubles, the C loop in <code>sum()</code> can walk one contiguous block of memory with a pointer. The BLAS routines behind matrix multiplication also work on arrays of numbers. A linked list scatters its nodes across memory. R’s own lists are contiguous arrays of pointers too, which is why <code>x[[k]]</code> on a list is O(1). Lisp made the two-part node, or <em>cons cell</em>, its primary structure instead, which is where the names come from.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -967,8 +997,9 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 </div>
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>The names <code>car</code> and <code>cdr</code> come from Lisp, where in 1958 they abbreviated “contents of the address register” and “contents of the decrement register”, the two halves of a machine word on the IBM 704. The structure itself is older. In lambda calculus a pair is <code>λh.λt.λf. f h t</code>, a function that captures two values and waits for a selector; <code>car</code> passes a selector that returns the first value and <code>cdr</code> one that returns the second. A linked list is a chain of such pairs ending in a nil value, and <code>cons</code>, <code>car</code>, and <code>cdr</code> remain the standard names for the three operations across functional languages.</p>
-<p>R and Lisp descend from the same calculus, but the engineering diverged early. Lisp built up answers one <code>cons</code> at a time, peeling the head off a list and recurring on the tail. R committed to contiguous arrays that the C runtime walks in one pass, and that choice propagated: R has <code>sapply</code> where Lisp has <code>mapcar</code>, and <code>[</code> extracts by position where Lisp peels from the front. The linked-list code above shows what the other branch of the family looks like from the inside.</p>
+<p>On the IBM 704, where John McCarthy and his colleagues began implementing Lisp in 1958, the address and decrement fields each held a 15-bit pointer in a 36-bit word. Steve Russell, who wrote the first Lisp interpreter, recalled the names <code>car</code> and <code>cdr</code> as “Contents of Address of Register” and “Contents of Decrement of Register”. The structure itself is older. In lambda calculus a pair is built with <code>λh.λt.λf. f h t</code>, a function that captures two values and waits for a selector; <code>car</code> passes a selector that returns the first value and <code>cdr</code> one that returns the second. A linked list is a chain of such pairs ending in a nil value, and <code>cons</code>, <code>car</code>, and <code>cdr</code> remain the standard names for the three operations in Common Lisp.</p>
+<p>R and Lisp descend from the same calculus, but the engineering diverged early. Lisp built up answers one <code>cons</code> at a time, peeling the head off a list and recurring on the tail. R committed to contiguous arrays that the C runtime walks in one pass. R has <code>sapply</code> where Lisp has <code>mapcar</code>, and <code>[</code> extracts by position where Lisp peels from the front.</p>
+<p>R still uses linked lists internally. Try <code>typeof(formals(cons))</code>. The parameters of <code>cons</code> are stored in a linked list called a <em>pairlist</em>.</p>
 </div>
 </div>
 </div>

@@ -5,9 +5,9 @@
 source(here::here("_common.R"))
 ```
 
-You have a column of dates in three different formats, a species column that plots in the wrong order, and a free-text field full of trailing whitespace and inconsistent capitalization. Strings, factors, and dates each get a section here and a tidyverse package of their own. The three sections are independent; skip to whichever one is causing you trouble right now.
+You have a column of dates in three different formats, a species column that plots in the wrong order, and a free-text field full of trailing whitespace and inconsistent capitalization. The three sections are independent; skip to whichever one is causing you trouble right now.
 
-We will use the `palmerpenguins` dataset throughout. Load it and the three packages now:
+We will use the `penguins` dataset from `palmerpenguins` throughout. Load `palmerpenguins` and the three tidyverse packages now:
 
 ```{r}
 library(palmerpenguins)
@@ -25,19 +25,19 @@ typeof(x)
 length(x)
 ```
 
-A string\index{string}\index{character} in R is a character vector of length 1. There is no separate string type; `"hello"` is `character(1)`, the same kind of atomic vector you met in @sec-atomic-vectors. Double quotes and single quotes both work. Pick one and stick with it.
+A string\index{string}\index{character} in R is a character vector of length 1. There is no separate string type; `"hello"` is a character vector, the same kind of atomic vector you met in @sec-atomic-vectors. Double quotes and single quotes both work. Pick one and stick with it.
 
 ::: callout-tip
 ## Opinion
-Use double quotes. R's own style guide does, and so does most code you will encounter in the wild. Single quotes earn their keep inside double-quoted strings: `"it's easy"`.
+Use double quotes. The tidyverse style guide does, and so does most code you will encounter in the wild. Single quotes earn their keep inside double-quoted strings: `"it's easy"`.
 :::
 
-R uses UTF-8\index{UTF-8}\index{encoding} as its modern string encoding. If accented characters come out garbled, the file is probably Latin-1; `stringr::str_conv()` or `readr::locale(encoding = "latin1")` handles that.
+R uses UTF-8\index{UTF-8}, an encoding\index{encoding} that represents text as a sequence of bytes. If accented characters come out garbled, the file may be Latin-1. In that case, use `readr::locale(encoding = "latin1")` when reading the file or `stringr::str_conv()` on the original bytes.
 
 ::: {.callout-note collapse="true"}
 ## Where UTF-8 comes from
 
-UTF-8 was designed by Ken Thompson and Rob Pike on a placemat in a New Jersey diner in September 1992. It is backward-compatible with ASCII, self-synchronizing, and variable-width (one to four bytes per character).
+In September 1992, over dinner with Rob Pike at a New Jersey diner, Ken Thompson worked out the design of UTF-8 on a placemat. It keeps the codes for English letters, digits, and punctuation from ASCII and uses one to four bytes per character. It is self-synchronizing, meaning that if you start reading in the middle of a character, you can tell where the next one begins.
 :::
 
 Special characters use backslash escapes: `\n` (newline), `\t` (tab), `\\` (literal backslash). Compare `print()` and `cat()`:
@@ -58,7 +58,7 @@ paste0("Gentoo", "penguin")
 sprintf("The %s weighs %d grams", "Gentoo", 5200)
 ```
 
-`nchar()` counts characters, `paste()`\index{paste()} joins with a space, `paste0()` joins without, and `sprintf()` does formatted substitution borrowing syntax from C. These work, but they are inconsistent in argument order and `NA` handling, and inconsistency compounds fast once you start chaining operations. What would a consistent interface look like?
+`nchar()` counts characters, `paste()`\index{paste()} joins with a space, `paste0()` joins without, and `sprintf()` does formatted substitution borrowing syntax from C. These work, but they are inconsistent in argument order and `NA` handling, and inconsistency compounds fast once you start chaining operations.
 
 
 ### Exercises {.unnumbered}
@@ -76,7 +76,7 @@ str_sub("penguin", 1, 4)
 str_c("Gentoo", "penguin", sep = " ")
 ```
 
-`str_length()` counts characters like `nchar()`, `str_sub()` extracts by position, and `str_c()` combines strings. Every function in stringr\index{stringr (package)} follows the same rule: the name starts with `str_`, the string is the first argument, and the pattern, when there is one, comes second. Once you know the convention you can guess a function's name before looking it up. Where `paste()` turns a missing value into the text `"NA"`, `str_c()` keeps it missing:
+`str_length()` counts characters like `nchar()`, `str_sub()` extracts by position, and `str_c()` combines strings. Most functions in stringr\index{stringr (package)} follow the same rule: the name starts with `str_`, the string is the first argument, and the pattern, when there is one, comes second. Once you know the convention you can guess a function's name before looking it up. Where `paste()` turns a missing value into the text `"NA"`, `str_c()` keeps it missing:
 
 ```{r}
 paste("hello", NA)
@@ -139,7 +139,7 @@ sum(str_detect(penguins$species, "Adelie"))
 str_detect(c("Hello", "world", "R"), "^[A-Z]")
 ```
 
-`^` anchors the match to the start of the string and `[A-Z]` matches one capital letter. A pattern like this is a regular expression\index{regular expression}\index{regex}, a small language for describing text\index{pattern matching}, and the same patterns work in Python, JavaScript, and `grep` on the command line. `str_view()` shows what a pattern matches, which makes it the tool to build one with:
+`^` anchors the match to the start of the string and `[A-Z]` matches one capital letter from A to Z. A pattern like this is a regular expression\index{regular expression}\index{regex}, a small language for describing text\index{pattern matching}, and many of the same patterns work in Python, JavaScript, and `grep` on the command line. `str_view()` shows what a pattern matches, which makes it the tool to build one with:
 
 ```{r}
 fruits <- c("apple", "banana", "cherry", "date", "elderberry")
@@ -160,25 +160,25 @@ str_extract("penguin weighs 5200 grams", "\\d+")
 
 | Pattern | Matches |
 |---------|---------|
-| `.` | Any single character |
+| `.` | Any single character except a line break |
 | `^` | Start of string |
 | `$` | End of string |
 | `[abc]` | Any of a, b, or c |
-| `[0-9]` | Any digit |
+| `[0-9]` | A digit from 0 to 9 |
 | `+` | One or more of the preceding |
 | `*` | Zero or more of the preceding |
 | `?` | Zero or one of the preceding |
 | `(A|B)` | A or B (alternation) |
-| `\\d` | Digit (same as `[0-9]`) |
+| `\\d` | A decimal digit in any script |
 | `\\s` | Whitespace |
-| `\\w` | Word character (letter, digit, underscore) |
+| `\\w` | Word character (e.g., letter, digit, underscore) |
 
-`?regex` has the full reference.
+For the patterns stringr accepts, see `vignette("regular-expressions", package = "stringr")`.
 
 ::: {.callout-note collapse="true"}
 ## Where regular expressions come from
 
-Regular expressions come from formal language theory, where Stephen Kleene\index{Kleene, Stephen} defined regular languages in 1956 using concatenation, alternation, and closure (repetition). Ken Thompson implemented them in the QED editor in 1968 and `grep` in 1973; the `*` quantifier is still called the *Kleene star*, after Kleene.
+Regular expressions come from formal language theory, where Stephen Kleene\index{Kleene, Stephen} defined regular languages in 1956 using concatenation (joining), alternation (choice), and closure (repetition). Ken Thompson implemented them in the QED editor and published his algorithm in 1968. By 1973 they were in his Unix command `grep`. The `*` quantifier is still called the *Kleene star*, after Kleene.
 :::
 
 ::: callout-tip
@@ -197,7 +197,7 @@ You do not need to memorize regex. Know that it exists, know the basics from the
 
 ## Why factors exist {#sec-why-factors}
 
-Strings handle free text. Species, island, and treatment group are a different kind of column: a fixed set of values, and an order among them that matters for plots and models. Plot penguin species as a bar chart and the bars come out alphabetically, Adelie, Chinstrap, Gentoo. A character vector carries no ordering, so there is no way to tell the plot to put Gentoo first. R's answer is to store such a column as integers with labels:
+Strings handle free text. Species, island, and treatment group are a different kind of column: a fixed set of values, and an order among them that matters for plots and models. Plot penguin species as a bar chart and the bars come out alphabetically, Adelie, Chinstrap, Gentoo. A character vector carries no ordering, so the vector itself cannot tell the plot to put Gentoo first. R's answer is to store such a column as integers with labels:
 
 ```{r}
 x <- factor(c("male", "female", "female"))
@@ -206,19 +206,23 @@ typeof(x)
 unclass(x)
 ```
 
-`typeof()` returns `"integer"`, and `unclass()` strips the shell to show what is stored: `2, 1, 1` with a lookup table, `1 = "female"` and `2 = "male"`, alphabetical by default. This is a factor\index{factor}.
+`typeof()` returns `"integer"`, and `unclass()` strips the shell to show what is stored: `2, 1, 1` with a lookup table, `1 = "female"` and `2 = "male"`, alphabetical by default. This is a factor\index{factor}. The labels in the lookup table are its *levels*.
 
-The lookup table saves memory, and it does something more useful than that. Ten thousand observations of three species are ten thousand integers and a three-entry table rather than ten thousand copies of the string `"Adelie"`. The declared levels are also a contract: once `factor(species, levels = c("Adelie", "Chinstrap", "Gentoo"))` has run, those three values can appear in the column and nothing else, so a typo such as `"adelie"` fails at assignment instead of turning into a fourth species inside a model. The same contract lets `lm()` build a dummy variable for every level, including one absent from the subset you happen to be fitting.
+The lookup table saves memory. Ten thousand observations of three species are ten thousand integers and a three-entry table. A character vector stores ten thousand pointers to the three names, and in 64-bit R a pointer takes twice as much space as an integer.
+
+The declared levels are also a contract: if you create a factor with `factor(species, levels = c("Adelie", "Chinstrap", "Gentoo"))`, a typo such as `"adelie"` becomes `NA` instead of turning into a fourth species inside a model. Assign `"adelie"` to an element later and you get a warning as well as an `NA`.
+
+By default, `lm()` drops levels absent from the subset you happen to be fitting and uses the first remaining level as the reference group. For each of the others it builds a dummy variable, a column of ones for that group and zeros for the rest.
 
 ::: {.callout-note collapse="true"}
 ## Sum types
 
-In type theory a factor is a *sum type*: the structure of a logical value (@sec-logical-vectors), generalized from two variants (`Bool = TRUE | FALSE`) to *n* (`Species = Adelie | Chinstrap | Gentoo`). A data frame combines fields with AND, the product type from the previous chapter; a factor chooses one variant with OR.
+In type theory the set of levels of a factor is a *sum type*: the structure of a Boolean value (@sec-logical-vectors), generalized from two variants (`Bool = TRUE | FALSE`) to *n* (`Species = Adelie | Chinstrap | Gentoo`). A data frame combines fields with AND, the product type from the previous chapter; a factor chooses one variant with OR.
 :::
 
 The old `data.frame()` default converted strings to factors (@sec-creating-data-frames), which is why so much older code carries the `stringsAsFactors = FALSE` incantation.
 
-Factors earn their place wherever the set of values or their order matters: the order of bars, legends, and facets in a plot; the levels that `lm()` and `glm()` turn into coefficients; months, Likert scales, treatment groups. For filtering and counting, a character vector is fine. The moment a plot needs its bars in an order that tells a story, you will reach for factors, and then the question is how to rearrange the levels without pain.
+Factors earn their place wherever the set of values or their order matters: the order of bars, legends, and facets (panels) in a plot; the levels that `lm()` and `glm()` turn into coefficients; months, Likert scales ("strongly disagree" to "strongly agree"), treatment groups. For filtering and counting, a character vector is fine. The moment a plot needs its bars in an order that tells a story, you will reach for factors, and then the question is how to rearrange the levels without pain.
 
 
 ### Exercises {.unnumbered}
@@ -237,7 +241,7 @@ sizes <- factor(c("small", "medium", "large"), levels = c("small", "medium", "la
 sizes
 ```
 
-The `levels`\index{levels} argument controls the allowed values and their order. Without it, R defaults to alphabetical, which is why "high" comes before "low" and plots look wrong. But manually specifying levels for every factor in every analysis gets tedious fast, and tedium breeds errors.
+The `levels`\index{levels} argument controls the allowed values and their order. Without it, R defaults to alphabetical, which is why "high" comes before "low" and plots look wrong.
 
 forcats\index{forcats (package)} provides cleaner tools, all starting with `fct_`:
 
@@ -275,19 +279,19 @@ ggplot(penguins_clean, aes(x = fct_reorder(species, body_mass_g, median), y = bo
   labs(x = "Species (ordered by median body mass)", y = "Body mass (g)")
 ```
 
-Without `fct_reorder()`, species appear alphabetically: Adelie, Chinstrap, Gentoo. With it, they appear in order of median body mass, and the axis now carries information about the penguins instead of about the alphabet.
+Without `fct_reorder()`, species appear alphabetically: Adelie, Chinstrap, Gentoo. With it, they appear in order of median body mass, and the axis now carries information about the penguins instead of about the alphabet. Here the two orders happen to agree: Adelie and Chinstrap tie at 3,700 g and Gentoo comes last at 5,000 g.
 
 
 ### Exercises {.unnumbered}
 
 1. Use `fct_infreq()` on `penguins$island` to see which island has the most observations.
 2. Use `fct_lump_n()` with `n = 1` on `penguins$species`. What happens?
-3. Create a bar chart of `penguins$species` with bars ordered by frequency (hint: `fct_infreq()` inside `aes()`).
+3. Create a bar chart of `penguins$species` with bars ordered by frequency (hint: start with `ggplot(penguins, aes(x = species)) + geom_bar()` and use `fct_infreq()` inside `aes()`).
 
 
 ## Dates and times {#sec-dates-times}
 
-Add one month to January 31. February 28? February 31, which does not exist? An error? Reasonable tools disagree, and the disagreement is a hint of what date arithmetic has to handle: months of different lengths, leap years, time zones, and daylight-saving transitions. Start with what R stores:
+Add one month to January 31. February 28? February 31, which does not exist? An error? Date arithmetic has to handle months of different lengths, leap years, time zones, and daylight-saving transitions. Start with what R stores:
 
 ```{r}
 today <- Sys.Date()
@@ -296,7 +300,7 @@ typeof(today)
 unclass(today)
 ```
 
-A `Date`\index{Date} is a double counting days since 1970-01-01. The epoch comes from Unix, which measured time in seconds from that date, and R, Python, JavaScript, and most databases inherit it. For a date with a time of day, R has `POSIXct`\index{POSIXct}, seconds since the same epoch and the class to use in data frames, and `POSIXlt`, the same instant stored as a named list of components, which you will rarely need.
+A `Date`\index{Date} is a double counting days since 1970-01-01. This starting date, called the *epoch*, comes from Unix, which measured time in seconds from that date, and R, Python, and JavaScript inherit it. For a date with a time of day, R has `POSIXct`\index{POSIXct}, seconds since the same epoch and the class to use in data frames, and `POSIXlt`, the same instant stored as a named list of components, which you will rarely need.
 
 ::: {.callout-note collapse="true"}
 ## The Year 2038 problem
@@ -310,13 +314,13 @@ Date arithmetic works as you would expect:
 as.Date("2026-03-07") - as.Date("2026-01-01")
 ```
 
-R returns a `difftime` object. Subtraction works, and so does addition with scalars:
+R returns a `difftime` object, a time difference with units. Subtraction works, and so does addition with scalars:
 
 ```{r}
 as.Date("2026-01-01") + 30
 ```
 
-The base R parsing function is `as.Date()`, which expects ISO 8601 format (`"YYYY-MM-DD"`) by default:
+The base R parsing function is `as.Date()`, which tries ISO 8601 format (`"YYYY-MM-DD"`) and then `"YYYY/MM/DD"` by default:
 
 ```{r}
 as.Date("2026-03-07")
@@ -394,11 +398,13 @@ x + days(1)
 x + ddays(1)
 ```
 
-The period lands at noon the next day; the duration lands at one o'clock, 86,400 seconds later. For most work, periods (`days()`, `months()`, `years()`) are what you want, and durations (`ddays()`, `dhours()`) are for physical time, the kind a stopwatch measures. A third kind of span, the interval, is anchored at a start and an end:
+The period lands at noon the next day; the duration lands at one o'clock, 86,400 seconds later. For most work, periods (`days()`, `months()`, `years()`) are what you want, and durations (`ddays()`, `dhours()`) are for physical time, the kind a stopwatch measures. A third kind of span, the interval, is anchored at a start and an end.
+
+Here `%/%` counts how many whole years fit in the interval:
 
 ```{r}
-# How old is R? (first public release: 1993-08-01)
-interval(ymd("1993-08-01"), Sys.Date()) %/% years(1)
+# How old is R? (counting from Ross Ihaka's announcement on 1993-08-04)
+interval(ymd("1993-08-04"), Sys.Date()) %/% years(1)
 ```
 
 ::: callout-tip
@@ -409,7 +415,7 @@ Parse with lubridate, extract with lubridate, do arithmetic with lubridate. Reac
 
 ### Exercises {.unnumbered}
 
-1. Parse the following dates: `"15-Jan-2024"`, `"2024/06/30"`, `"December 25, 2023"`. Which lubridate function does each need?
+1. Parse the following dates: `"15-Jan-2024"`, `"2024/06/30"`, `"December 25, 2023"`. Which lubridate function does each need? If your computer expects month names in another language, add `locale = "C"` for English.
 2. What day of the week were you born? Use `ymd()` and `wday(label = TRUE)`.
 3. Compute the number of days between `"2020-03-01"` and `"2026-03-01"`. Then compute the number of months using `interval()` and `%/%`.
 
@@ -418,12 +424,12 @@ Parse with lubridate, extract with lubridate, do arithmetic with lubridate. Reac
 
 Each of these data types has a matching tidyverse package:
 
-| Data type | Base R | Tidyverse package | Prefix |
+| Data type | Base R | Tidyverse package | Prefix or examples |
 |-----------|--------|--------------------|--------|
 | Text | `paste()`, `grep()`, `sub()` | stringr | `str_` |
 | Categories | `factor()`, `levels()` | forcats | `fct_` |
 | Dates | `as.Date()`, `Sys.Date()` | lubridate | `ymd()`, `year()`, ... |
 
-The tidyverse packages give these operations a consistent interface and naming scheme. In some cases, such as `str_detect()` beside `grepl()`, the difference is cosmetic; in others, such as the `NA` handling of `str_c()` or the choice between `+` and `%m+%`, the package makes a decision that base R leaves to you.
+The tidyverse packages give these operations a consistent interface and naming scheme. Even where the difference looks cosmetic, as with `str_detect()` beside `grepl()`, the two can disagree. `str_detect(NA, "a")` returns `NA` and `grepl("a", NA)` returns `FALSE`.
 
 Data frames need data, so @sec-reading-writing-data deals with getting files off disk and into R. After that the pieces combine: `str_detect()` inside `filter()`, `fct_reorder()` inside `ggplot()`, date arithmetic inside `mutate()`.

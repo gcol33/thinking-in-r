@@ -688,10 +688,10 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.1</span> <span class="sc">+</span> <span class="fl">0.2</span> <span class="sc">==</span> <span class="fl">0.3</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>This is not a bug. Every number you type into R is an approximation, and operations on those approximations do not always behave the way real arithmetic does. Most of the time the approximation is so good that you never notice it. This chapter shows you the cases where it matters, how to recognize the traps, and how to work with R’s matrix algebra tools. The first four sections (storage, traps, cancellation, integers) are for every R user. The rest covers numerical stability and matrix algebra; a reading guide marks where you can skip ahead if you are new to R.</p>
+<p>R stores numbers with finite precision. Many familiar decimal fractions, including 0.1 and 0.2, can only be stored approximately, so calculations involving them can differ slightly from exact arithmetic. These differences are usually small enough to go unnoticed. The first four sections cover number storage, common numerical errors, cancellation, and integers, and are useful for every R user. The remaining sections cover numerical stability and matrix algebra, with a reading guide to help you choose a path through them.</p>
 <section id="sec-how-r-stores-numbers" class="level2" data-number="6.1">
 <h2 data-number="6.1" class="anchored" data-anchor-id="sec-how-r-stores-numbers"><span class="header-section-number">6.1</span> How R stores numbers</h2>
-<p>Ask R to print <code>0.1</code> with twenty decimal places:</p>
+<p>Ask R to print <code>0.1</code>, <code>0.2</code>, and <code>0.3</code> with twenty decimal places:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sprintf</span>(<span class="st">"%.20f"</span>, <span class="fl">0.1</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "0.10000000000000000555"</span></span>
@@ -700,7 +700,32 @@ window.Quarto = {
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">sprintf</span>(<span class="st">"%.20f"</span>, <span class="fl">0.3</span>)</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "0.29999999999999998890"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>None of these are the decimal values you typed; they are the closest numbers R can store. By default R keeps every number as a 64-bit double-precision floating-point value, following the IEEE 754 standard: 1 bit for the sign, 11 for the exponent, 52 for the significand (the significant digits). That buys you roughly 15 to 16 significant decimal digits and a range from about 5e-324 to 1.8e308, and it leaves a sliver of space between what you write and what R stores. Every trap in this chapter traces back to that sliver.</p>
+<p>Each result shows the nearest representable value to the decimal fraction you typed, rounded to twenty decimal places.</p>
+<p>In decimal notation, each position represents a power of ten. The number 13 means one ten and three ones. Binary notation works the same way with powers of two. Its digits, called <em>bits</em>, each hold either 0 or 1:</p>
+<pre class="text"><code>Place value:   8  4  2  1
+Binary digit:  1  1  0  1</code></pre>
+<p>The binary number <code>1101</code> therefore means <span class="math inline">\(8 + 4 + 1 = 13\)</span>. Adding more positions lets us represent larger integers.</p>
+<p>R has two common types for storing numbers:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">13</span>L)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "integer"</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">13</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "double"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The <code>L</code> suffix requests R’s integer type, which uses 32 bits per value. These bits encode signed whole numbers, with one pattern reserved for the missing value <code>NA</code>. Every integer within the supported range is stored exactly.</p>
+<p>Without the suffix, <code>13</code> is stored as a double, R’s default floating-point type. It also represents 13 exactly. A number’s storage type and whether its value is a whole number are separate questions.</p>
+<p>Binary notation also supports fractions. Positions after the binary point represent halves, quarters, eighths, and successive powers of one half:</p>
+<pre class="text"><code>Place value:   1/2  1/4  1/8  1/16
+Binary digit:   1    0    1     0</code></pre>
+<p>The binary fraction <code>0.101</code> means <span class="math inline">\(1/2 + 1/8 = 0.625\)</span>. Both <code>0.5</code> and <code>0.625</code> have finite binary representations and can be stored exactly.</p>
+<p>The decimal fraction <code>0.1</code> has a repeating binary expansion:</p>
+<pre class="text"><code>0.0001100110011001100110011...</code></pre>
+<p>This is the same kind of problem as writing one third in decimal: <code>0.3333...</code> continues forever. A fixed amount of storage holds only a finite number of digits, so the stored value must be rounded. That rounding produces the extra digits you saw with <code>sprintf()</code>.</p>
+<p>To represent values across a wide range of magnitudes, floating point uses a binary form of scientific notation. In decimal, we can write <span class="math inline">\(13 = 1.3 \times 10^1\)</span>. In binary, the same number is:</p>
+<p><span class="math display">\[13 = 1.101_2 \times 2^3.\]</span></p>
+<p>The subscript 2 marks binary notation. The <em>significand</em>, <code>1.101</code>, supplies the significant digits. You will also see it called the <em>mantissa</em>. The exponent, 3, sets their scale: multiplying by <span class="math inline">\(2^3\)</span> moves the binary point three places to the right, giving <code>1101</code>, or 13. Changing the exponent moves the binary point, which gives floating point its name.</p>
+<p>R’s doubles follow the IEEE 754 standard and use 64 bits. One bit stores the sign, 11 store the encoded exponent, and 52 store the fractional part of the significand. For normal values, the exponent is stored with a <em>bias</em> of 1023: an exponent of 3 is encoded as <span class="math inline">\(3 + 1023 = 1026\)</span>. This stored exponent is sometimes called the <em>characteristic</em>. The bias allows positive and negative exponents to be encoded as unsigned bit patterns.</p>
+<p>A normal binary value has a leading significand digit of 1, which is supplied implicitly. For 13, the significand is <code>1.101</code>, so the stored fractional bits begin <code>101</code> and continue with zeros. The implicit leading 1 brings the precision to 53 binary digits, equivalent to roughly 15 to 16 significant decimal digits. Special exponent patterns are reserved for zero, subnormal values, infinities, and <code>NaN</code>.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -713,72 +738,63 @@ window.Quarto = {
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Lambda calculus and mathematical logic operate on exact symbolic terms. Physical computers operate on finite approximations. The gap between <code>0.1</code> (the mathematical real number) and <code>0.1</code> (the closest IEEE 754 double) is where the two diverge.</p>
+<p>Lambda calculus and mathematical logic operate on exact symbolic terms. Floating-point arithmetic on a physical computer often works with approximations. The gap between <code>0.1</code> (the mathematical real number) and <code>0.1</code> (the closest IEEE 754 double) is where the two diverge.</p>
 </div>
 </div>
 </div>
-<p>Two machine constants are worth knowing:</p>
+<p>The exponent allows those digits to represent very large or very small values. As the magnitude increases, the distance between adjacent representable values increases too. Between 1 and 2, the spacing is <span class="math inline">\(2^{-52}\)</span>. Between <span class="math inline">\(2^{53}\)</span> and <span class="math inline">\(2^{54}\)</span>, it is 2. Doubles represent every whole number up to <span class="math inline">\(2^{53}\)</span> exactly; above that, some whole numbers fall between representable values.</p>
+<p>Two machine constants make these limits visible:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>.Machine<span class="sc">$</span>double.eps</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2.220446e-16</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>.Machine<span class="sc">$</span>double.eps</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2.220446e-16</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>This is <em>machine epsilon</em>: the smallest number such that <code>1 + eps</code> is not equal to <code>1</code>. It defines the granularity of floating point near 1; any difference smaller than this disappears.</p>
+<p>This is <em>machine epsilon</em>: the gap between 1 and the next larger double, <span class="math inline">\(2^{-52}\)</span>. It describes the spacing at that scale. The effect of adding a smaller quantity depends on rounding and the size of the operands.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>.Machine<span class="sc">$</span>integer.max</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2147483647</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>.Machine<span class="sc">$</span>integer.max</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2147483647</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The largest integer R can represent with the integer type. Beyond this, integer arithmetic produces <code>NA</code> with a warning.</p>
-<p>R also has three special floating-point values:</p>
+<p>This is the largest value R’s integer type can store, <span class="math inline">\(2^{31} - 1\)</span>. Integer arithmetic that exceeds its range produces <code>NA</code> with a warning. <a href="#sec-integers" class="quarto-xref"><span>Section 6.4</span></a> examines this limit and when to use the integer type.</p>
+<p>Positive doubles extend from about <code>5e-324</code> to <code>1.8e308</code>. The very smallest values, called <em>subnormal</em> numbers, have fewer significant digits. R also has special floating-point values:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">/</span> <span class="dv">0</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] Inf</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="sc">-</span><span class="dv">1</span> <span class="sc">/</span> <span class="dv">0</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] -Inf</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="dv">0</span> <span class="sc">/</span> <span class="dv">0</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] NaN</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">/</span> <span class="dv">0</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] Inf</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="sc">-</span><span class="dv">1</span> <span class="sc">/</span> <span class="dv">0</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] -Inf</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="dv">0</span> <span class="sc">/</span> <span class="dv">0</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] NaN</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>Inf</code> and <code>-Inf</code> result from overflow and division by zero, while <code>NaN</code> (“Not a Number”) results from undefined operations like <code>log(-1)</code>. These values propagate: any arithmetic involving <code>NaN</code> returns <code>NaN</code>, and any comparison with <code>NaN</code> returns <code>NA</code>.</p>
+<p><code>Inf</code> and <code>-Inf</code> represent positive and negative infinity. They can arise from division by zero or when a result exceeds the finite range. <code>NaN</code> means “Not a Number” and represents an undefined numerical result, such as <code>0 / 0</code>. It usually propagates through arithmetic, and ordinary comparisons involving it return <code>NA</code>. Use <code>is.nan()</code> to test for it.</p>
+<p>The upper limit above is rounded. Typing <code>1.8e308</code> gives <code>Inf</code> because the largest finite double, <code>.Machine$double.xmax</code>, is slightly smaller.</p>
 </section>
 <section id="sec-floating-point-traps" class="level2" data-number="6.2">
 <h2 data-number="6.2" class="anchored" data-anchor-id="sec-floating-point-traps"><span class="header-section-number">6.2</span> Floating-point traps</h2>
-<p>The classic:</p>
+<p>Return to the comparison from the start of the chapter:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.1</span> <span class="sc">+</span> <span class="fl">0.2</span> <span class="sc">==</span> <span class="fl">0.3</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.1</span> <span class="sc">+</span> <span class="fl">0.2</span> <span class="sc">==</span> <span class="fl">0.3</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Neither 0.1 nor 0.2 nor 0.3 can be represented exactly in binary floating point, so the sum of the stored representations of 0.1 and 0.2 differs from the stored representation of 0.3 by a tiny amount (about 5.6e-17). Because <code>==</code> checks for exact equality, it returns <code>FALSE</code>.</p>
-<p>This is one instance of a general fact: floating-point operations do not obey real arithmetic. Addition is not even associative; <code>(a + b) + c</code> may differ from <code>a + (b + c)</code> because each intermediate result gets rounded independently. For the full map of these traps, David Goldberg’s 1991 paper “What Every Computer Scientist Should Know About Floating-Point Arithmetic” remains the definitive reference.</p>
-<p>The fix is <code>all.equal()</code>, which compares with a tolerance:</p>
+<p>All three decimal fractions have repeating binary expansions. Adding the stored values of <code>0.1</code> and <code>0.2</code>, then rounding the sum to a double, produces a value about <code>5.6e-17</code> above the stored value of <code>0.3</code>. The <code>==</code> operator requires exact equality, so it returns <code>FALSE</code>.</p>
+<p>Rounding also affects how operations combine. For example, <code>(a + b) + c</code> can differ from <code>a + (b + c)</code> because the intermediate sums are rounded separately. The order of addition can therefore change the result. David Goldberg’s 1991 paper “What Every Computer Scientist Should Know About Floating-Point Arithmetic” explains these effects in detail.</p>
+<p>Use <code>all.equal()</code> to check whether two results agree within a tolerance:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(<span class="fl">0.1</span> <span class="sc">+</span> <span class="fl">0.2</span>, <span class="fl">0.3</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(<span class="fl">0.1</span> <span class="sc">+</span> <span class="fl">0.2</span>, <span class="fl">0.3</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The default tolerance is <code>sqrt(.Machine$double.eps)</code>, about 1.5e-8. For vectorized comparisons, use <code>dplyr::near()</code>:</p>
+<p>The default tolerance is <code>sqrt(.Machine$double.eps)</code>, about <code>1.5e-8</code>. For numeric inputs, <code>all.equal()</code> generally measures relative differences, switching to absolute differences when the reference values are sufficiently close to zero. It returns <code>TRUE</code> when the objects agree within tolerance and a description of the differences otherwise. In an <code>if</code> condition, use <code>isTRUE(all.equal(x, y))</code> to obtain a single <code>TRUE</code> or <code>FALSE</code>. For element-by-element comparisons of numeric vectors, use <code>dplyr::near()</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>dplyr<span class="sc">::</span><span class="fu">near</span>(<span class="fl">0.1</span> <span class="sc">+</span> <span class="fl">0.2</span>, <span class="fl">0.3</span>)</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>dplyr<span class="sc">::</span><span class="fu">near</span>(<span class="fl">0.1</span> <span class="sc">+</span> <span class="fl">0.2</span>, <span class="fl">0.3</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="callout callout-style-simple callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Opinion
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>Never use <code>==</code> to compare computed floating-point numbers. Use <code>all.equal()</code> for tests and <code>dplyr::near()</code> for vectorized comparisons. If you find yourself writing <code>x == 0.3</code>, stop and ask whether <code>x</code> was computed or typed.</p>
-</div>
-</div>
-<p>Accumulation is subtler. Adding a small number to a large number can lose the small number entirely:</p>
+<p>Choose a tolerance that fits the scale and purpose of the calculation. Exact equality remains useful when exact agreement is the condition you intend to test, including comparisons of integers stored exactly.</p>
+<p>Adding a small number to a large number can round away the entire contribution of the smaller number:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1e16</span> <span class="sc">+</span> <span class="dv">1</span> <span class="sc">-</span> <span class="fl">1e16</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1e16</span> <span class="sc">+</span> <span class="dv">1</span> <span class="sc">-</span> <span class="fl">1e16</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The result should be 1. It is 0, because <code>1e16 + 1</code> cannot be distinguished from <code>1e16</code> in 64-bit floating point; the 1 simply vanishes. When you call <code>sum()</code> on a million numbers, these rounding errors accumulate with each addition.</p>
+<p>The exact result is 1. At <code>1e16</code>, adjacent doubles are 2 apart, so <code>1e16 + 1</code> falls halfway between two representable values. The usual rule for a tie chooses the value whose final significand bit is even, which here is <code>1e16</code>. Subtracting <code>1e16</code> then gives 0.</p>
+<p>In a long sequence of additions, rounding errors can accumulate, and their effect depends on the values and the order of addition. R’s <code>sum()</code> uses extended-precision accumulation where the platform supports it, which can reduce this error.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -787,26 +803,27 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>R’s <code>sum()</code> uses pairwise summation, splitting the vector in half and summing each half recursively, so that no single running total absorbs a million rounding errors in sequence. For extreme precision, compensated summation algorithms like Kahan’s (1965) track the accumulated error in a separate variable and correct for it at each step.</p>
+<p>When you add a vector of doubles, <code>sum()</code> uses an extended-precision accumulator where the platform supports it. This keeps extra binary digits in the running total and can reduce rounding error during addition. The final result is returned as an ordinary double-precision value. The extra precision depends on the platform, and some calculations can still lose accuracy.</p>
+<p>Kahan’s compensated summation algorithm offers another way to reduce rounding error: it keeps a separate correction term for small contributions lost during addition and incorporates that correction into subsequent steps.</p>
 </div>
 </div>
 </div>
-<p>Sequences suffer the same problem:</p>
+<p>Sequences suffer from rounding too:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">by =</span> <span class="fl">0.1</span>)</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(x <span class="sc">==</span> <span class="fl">0.3</span>)</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">by =</span> <span class="fl">0.1</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(x <span class="sc">==</span> <span class="fl">0.3</span>)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The sequence has 11 elements, and one of them is “close to” 0.3, but none of them is exactly equal to <code>0.3</code> as stored in memory.</p>
-<p>Subtraction of nearby values is another trap. Computing <code>sqrt(x^2 + 1) - x</code> for large <code>x</code> should give a value near <code>1/(2*x)</code>, but for large enough <code>x</code> the subtraction loses all significant digits:</p>
+<p>The sequence has 11 elements. One lies close to <code>0.3</code>; its stored value differs slightly from the stored value of <code>0.3</code>, so an exact comparison returns <code>FALSE</code>.</p>
+<p>Subtracting nearby values can magnify the effect of rounding errors. For large positive <code>x</code>, the expression <code>sqrt(x^2 + 1) - x</code> should give a value close to <code>1/(2*x)</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fl">1e15</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(x<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">-</span> x   <span class="co"># should be tiny and positive</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fl">1e15</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(x<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">-</span> x   <span class="co"># should be tiny and positive</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The result is 0, because <code>sqrt(x^2 + 1)</code> rounds to <code>x</code> before the subtraction happens. This is called <em>catastrophic cancellation</em>, and it deserves its own section.</p>
+<p>At this scale, adding 1 to <code>x^2</code> leaves its stored value unchanged, and the computed square root equals <code>x</code>. The subtraction therefore returns 0. The exact difference is about <code>5e-16</code>, so the rounding error has erased the entire result. This illustrates <em>catastrophic cancellation</em>: subtracting nearly equal approximations can leave a result dominated by their errors.</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -818,91 +835,107 @@ window.Quarto = {
 </section>
 <section id="sec-catastrophic-cancellation" class="level2" data-number="6.3">
 <h2 data-number="6.3" class="anchored" data-anchor-id="sec-catastrophic-cancellation"><span class="header-section-number">6.3</span> Catastrophic cancellation</h2>
-<p>When you subtract two nearly equal numbers, the significant digits cancel, and what remains is dominated by rounding error.</p>
-<p>The textbook example is the variance formula. The mathematically correct identity is:</p>
+<p>When you subtract two nearly equal approximations, the leading digits cancel, and what remains can be dominated by rounding error.</p>
+<p>The textbook example is the variance formula. For the numbers 1 to 5, the mean is 3. Subtract 3 from each number, square the differences and take their mean. The result, <span class="math inline">\((4 + 1 + 0 + 1 + 4)/5 = 2\)</span>, is the <em>population variance</em>. Writing <span class="math inline">\(E\)</span> for the mean, we can expand the square in <span class="math inline">\(E[(x - E[x])^2]\)</span> to get</p>
 <p><span class="math display">\[\text{Var}(x) = E[x^2] - (E[x])^2\]</span></p>
 <p>In code:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>naive_var <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">mean</span>(x<span class="sc">^</span><span class="dv">2</span>) <span class="sc">-</span> <span class="fu">mean</span>(x)<span class="sc">^</span><span class="dv">2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>naive_var <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">mean</span>(x<span class="sc">^</span><span class="dv">2</span>) <span class="sc">-</span> <span class="fu">mean</span>(x)<span class="sc">^</span><span class="dv">2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>For well-separated values, this works fine:</p>
+<p>R’s <code>var()</code> computes the sample variance, dividing the sum of squared deviations by <span class="math inline">\(n - 1\)</span> for <span class="math inline">\(n\)</span> observations. Multiplying by <span class="math inline">\((n - 1)/n\)</span> gives us the population variance for comparison.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">naive_var</span>(x)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var</span>(x) <span class="sc">*</span> (<span class="fu">length</span>(x) <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="fu">length</span>(x)  <span class="co"># population variance for comparison</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">naive_var</span>(x)</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var</span>(x) <span class="sc">*</span> (<span class="fu">length</span>(x) <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="fu">length</span>(x)  <span class="co"># population variance for comparison</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>Adding the same number to every observation shifts the mean by that amount, so the deviations and the variance should stay the same.</p>
 <p>Now add a large offset so the values are large and close together:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> x <span class="sc">+</span> <span class="fl">1e8</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">naive_var</span>(y)</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var</span>(y) <span class="sc">*</span> (<span class="fu">length</span>(y) <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="fu">length</span>(y)</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> x <span class="sc">+</span> <span class="fl">1e9</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">naive_var</span>(y)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var</span>(y) <span class="sc">*</span> (<span class="fu">length</span>(y) <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="fu">length</span>(y)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The naive formula returns a wildly wrong answer (possibly negative, depending on the data), because <code>mean(y^2)</code> and <code>mean(y)^2</code> are both enormous and nearly equal; their difference is noise.</p>
-<p>R’s built-in <code>var()</code> uses a numerically stable one-pass algorithm that avoids this trap. Mathematically equivalent expressions are not numerically equivalent. Prefer formulations that avoid subtracting nearly equal quantities, and when you see unexpected negative values for something that should be positive (a variance, a squared distance), suspect cancellation.</p>
-<p>The same problem appears when computing <code>sqrt(x^2 + 1) - 1</code> for small <code>x</code>. As <code>x</code> approaches zero, <code>sqrt(x^2 + 1)</code> rounds to <code>1</code>, and the subtraction gives <code>0</code>, even though the true answer is a small positive number. The algebraically equivalent form <code>x^2 / (sqrt(x^2 + 1) + 1)</code> avoids the cancellation:</p>
+<p>Near <span class="math inline">\(10^{18}\)</span>, adjacent doubles are 128 apart. Two doubles at that scale cannot differ by 2.</p>
+<p>The naive formula can lose accuracy because <code>mean(y^2)</code> and <code>mean(y)^2</code> are large and nearly equal. Rounding errors in either term can dominate their small difference, sometimes producing a negative variance.</p>
+<p>R’s built-in <code>var()</code> first computes the mean, refines it with a correction for rounding error, and then sums the squared deviations from that mean. This avoids subtracting two large, nearly equal squared quantities. Mathematically equivalent expressions can behave differently in floating-point arithmetic. Prefer formulations that limit cancellation, and investigate unexpected negative results for quantities such as variances or squared distances.</p>
+<p>For small nonzero <code>x</code>, cancellation also affects <code>sqrt(x^2 + 1) - 1</code>. Once <code>x</code> is sufficiently small, the computed square root rounds to <code>1</code>, and subtracting <code>1</code> gives <code>0</code>. The exact result is positive and approximately <code>x^2 / 2</code>. Multiplying the numerator and denominator by <code>sqrt(x^2 + 1) + 1</code> gives the equivalent expression <code>x^2 / (sqrt(x^2 + 1) + 1)</code>, which avoids subtracting nearby values:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fl">1e-8</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(x<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">-</span> <span class="dv">1</span>          <span class="co"># cancellation</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>x<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> (<span class="fu">sqrt</span>(x<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="dv">1</span>)  <span class="co"># stable</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5e-17</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fl">1e-8</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(x<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">-</span> <span class="dv">1</span>          <span class="co"># cancellation</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>x<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> (<span class="fu">sqrt</span>(x<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="dv">1</span>)  <span class="co"># stable</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5e-17</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
-<li>Compute <code>naive_var(x + 1e10)</code> for <code>x &lt;- 1:10</code>. Compare with <code>var(x) * 9/10</code>. What happens?</li>
+<li>Set <code>x &lt;- 1:10</code> and <code>y &lt;- x + 1e10</code>. Compare <code>naive_var(y)</code> with <code>var(x) * 9/10</code>. Predict what <code>naive_var(y - mean(y))</code> will return, then check. Why does subtracting the mean first help?</li>
 <li>For <code>x &lt;- 1e-12</code>, compare <code>sqrt(x^2 + 1) - 1</code> with <code>x^2 / (sqrt(x^2 + 1) + 1)</code>. Which is more accurate?</li>
 </ol>
 </section>
 </section>
 <section id="sec-integers" class="level2" data-number="6.4">
 <h2 data-number="6.4" class="anchored" data-anchor-id="sec-integers"><span class="header-section-number">6.4</span> Integers</h2>
-<p>R has 32-bit integers, created with the <code>L</code> suffix:</p>
+<p>Adding, subtracting, or multiplying two integers produces an integer, provided the result fits within the integer range:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">1</span>L)</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "integer"</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">1</span>)</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "double"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="dv">12</span>L <span class="sc">+</span> <span class="dv">5</span>L</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 17</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="dv">12</span>L <span class="sc">-</span> <span class="dv">5</span>L</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 7</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="dv">12</span>L <span class="sc">*</span> <span class="dv">5</span>L</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 60</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">12</span>L <span class="sc">+</span> <span class="dv">5</span>L)</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "integer"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>1L</code> is an integer; <code>1</code> without the suffix is a double. The colon operator produces integers:</p>
+<p>These operations give exact results within that range. At its upper boundary, adding one produces a warning:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>)</span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "integer"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>.Machine<span class="sc">$</span>integer.max <span class="sc">+</span> <span class="dv">1</span>L</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in .Machine$integer.max + 1L: NAs produced by integer overflow</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>But <code>c()</code> coerces to double unless every element carries the <code>L</code> suffix:</p>
+<p>The result is <code>NA</code>. This is <em>integer overflow</em>: the mathematical result exceeds the range of R’s integer type. To carry the calculation beyond that boundary, convert an operand to double before doing the arithmetic:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "double"</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="fu">c</span>(<span class="dv">1</span>L, <span class="dv">2</span>L, <span class="dv">3</span>L))</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "integer"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.double</span>(.Machine<span class="sc">$</span>integer.max) <span class="sc">+</span> <span class="dv">1</span>L</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2147483648</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Integer arithmetic is exact within its range, with no rounding and no floating-point surprises. That range, however, is limited:</p>
+<p>The conversion makes the addition use double arithmetic. Writing <code>1</code> also makes that operand a double, so the following expression gives the same result:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>.Machine<span class="sc">$</span>integer.max</span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2147483647</span></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>.Machine<span class="sc">$</span>integer.max <span class="sc">+</span> <span class="dv">1</span>L</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in .Machine$integer.max + 1L: NAs produced by integer overflow</span></span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>.Machine<span class="sc">$</span>integer.max <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2147483648</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Overflow produces <code>NA</code> with a warning. (C wraps around to a negative number instead.)</p>
-<p>When should you use integers? For counts, indices, anything naturally discrete: use <code>as.integer()</code> or the <code>L</code> suffix. For most data analysis, doubles are fine. Integer precision matters in package code, algorithms, and large-scale computation where the 15-digit limit of doubles becomes a concern for exact counting.</p>
-<p>One subtlety: mixing integers and doubles promotes the result to double:</p>
+<p>Doubles can represent every whole number from <span class="math inline">\(-2^{53}\)</span> to <span class="math inline">\(2^{53}\)</span> exactly. For counts, that means consecutive values through <span class="math inline">\(9{,}007{,}199{,}254{,}740{,}992\)</span>, about <span class="math inline">\(9.007 \times 10^{15}\)</span>. Beyond this point, the spacing between representable values exceeds one:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">1</span>L <span class="sc">+</span> <span class="fl">1.0</span>)</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "double"</span></span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">1</span>L <span class="sc">+</span> <span class="dv">1</span>L)</span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "integer"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">2</span><span class="sc">^</span><span class="dv">53</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>n <span class="sc">+</span> <span class="dv">1</span> <span class="sc">==</span> n</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>n <span class="sc">+</span> <span class="dv">2</span> <span class="sc">==</span> n</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Usually harmless, but it means you cannot always predict the type of an arithmetic result. If exact integer arithmetic matters, keep all operands as integers.</p>
+<p>The first comparison returns <code>TRUE</code>; the second returns <code>FALSE</code>. Some larger whole numbers remain exactly representable, with gaps between them. If you count by adding 1 at each step, the count stops increasing at <span class="math inline">\(2^{53}\)</span>.</p>
+<p>The type of an arithmetic result follows from both the operands and the operator:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">1</span>L <span class="sc">+</span> <span class="dv">1</span>L)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "integer"</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">1</span>L <span class="sc">+</span> <span class="dv">1</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "double"</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">4</span>L <span class="sc">/</span> <span class="dv">2</span>L)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "double"</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">2</span>L <span class="sc">^</span> <span class="dv">3</span>L)</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "double"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Addition preserves the integer type when both operands are integers. A double operand makes the result a double. Division with <code>/</code> and exponentiation with <code>^</code> return doubles even when both operands are integers and the answer is a whole number.</p>
+<p>Use integers for counts and indices that fit within their range, or when a function requires integer input. For counts that may exceed <code>.Machine$integer.max</code>, use doubles from the start or convert before the operation that would overflow. Once an operation has returned <code>NA</code>, converting that result to double leaves it missing.</p>
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
-<li>What is <code>typeof(1:10 * 1.5)</code>? Why?</li>
-<li>What happens when you compute <code>.Machine$integer.max + 1L</code>? What about <code>.Machine$integer.max + 1</code> (without the <code>L</code>)?</li>
+<li>What is <code>typeof(1:10 * 1.5)</code>? Explain how the operands determine the result’s type.</li>
+<li>Compare <code>.Machine$integer.max + 1L</code> and <code>.Machine$integer.max + 1</code>. Why does only one produce a warning?</li>
+<li>Compare <code>as.double(.Machine$integer.max + 1L)</code> and <code>as.double(.Machine$integer.max) + 1L</code>. Why does the position of the conversion matter?</li>
+<li>Predict the results of <code>2^53 + 1 == 2^53</code> and <code>2^53 + 2 == 2^53</code>, then run them. Explain the results using the spacing between representable doubles.</li>
 </ol>
 </section>
 </section>
@@ -921,140 +954,170 @@ window.Quarto = {
 <p>The sections above (storage, floating-point traps, cancellation, integers) are knowledge every R user needs. The sections below (condition numbers, matrix algebra, log-space) are more specialized. If you are working through the book sequentially, you can skip ahead to <a href="ch07-functions-are-values.html" class="quarto-xref"><span>Chapter 7</span></a> and return here when you meet these topics in practice.</p>
 </div>
 </div>
-<p>Individual floating-point traps lose a few digits. But when traps compound across a chain of operations, the entire result can become meaningless. How do you tell in advance?</p>
+<p>Rounding errors enter as numbers are stored and calculations proceed. Their effect depends on how sensitive the problem is to small changes in its inputs, and on how the algorithm carries out the calculation.</p>
 <section id="condition-numbers" class="level3" data-number="6.5.1">
 <h3 data-number="6.5.1" class="anchored" data-anchor-id="condition-numbers"><span class="header-section-number">6.5.1</span> Condition numbers</h3>
-<p>Ask R how much a matrix amplifies small errors:</p>
+<p>Suppose we want to solve a system of linear equations, <span class="math inline">\(Ax = b\)</span>, where the matrix <span class="math inline">\(A\)</span> and vector <span class="math inline">\(b\)</span> are known and <span class="math inline">\(x\)</span> contains the values we want to find. How much could a small change in the inputs change the solution?</p>
+<p>For example, consider the two equations</p>
+<p><span class="math display">\[
+2x_1 + x_2 = 5, \qquad x_1 + 3x_2 = 7.
+\]</span></p>
+<p>The numbers multiplying the unknowns form a <em>matrix</em>, a rectangular array with one row per equation. Here the first row of <span class="math inline">\(A\)</span> is <code>2, 1</code> and the second is <code>1, 3</code>. The vector <span class="math inline">\(b\)</span> contains 5 and 7.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>A_good <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(A_good)</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3.333333</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>A_good <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(A_good, <span class="at">exact =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2.618034</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>kappa()</code> returns the matrix’s <em>condition number</em>, a measure of how sensitive the solution of a linear system is to small perturbations in the input. A value near 1, as here, means the system is well-behaved: small changes in the input produce small changes in the output. Large values mean trouble.</p>
-<p>Now build a matrix with entries <span class="math inline">\(H_{ij} = 1/(i + j - 1)\)</span> and watch what happens as it grows:</p>
+<p>The result is about 2.62. This is the matrix’s <em>condition number</em>: a measure of how strongly the problem can amplify small relative changes in its inputs. A condition number close to 1 indicates low sensitivity. This matrix is well-conditioned.</p>
+<p>More precisely, if we hold <span class="math inline">\(A\)</span> fixed and perturb a nonzero <span class="math inline">\(b\)</span>, the relative change in the solution is bounded by the condition number times the relative change in <span class="math inline">\(b\)</span>, with vector lengths measured using the Euclidean norm (the square root of the sum of the squared entries). The bound describes the greatest possible amplification over all choices of <span class="math inline">\(b\)</span>. The actual change depends on the direction of the perturbation.</p>
+<p>Here a 1% change in <span class="math inline">\(b\)</span> can change the solution by at most about 2.62%.</p>
+<p>If one row of a square matrix can be obtained by multiplying other rows by constants and adding them, the rows are <em>linearly dependent</em>. The matrix is then <em>singular</em>, and the equations no longer determine a unique solution. A matrix with a large condition number is called <em>ill-conditioned</em>.</p>
+<p>Now build a matrix whose entry in row <span class="math inline">\(i\)</span> and column <span class="math inline">\(j\)</span> is <span class="math inline">\(1/(i + j - 1)\)</span>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>hilbert <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  i <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span>n</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="dv">1</span> <span class="sc">/</span> <span class="fu">outer</span>(i, i, <span class="cf">function</span>(a, b) a <span class="sc">+</span> b <span class="sc">-</span> <span class="dv">1</span>)</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(<span class="fu">hilbert</span>(<span class="dv">5</span>))</span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 640356.4</span></span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(<span class="fu">hilbert</span>(<span class="dv">10</span>))</span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2.41618e+13</span></span>
-<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(<span class="fu">hilbert</span>(<span class="dv">15</span>))</span>
-<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2.185423e+17</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>hilbert <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  i <span class="ot">&lt;-</span> <span class="fu">seq_len</span>(n)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="dv">1</span> <span class="sc">/</span> <span class="fu">outer</span>(i, i, <span class="cf">function</span>(a, b) a <span class="sc">+</span> b <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(<span class="fu">hilbert</span>(<span class="dv">5</span>), <span class="at">exact =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 476607.3</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(<span class="fu">hilbert</span>(<span class="dv">10</span>), <span class="at">exact =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1.602523e+13</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(<span class="fu">hilbert</span>(<span class="dv">15</span>), <span class="at">exact =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2.460587e+17</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>This is the Hilbert matrix, the classic example of an ill-conditioned matrix. Its condition number grows exponentially, and for a 15x15 matrix it is astronomical, meaning that solving <span class="math inline">\(Hx = b\)</span> with 64-bit floats produces answers that are essentially noise. You can verify:</p>
+<p>This is the <em>Hilbert matrix</em>. Its rows become increasingly close to linearly dependent as it grows, and its condition number rises rapidly. For sizes 5 and 10, the values are about <span class="math inline">\(4.8 \times 10^5\)</span> and <span class="math inline">\(1.6 \times 10^{13}\)</span>. Small input errors can now produce much larger changes in the solution.</p>
+<p>At size 15, even computing the condition number in double precision becomes unreliable: rounding affects the tiny quantities used to measure how close the matrix is to singularity. The reported value signals severe sensitivity, and its precise digits can vary between systems. The argument <code>exact = TRUE</code> selects a direct calculation of the condition number; that calculation still uses floating-point arithmetic.</p>
+<p>We can see the effect on a solution with a smaller matrix. Choose a vector of ones, calculate the corresponding <span class="math inline">\(b\)</span>, and ask R to recover the vector:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>H <span class="ot">&lt;-</span> <span class="fu">hilbert</span>(<span class="dv">8</span>)</span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>x_true <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="dv">8</span>)</span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> H <span class="sc">%*%</span> x_true</span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>x_solved <span class="ot">&lt;-</span> <span class="fu">solve</span>(H, b)</span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(x_solved <span class="sc">-</span> x_true))  <span class="co"># should be 0, will not be</span></span>
-<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 4.386696e-07</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>H <span class="ot">&lt;-</span> <span class="fu">hilbert</span>(<span class="dv">8</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>x_true <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="dv">8</span>)</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> H <span class="sc">%*%</span> x_true</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>x_solved <span class="ot">&lt;-</span> <span class="fu">solve</span>(H, b)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(x_solved <span class="sc">-</span> x_true))</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 4.386696e-07</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The error can be many orders of magnitude larger than machine epsilon. The matrix is not singular, the code is correct, and yet the problem itself amplifies rounding errors. What, then, can an algorithm guarantee?</p>
+<p>In exact arithmetic, the recovered vector would contain only ones. On this run, the largest error is about <span class="math inline">\(4.4 \times 10^{-7}\)</span>, many orders of magnitude larger than machine epsilon. Rounding occurs both when forming <code>b</code> and when solving the system, and the problem’s sensitivity allows those small errors to have a much larger effect on the answer.</p>
+<p>A condition number tells us how sensitive the mathematical problem is.</p>
 </section>
 <section id="backward-stability" class="level3" data-number="6.5.2">
 <h3 data-number="6.5.2" class="anchored" data-anchor-id="backward-stability"><span class="header-section-number">6.5.2</span> Backward stability</h3>
-<p>A <em>backward-stable</em> algorithm produces the exact answer to a slightly perturbed problem. The computed solution <span class="math inline">\(\hat{x}\)</span> satisfies <span class="math inline">\((A + \delta A)\hat{x} = b + \delta b\)</span> where <span class="math inline">\(\delta A\)</span> and <span class="math inline">\(\delta b\)</span> are small.</p>
-<p>Most LAPACK routines (which R calls internally for <code>solve()</code>, <code>qr()</code>, <code>svd()</code>, <code>chol()</code>) are backward-stable. For well-conditioned problems, backward stability guarantees accurate results. For ill-conditioned problems, no algorithm can save you, but you can sometimes reformulate the problem so that it becomes well-conditioned.</p>
+<p>Substitute the computed solution back into the equations with <code>max(abs(H %*% x_solved - b))</code>. On this run, the largest difference is about <span class="math inline">\(2.2 \times 10^{-16}\)</span>. The multiplication in this check is itself subject to rounding.</p>
+<p>Suppose we could multiply <span class="math inline">\(H\)</span> by the computed solution without rounding. Taking that product as the new right side would make the computed solution exact for the new system.</p>
+<p>A <em>backward-stable</em> algorithm produces the exact answer to a slightly perturbed problem. For a linear system <span class="math inline">\(Ax = b\)</span>, the computed solution <span class="math inline">\(\hat{x}\)</span> satisfies</p>
+<p><span class="math display">\[
+(A + \Delta A)\hat{x} = b + \Delta b,
+\]</span></p>
+<p>where <span class="math inline">\(\Delta A\)</span> and <span class="math inline">\(\Delta b\)</span> are small relative to <span class="math inline">\(A\)</span> and <span class="math inline">\(b\)</span>. Several changes to the inputs may give the same answer. The smallest such change, measured relative to the inputs, is the <em>backward error</em>.</p>
+<p>R’s <code>solve()</code> uses LAPACK, a library of numerical linear algebra routines. It solves a general linear system using LU factorization with partial pivoting. This method usually produces a small backward error; its error bound depends on how much intermediate values grow during the factorization. LAPACK also supplies routines used by <code>svd()</code> and <code>chol()</code>, and by <code>qr()</code> when you request <code>LAPACK = TRUE</code>.</p>
+<p>In an LU factorization, we write the matrix after any row exchanges as a product of two matrices. The lower triangular matrix <span class="math inline">\(L\)</span> has zeros above its diagonal, and the upper triangular matrix <span class="math inline">\(U\)</span> has zeros below it. Partial pivoting chooses which row to use next by looking for the largest absolute value in the part of the current column still to be processed.</p>
+<p>For a well-conditioned problem, a small backward error implies a small error in the solution. An ill-conditioned problem can amplify that same backward error substantially. To first order, the relative solution error is bounded by the relevant condition number times the relative backward error.</p>
+<p>Backward stability is a property of the algorithm; conditioning is a property of the problem. Using <code>solve()</code> gives you an established numerical method, while the condition number helps you assess how sensitive its answer may be. Higher-precision arithmetic can reduce rounding error. More accurate input data or a suitable reformulation may also be needed when the problem is highly sensitive.</p>
 </section>
 <section id="polynomial-fitting-a-practical-demonstration" class="level3" data-number="6.5.3">
 <h3 data-number="6.5.3" class="anchored" data-anchor-id="polynomial-fitting-a-practical-demonstration"><span class="header-section-number">6.5.3</span> Polynomial fitting: a practical demonstration</h3>
-<p>Fitting a high-degree polynomial shows both the problem and the reformulation in action. The naive approach constructs a Vandermonde matrix (columns <span class="math inline">\(1, x, x^2, \ldots, x^{15}\)</span>), which becomes badly conditioned as the degree grows:</p>
+<p>Suppose we want to fit a degree-15 polynomial to observations of <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span>. We write the model as <span class="math inline">\(y \approx \beta_0 + \beta_1 x + \beta_2 x^2 + \cdots + \beta_{15}x^{15}\)</span>, where the coefficients <span class="math inline">\(\beta_0, \ldots, \beta_{15}\)</span> are the values we want to estimate. To fit it, we build a matrix with one row per observation and one column per power of <span class="math inline">\(x\)</span>. An observation at <span class="math inline">\(x = 0.5\)</span>, for example, contributes the row <span class="math inline">\((1, 0.5, 0.5^2, \ldots, 0.5^{15})\)</span>. Multiplying that row by the coefficient vector gives the predicted value of <span class="math inline">\(y\)</span> for that observation. A matrix arranged this way is called a <em>Vandermonde matrix</em>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">length.out =</span> <span class="dv">50</span>)</span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">sin</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> x) <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">50</span>, <span class="at">sd =</span> <span class="fl">0.1</span>)</span>
-<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Unstable: raw powers form an ill-conditioned design matrix</span></span>
-<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>X_raw <span class="ot">&lt;-</span> <span class="fu">outer</span>(x, <span class="dv">0</span><span class="sc">:</span><span class="dv">15</span>, <span class="st">"^"</span>)</span>
-<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(X_raw)</span>
-<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 201550340949</span></span>
-<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Stable: orthogonal polynomials</span></span>
-<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>X_ortho <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> <span class="fu">poly</span>(x, <span class="dv">15</span>))</span>
-<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(X_ortho)</span>
-<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 7.014364</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">length.out =</span> <span class="dv">50</span>)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">sin</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> x) <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">50</span>, <span class="at">sd =</span> <span class="fl">0.1</span>)</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>X_raw <span class="ot">&lt;-</span> <span class="fu">outer</span>(x, <span class="dv">0</span><span class="sc">:</span><span class="dv">15</span>, <span class="st">"^"</span>)</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(X_raw, <span class="at">exact =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 137767887600</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The raw Vandermonde matrix has a condition number many orders of magnitude larger than the orthogonal polynomial basis. In practice:</p>
+<p>The condition number is about <span class="math inline">\(1.38 \times 10^{11}\)</span>. Over these observation points, combinations of the columns come very close to cancelling. Small changes in the data can therefore require large changes in the coefficients.</p>
+<p>Every polynomial of degree at most 15 can be written in exactly one way as a sum of multiples of <span class="math inline">\(1, x, \ldots, x^{15}\)</span>. These powers form a <em>basis</em>.</p>
+<p>We can express the same family of polynomials in another basis. By default, <code>poly()</code> constructs polynomial columns that are approximately orthogonal over the supplied observation points:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Unstable fit (may produce wild coefficients)</span></span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>fit_raw <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> X_raw[, <span class="sc">-</span><span class="dv">1</span>])</span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Stable fit (well-behaved coefficients)</span></span>
-<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>fit_ortho <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, <span class="dv">15</span>))</span>
-<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Compare fitted values: they should be similar but may diverge</span></span>
-<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">fitted</span>(fit_raw) <span class="sc">-</span> <span class="fu">fitted</span>(fit_ortho)))</span>
-<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.07816089</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>X_ortho <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> <span class="fu">poly</span>(x, <span class="dv">15</span>))</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(X_ortho, <span class="at">exact =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 7.071068</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>poly()</code> exists for a reason. Whenever you fit polynomials, use orthogonal bases. More generally, if a computation involves a matrix, check its condition number before trusting the result.</p>
+<p>Two columns are <em>orthogonal</em> if the products of their corresponding entries sum to zero. The first column of this matrix, the <em>intercept</em>, is a column of ones.</p>
+<p>The condition number is now about 7.07. The intercept column has length <span class="math inline">\(\sqrt{50}\)</span> and the polynomial columns have length approximately 1, which accounts for this value. The new basis gives us a well-conditioned design matrix for estimating its coefficients.</p>
+<p>A <em>least-squares</em> fit chooses the coefficients that minimize the sum of the squared differences between the observed and predicted values of <code>y</code>. We leave the first column out of <code>X_raw</code> in the fit because <code>lm()</code> supplies the intercept.</p>
+<p>In exact arithmetic, both bases span the same space of polynomials through degree 15 and give the same least-squares fitted values. We can compare what R computes:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>fit_raw <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> X_raw[, <span class="sc">-</span><span class="dv">1</span>])</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>fit_ortho <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, <span class="dv">15</span>))</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">fitted</span>(fit_raw) <span class="sc">-</span> <span class="fu">fitted</span>(fit_ortho)))</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.07816089</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The largest difference is about 0.078. To understand it, inspect the numerical rank: the number of independent columns retained by the fitting procedure.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">raw =</span> fit_raw<span class="sc">$</span>rank, <span class="at">orthogonal =</span> fit_ortho<span class="sc">$</span>rank)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;        raw orthogonal </span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;         14         16</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The raw fit has rank 14; the orthogonal fit has rank 16. With its default tolerance, <code>lm()</code> treats two columns in the raw design as numerically dependent. It therefore fits a smaller space, which contributes to the difference between the fitted values.</p>
+<p>For polynomial regression, <code>poly()</code> provides a convenient basis for the calculation. Its coefficients refer to those orthogonal polynomials, so their magnitudes have a different meaning from coefficients of raw powers. The improved conditioning supports coefficient estimation in the chosen basis. Choosing an appropriate degree and assessing predictions, especially beyond the observed range, remain separate modelling decisions.</p>
+<p>A condition number helps identify sensitivity in a particular representation. Interpret it alongside the quantity you want to estimate, the uncertainty in the inputs, and the numerical method used to compute the result.</p>
 </section>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
-<li>Compute the condition number of <code>hilbert(5)</code>, <code>hilbert(10)</code>, and <code>hilbert(15)</code>. How does it grow?</li>
-<li>Create a 20x20 random matrix with <code>matrix(rnorm(400), 20, 20)</code>. Compute its condition number. Is it well-conditioned? Now create <code>matrix(rnorm(400), 20, 20) + diag(100, 20)</code> (adding a large diagonal). How does the condition number change?</li>
-<li>Fit a degree-12 polynomial to <code>sin(x)</code> on <code>[0, 1]</code> using both <code>poly(x, 12)</code> and raw powers. Compare the fitted values. At what degree do the two approaches start to disagree noticeably?</li>
+<li>Use <code>kappa(..., exact = TRUE)</code> to compute the condition number of <code>hilbert(5)</code>, <code>hilbert(10)</code>, and <code>hilbert(15)</code>. How does it grow?</li>
+<li>Create a 20x20 random matrix with <code>M &lt;- matrix(rnorm(400), 20, 20)</code>. Compute its condition number. Is it well-conditioned? Now add 100 to each diagonal entry with <code>M + diag(100, 20)</code>. How does the condition number change?</li>
+<li>Fit a degree-12 polynomial to <code>sin(x)</code> on <code>[0, 1]</code> using both <code>poly(x, 12)</code> and raw powers. Use the same 50 equally spaced points as above. Compare the ranks and fitted values. Repeat for degrees 13, 14, and 15. How closely do the fitted values agree when the ranks differ?</li>
 </ol>
 </section>
 </section>
 <section id="sec-matrix-algebra" class="level2" data-number="6.6">
 <h2 data-number="6.6" class="anchored" data-anchor-id="sec-matrix-algebra"><span class="header-section-number">6.6</span> Matrix algebra</h2>
-<p>Matrices in R are vectors with a <code>dim</code> attribute:</p>
+<p>Matrices in R are vectors with a <code>dim</code> attribute giving the number of rows and columns:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">ncol =</span> <span class="dv">3</span>)</span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>A</span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2] [,3]</span></span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    3    5</span></span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    2    4    6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">ncol =</span> <span class="dv">3</span>)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>A</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2] [,3]</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    3    5</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    2    4    6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Every matrix operation in R eventually calls LAPACK or BLAS, Fortran libraries that have been tested, tuned, and argued over for decades. When you write <code>solve(A, b)</code>, you are asking those routines to find the vector <em>x</em> that satisfies <em>Ax = b</em> exactly, using numbers that are not exact. LAPACK is backward-stable, in the sense of <a href="#sec-numerical-stability" class="quarto-xref"><span>Section 6.5</span></a>: the <em>x</em> it hands back solves a slightly perturbed version of your problem, <em>A + δA</em>.</p>
-<p>For well-conditioned matrices, <em>δA</em> is a few units in the last decimal place, invisible in any application. The Hilbert matrix from the previous section is a different story; there, <em>δA</em> is large enough to drown the answer in noise, because the matrix itself amplifies every perturbation and no amount of algorithmic care can undo that. The condition number you computed is the magnification factor, and it is the single number that determines whether <code>solve()</code> gives you a trustworthy answer or an expensive random number.</p>
+<p>Many matrix operations in R call LAPACK or BLAS (Basic Linear Algebra Subprograms), libraries that have been tested, tuned, and argued over for decades.</p>
 <p>Matrix multiplication uses <code>%*%</code>; plain <code>*</code> is element-wise:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>B <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span>), <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">ncol =</span> <span class="dv">2</span>)</span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> B</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2]</span></span>
-<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    4</span></span>
-<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    2    6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>B <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span>), <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">ncol =</span> <span class="dv">2</span>)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> B</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2]</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    4</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    2    6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The number of columns of <code>A</code> must match the number of rows of <code>B</code>. For the entry in row 1 and column 2, multiply the first row of <code>A</code> by the second column of <code>B</code> entry by entry and add the products, <span class="math inline">\(1 \times 1 + 3 \times 1 + 5 \times 0 = 4\)</span>.</p>
 <p><code>t()</code> transposes:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">t</span>(A)</span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2]</span></span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    2</span></span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    3    4</span></span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [3,]    5    6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">t</span>(A)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2]</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    2</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    3    4</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [3,]    5    6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>For the product of a matrix with its own transpose, <code>crossprod()</code> is faster than writing the transpose out:</p>
+<p>For the product of a matrix with its own transpose, <code>crossprod()</code> can be faster than writing the transpose out:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(<span class="dv">6</span>), <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">ncol =</span> <span class="dv">2</span>)</span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="fu">crossprod</span>(X)     <span class="co"># t(X) %*% X, but faster</span></span>
-<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;           [,1]      [,2]</span></span>
-<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,] 3.2009566 0.5723763</span></span>
-<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,] 0.5723763 0.4978568</span></span>
-<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="fu">tcrossprod</span>(X)    <span class="co"># X %*% t(X)</span></span>
-<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;            [,1]       [,2]       [,3]</span></span>
-<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]  0.5169554 -0.1946305  0.6850608</span></span>
-<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,] -0.1946305  0.6224605 -1.2102932</span></span>
-<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [3,]  0.6850608 -1.2102932  2.5593975</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(<span class="dv">6</span>), <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">ncol =</span> <span class="dv">2</span>)</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="fu">crossprod</span>(X)     <span class="co"># t(X) %*% X</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;           [,1]      [,2]</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,] 3.2009566 0.5723763</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,] 0.5723763 0.4978568</span></span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a><span class="fu">tcrossprod</span>(X)    <span class="co"># X %*% t(X)</span></span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;            [,1]       [,2]       [,3]</span></span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]  0.5169554 -0.1946305  0.6850608</span></span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,] -0.1946305  0.6224605 -1.2102932</span></span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [3,]  0.6850608 -1.2102932  2.5593975</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>solve(A, b)</code> solves <span class="math inline">\(Ax = b\)</span> for <span class="math inline">\(x\)</span>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">7</span>)</span>
-<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">solve</span>(A, b)</span>
-<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>x</span>
-<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1.6 1.8</span></span>
-<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> x  <span class="co"># verify: should equal b</span></span>
-<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1]</span></span>
-<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    5</span></span>
-<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    7</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">7</span>)</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">solve</span>(A, b)</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>x</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1.6 1.8</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> x  <span class="co"># verify: should equal b</span></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1]</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    5</span></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    7</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>As we saw in <a href="#sec-numerical-stability" class="quarto-xref"><span>Section 6.5</span></a>, the solution returned by <code>solve()</code> usually solves a slightly perturbed system exactly. For a well-conditioned matrix, a small perturbation makes little difference. For the Hilbert matrix, even a small perturbation can change the answer considerably. The condition number gives an upper bound on the amplification of small relative changes in <code>b</code>.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1065,61 +1128,67 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Use <code>solve(A, b)</code> to solve systems, not <code>solve(A) %*% b</code>. Computing the inverse is slower and less numerically stable. The only reason to compute <code>solve(A)</code> explicitly is if you need the inverse itself, which is rare.</p>
+<p>Use <code>solve(A, b)</code> to solve systems, not <code>solve(A) %*% b</code>. Computing the whole inverse does extra work, and the final multiplication can introduce more rounding error. The only reason to compute <code>solve(A)</code> explicitly is if you need the inverse itself, which is rare.</p>
 </div>
 </div>
-<p>The standard decompositions are all built in, and all backed by LAPACK: <code>eigen()</code> for eigenvalues, <code>svd()</code> for singular values, <code>qr()</code> for QR, and <code>chol()</code> for the Cholesky decomposition of symmetric positive-definite matrices. They are fast for moderate sizes, up to thousands of rows and columns.</p>
+<p>The standard matrix decompositions are all built in: <code>eigen()</code> for eigenvalues, <code>svd()</code> for singular values, <code>qr()</code> for QR, and <code>chol()</code> for the Cholesky decomposition of symmetric positive-definite matrices.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">eigen</span>(A)<span class="sc">$</span>values</span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3.618034 1.381966</span></span>
-<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="fu">svd</span>(A)<span class="sc">$</span>d</span>
-<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3.618034 1.381966</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">eigen</span>(A)<span class="sc">$</span>values</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3.618034 1.381966</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="fu">svd</span>(A)<span class="sc">$</span>d</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3.618034 1.381966</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>If multiplying a nonzero vector by <code>A</code> has the same effect as multiplying it by a number, that number is an <em>eigenvalue</em> of <code>A</code>. If we multiply <code>A</code> by vectors of length 1, the lengths of the results range from about 1.38 to 3.62. These extremes are the smallest and largest <em>singular values</em> returned by <code>svd()</code>. Dividing the larger by the smaller gives the condition number we found earlier, about 2.62.</p>
+<p>The two sets of values agree here because <code>A</code> is symmetric (<code>t(A)</code> equals <code>A</code>) and all its eigenvalues are positive. Such a matrix is called <em>symmetric positive definite</em>.</p>
 <p>A practical note: R fills matrices column by column by default, which catches people who expect row-by-row filling:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>)</span>
-<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2] [,3]</span></span>
-<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    3    5</span></span>
-<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    2    4    6</span></span>
-<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2] [,3]</span></span>
-<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    2    3</span></span>
-<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    4    5    6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2] [,3]</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    3    5</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    2    4    6</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a><span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2] [,3]</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1,]    1    2    3</span></span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [2,]    4    5    6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The <code>byrow = TRUE</code> argument changes the fill order. Forgetting this is a common source of bugs in matrix code.</p>
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">
-<li>Create a 3x3 matrix and compute its determinant with <code>det()</code>. Then compute the inverse with <code>solve()</code> and verify that <code>A %*% solve(A)</code> is close to the identity matrix (use <code>round()</code> or <code>all.equal()</code>).</li>
+<li>Create a 3x3 matrix and compute its determinant with <code>det()</code>. If the determinant is zero, the matrix has no inverse, so choose another matrix. Then compute the inverse with <code>solve()</code> and verify that <code>A %*% solve(A)</code> is close to the identity matrix <code>diag(3)</code> (use <code>round()</code> or <code>all.equal()</code>).</li>
 <li>Solve the system: <span class="math inline">\(2x + y = 5\)</span>, <span class="math inline">\(x + 3y = 7\)</span>. Verify the solution by multiplying <code>A %*% x</code>.</li>
-<li>Use <code>crossprod()</code> and <code>t() %*%</code> on the same matrix. Verify the results are identical. (Try <code>bench::mark()</code> on a larger matrix to see the speed difference.)</li>
+<li>Use <code>all.equal()</code> to compare <code>crossprod(X)</code> and <code>t(X) %*% X</code>. (Try <code>bench::mark()</code> on a larger matrix to see the speed difference.)</li>
 </ol>
 </section>
 </section>
 <section id="sec-precision" class="level2" data-number="6.7">
 <h2 data-number="6.7" class="anchored" data-anchor-id="sec-precision"><span class="header-section-number">6.7</span> When R lies and when it is precise</h2>
-<p>Integer arithmetic, logical operations, string operations, and counting are exact. Any computation involving doubles is approximate: sums, means, variances, regression coefficients. The approximation is excellent, about 15 digits, but it is still an approximation, and it fails in four recognizable places: comparing doubles for equality, subtracting nearly equal values, summing many numbers of very different magnitudes, and working near overflow or underflow.</p>
-<p>The last of these has a standard workaround. When numbers get very small (probabilities in statistical models, likelihoods), work in log-space: compute <code>log(a) + log(b)</code> instead of <code>a * b</code>. Adding two such numbers means computing <code>log(exp(a) + exp(b))</code>, and the obvious way overflows:</p>
+<p>Integer arithmetic is exact within its range. Logical operations and joining strings involve no rounding, and you can count exactly in steps of one with doubles up to <span class="math inline">\(2^{53}\)</span>. Rounding can enter any calculation with doubles, including sums, means, variances, and regression coefficients. Doubles give you about 15 significant decimal digits. Watch for trouble in four recognizable places: comparing doubles for equality, subtracting nearly equal values, summing many numbers of very different magnitudes, and working near overflow or underflow.</p>
+<p>When numbers get very small (probabilities in statistical models, likelihoods), work in log-space. Try <code>1e-200 * 1e-200</code>. The product is too small to store and rounds to zero. This is <em>underflow</em>. We can still compute the logarithm of the product by adding the logarithms, <code>log(1e-200) + log(1e-200)</code>.</p>
+<p>If <code>a</code> and <code>b</code> are already the logarithms of two numbers, adding the numbers and taking the logarithm of their sum means computing <code>log(exp(a) + exp(b))</code>. The obvious way overflows:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="dv">1001</span></span>
-<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="fu">exp</span>(a) <span class="sc">+</span> <span class="fu">exp</span>(b)</span>
-<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] Inf</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="dv">1001</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="fu">exp</span>(a) <span class="sc">+</span> <span class="fu">exp</span>(b)</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] Inf</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Subtracting the larger value before exponentiating keeps everything in range:</p>
+<p>Let <span class="math inline">\(m\)</span> be the larger of <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span>. Factoring <span class="math inline">\(e^m\)</span> out of the sum gives</p>
+<p><span class="math display">\[
+\log(e^a + e^b) = m + \log(e^{a-m} + e^{b-m}).
+\]</span></p>
+<p>One exponent is now zero and the other is at most zero, so the sum inside the logarithm is between 1 and 2.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>log_sum_exp <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b) {</span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">pmax</span>(a, b)</span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  m <span class="sc">+</span> <span class="fu">log</span>(<span class="fu">exp</span>(a <span class="sc">-</span> m) <span class="sc">+</span> <span class="fu">exp</span>(b <span class="sc">-</span> m))</span>
-<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="fu">log_sum_exp</span>(a, b)</span>
-<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1001.313</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>log_sum_exp <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b) {</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">pmax</span>(a, b)</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  m <span class="sc">+</span> <span class="fu">log</span>(<span class="fu">exp</span>(a <span class="sc">-</span> m) <span class="sc">+</span> <span class="fu">exp</span>(b <span class="sc">-</span> m))</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a><span class="fu">log_sum_exp</span>(a, b)</span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1001.313</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>This is the <em>log-sum-exp</em> trick, and it appears wherever likelihoods are multiplied.</p>
-<p>Most data analysis is safe. The traps bite in numerical algorithms, simulation, and optimization. Be aware of them, but don’t be paranoid.</p>
+<p>This is the <em>log-sum-exp</em> trick.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -1128,9 +1197,10 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>One principled approach to tracking error is interval arithmetic: instead of storing a single float, you track <code>[lower, upper]</code> bounds, and every operation propagates the interval so that the result is a proof that the true answer lies within the bounds. R has no built-in interval arithmetic, but the idea is worth knowing about when precision is critical. It connects to dependent types in type theory, where a value is annotated with its error bound, turning “how wrong could this be?” from a question into a quantity the computation tracks automatically.</p>
+<p>One principled approach to tracking error is interval arithmetic. You track <code>[lower, upper]</code> bounds, and every operation propagates the interval. If a bound needs rounding, you round the lower bound down and the upper bound up so that the interval still contains the exact result. R has no built-in interval arithmetic, but the idea is worth knowing about when precision is critical.</p>
+<p>In a proof assistant with <em>dependent types</em>, where a type can depend on a value, we can require a calculation to return bounds together with a proof that they enclose the result.</p>
 </div>
 </div>
 </div>

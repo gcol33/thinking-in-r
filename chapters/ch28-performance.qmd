@@ -5,9 +5,9 @@
 source(here::here("_common.R"))
 ```
 
-Your code is too slow. You know this because you ran it, waited, checked your phone, looked back at the screen, and it was still running. The question is: which part?
+Your code is too slow. You know this because you ran it, waited, checked your phone, looked back at the screen, and it was still running.
 
-Most R code finishes before you notice it started. When something takes too long, the question is where the seconds go, and the answer is almost never where you expect. Profile first. After that, the fix depends on what the profiler shows: sometimes it is a vectorization you missed, sometimes a copy you did not know was happening, sometimes a loop that belongs in C++. The tools in this chapter cover all of those, and @sec-connecting-languages covers the compiled-code path in detail.
+When something takes too long, the question is where the seconds go, and the answer is almost never where you expect. Profile first. After that, the fix depends on what the profiler shows: sometimes it is a vectorization you missed, sometimes a copy you did not know was happening, sometimes a loop that belongs in C++. The tools in this chapter cover all of those, and @sec-connecting-languages covers the compiled-code path in detail.
 
 
 ## Profile before you optimize {#sec-profile-first}
@@ -18,12 +18,12 @@ The quickest measurement is `system.time()`:
 
 ```{r}
 system.time({
-  x <- rnorm(1e6)
+  x <- runif(1e6)
   y <- cumsum(x)
 })
 ```
 
-The first number (`user`) is CPU time. The third (`elapsed`) is wall-clock time. Good enough for ballpark estimates, but ballpark estimates deceive you when differences are small, when the thing you are comparing takes three milliseconds and the noise takes five.
+The first number (`user`) is CPU time spent running your program. The second (`system`) is CPU time the operating system spent on its behalf. The third (`elapsed`) is wall-clock time. Good enough for ballpark estimates, but ballpark estimates deceive you when differences are small, when the thing you are comparing takes three milliseconds and the noise takes five.
 
 For head-to-head comparisons, `bench::mark()`\index{benchmarking}\index{bench::mark()} runs each expression many times:
 
@@ -35,7 +35,7 @@ bench::mark(
 )
 ```
 
-It reports the median time and the memory allocated for each expression, and checks that they all return the same result. `microbenchmark::microbenchmark()`\index{microbenchmark()} is the older alternative: sub-millisecond accurate, 100 runs by default, summary statistics in the output. Both work well; `bench::mark` is newer.
+It reports the median time and the memory allocated for each expression, and checks that they all return the same result. `microbenchmark::microbenchmark()`\index{microbenchmark()} is the older alternative: sub-millisecond resolution, 100 runs by default, summary statistics in the output. Both work well; `bench::mark` is newer.
 
 When you do not know where the time goes, `profvis::profvis()`\index{Rprof()} records the call stack many times a second while your code runs:
 
@@ -49,9 +49,9 @@ profvis::profvis({
 })
 ```
 
-`profvis` produces an interactive flame graph\index{flame graph} showing which lines eat the most time and allocate the most memory. Use it when you do not know where the bottleneck is, which, if you are honest with yourself, is most of the time.
+`profvis` produces an interactive flame graph\index{flame graph} showing which calls eat the most time. The source pane shows memory allocated and freed by line. Use it when you do not know where the bottleneck is, which, if you are honest with yourself, is most of the time.
 
-Here is a concrete example. The function `slow_analysis` generates data, fits a model, copies residuals in a loop (using `c()` to grow a vector), and computes a summary:
+The function `slow_analysis` generates data, fits a model, copies residuals in a loop (using `c()` to grow a vector), and computes a summary:
 
 ```{r}
 #| eval: false
@@ -72,13 +72,13 @@ slow_analysis <- function(n = 5e4) {
 profvis::profvis(slow_analysis(5e4))
 ```
 
-The profile output shows where time actually goes:
+The profile of `slow_analysis()` shows where time actually goes:
 
-![Flame graph of `slow_analysis()`: width is time. The `c()` tower on the left (the residual-copying loop) and the `lm` call stack on the right are the two hot spots. The `c()` loop takes roughly half the total time.](../images/flame_graph.png){#fig-flame-graph width=100%}
+![Flame graph of `slow_analysis(5e4)`, with identical call stacks merged. Width is the share of profiler samples in which a call was running. `<GC>` is the garbage collector.](../images/flame_graph.png){#fig-flame-graph width=100%}
 
-Read from bottom to top. `slow_analysis` calls `lm` on the right and runs the residual-copying loop on the left; inside the loop, nearly all time goes to `c()`, the vector-growing bottleneck, while inside `lm` the cost distributes across its internals (`model.frame`, `eval`, `lm.fit`). Without this graph, you might guess model fitting is the problem. The graph says otherwise.
+Read from bottom to top: each block was called by the one below it. `slow_analysis` spans the full width, and almost all of that width is covered by `c()`, the call that grows the vector. Part of the time inside `c()` goes to the garbage collector, clearing away the old copies. `lm()` does not appear at all. The profiler looks at the call stack every few milliseconds, and on my machine the fit takes about two milliseconds of an eight-second run, so it can finish between two looks. Without this graph, you might guess model fitting is the whole problem. The graph says otherwise.
 
-The workflow is simple: run `profvis` on realistic input, find the hot spot, fix that one thing, re-profile. What do you do once you have found the bottleneck?
+The workflow is simple: run `profvis` on realistic input, find the hot spot, fix that one thing, re-profile.
 
 ::: callout-tip
 ## Opinion
@@ -98,22 +98,22 @@ Consider a vector of a hundred thousand numbers. You want to double each one. Yo
 ```{r}
 x <- rnorm(1e5)
 
-# Vectorized: fast
-system.time(y <- x * 2)
-
-# Loop: slow
-system.time({
-  y <- numeric(length(x))
-  for (i in seq_along(x)) y[i] <- x[i] * 2
-})
+bench::mark(
+  vectorized = x * 2,
+  loop = {
+    y <- numeric(length(x))
+    for (i in seq_along(x)) y[i] <- x[i] * 2
+    y
+  }
+)
 ```
 
-On this machine the loop takes about fifty times longer. Both versions visit every element; the difference is where the loop runs. `x * 2` dispatches to a C routine that walks the block of doubles in compiled code, while the `for` loop steps through R's interpreter once per element, paying for a variable lookup, an index computation, and an assignment each time.\index{vectorization!performance} The gap widens with input size, and part of it is the hardware's doing: the doubles sit next to each other in memory, so the CPU's prefetcher loads the next cache line before the loop asks for it (@sec-memory-layout shows the layout).
+On this machine the loop takes about fifty times longer. Both versions visit every element; the difference is where the loop runs. `x * 2` dispatches to a C routine that walks the block of doubles in compiled code, while the `for` loop steps through R's interpreter once per element, paying for a variable lookup, an index computation, and an assignment each time.\index{vectorization!performance} Both versions benefit from the way R stores vectors: the doubles sit next to each other in memory, so the processor can fetch the next block of numbers before the loop asks for it (@sec-memory-layout shows the layout).
 
 ::: {.callout-note collapse="true"}
 ## Where vectorization comes from
 
-In 1962 a mathematician at IBM published a book describing a notation in which operations apply to whole arrays: to add two vectors you write `A + B`, and the notation says nothing about how many elements there are or in what order they are visited. The notation became the language APL, its author, Kenneth Iverson, received the Turing Award for it in 1979, and his lecture on that occasion, *Notation as a Tool of Thought*, is still the clearest argument for the idea. S adopted whole-array operations for statisticians who think in columns, and R inherited them (@sec-vectorized-ops). The second half of the story, the cache-friendly memory layout, has a name too: Martin Thompson, a high-performance computing advocate, borrowed *mechanical sympathy* from racing driver Jackie Stewart for software that works with the hardware rather than against it.
+In 1962 Kenneth Iverson, a mathematician at IBM, published a book describing a notation in which operations apply to whole arrays: to add two vectors you write `A + B`, and the notation says nothing about how many elements there are or in what order they are visited. The notation became the language APL, Iverson received the Turing Award for it in 1979, and his lecture on that occasion, *Notation as a Tool of Thought*, is still the clearest argument for the idea. S adopted whole-array operations for statisticians who think in columns, and R inherited them (@sec-vectorized-ops). The second half of the story, the cache-friendly memory layout, has a name too: Martin Thompson, a high-performance computing advocate, borrowed *mechanical sympathy* from racing driver Jackie Stewart for software that works with the hardware rather than against it.
 :::
 
 Three loop shapes come up again and again, and each has a vectorized form. A loop that tests each element and assigns one of two values is `ifelse()`, or `dplyr::case_when()` when there are more than two branches:
@@ -147,6 +147,8 @@ A loop over the rows or columns of a matrix is usually `rowSums()`, `colMeans()`
 
 ```{r}
 #| eval: false
+mat <- matrix(x, ncol = 10)
+
 # Slow
 row_totals <- numeric(nrow(mat))
 for (i in 1:nrow(mat)) row_totals[i] <- sum(mat[i, ])
@@ -155,13 +157,11 @@ for (i in 1:nrow(mat)) row_totals[i] <- sum(mat[i, ])
 row_totals <- rowSums(mat)
 ```
 
-Not everything yields to vectorization. Iterations where each step depends on the previous result (Markov chains, recursive algorithms, some simulations) genuinely need loops, and for those @sec-compiled-code offers an escape hatch. But before reaching for compiled code, make sure you are not confusing convenience wrappers with the real thing.
+Not everything yields to vectorization. Iterations where each step depends on the previous result (Markov chains, recursive algorithms, some simulations) genuinely need loops, and for those @sec-compiled-code offers an escape hatch.
 
-`sapply()` and `lapply()` look like vectorization, but they are wrappers around a loop that still calls your R function once per element, no faster than a well-written `for` loop. True vectorization means the loop runs in C: `sum()`, `cumsum()`, `ifelse()`, `pmin()`, `rowSums()`. If the loop is still in R, the speed is still in R.
+`sapply()` and `lapply()` look like vectorization, but they are wrappers around a loop that still calls your R function once per element, often no faster than a well-written `for` loop. With `sum()`, `cumsum()`, `pmin()`, and `rowSums()`, the arithmetic or comparison runs in C. A vectorized function can itself be written in R. For example, `ifelse()` uses `which()` to find the positions to fill with each value.
 
-The distinction goes back to S (@sec-s-language), which assumed that heavy computation would happen in compiled Fortran or C routines and that the language would orchestrate them. `sum()` and `rowSums()` are those routines, exposed directly: one trip into C walks the memory block and returns. `sapply(x, f)` never leaves the interpreter. It calls your R function once per element, paying for argument matching, a new environment, and promise creation on every iteration.
-
-So what happens when you have a loop that genuinely cannot be vectorized, but it still needs to be fast?
+The distinction goes back to S (@sec-s-language), which assumed that heavy computation would happen in compiled Fortran or C routines and that the language would orchestrate them. For `sum()` and `rowSums()`, one trip into C walks the memory block and returns. `sapply(x, f)` uses `lapply()`, whose loop also runs in C. It calls your R function once per element, paying for argument matching, a new environment, and promise creation on every iteration.
 
 ### Exercises {.unnumbered}
 
@@ -201,9 +201,9 @@ bench::mark(
 )
 ```
 
-Each call to `c(result, value)` allocates a new vector of size `length(result) + 1` and copies every existing element into it. For `n` iterations, that totals $1 + 2 + 3 + \cdots + n = O(n^2)$ copies, which means doubling your input size quadruples your runtime. Pre-allocation sidesteps the entire problem: you tell R the final size upfront with `numeric(n)`, `character(n)`, `logical(n)`, or `vector("list", n)`, and each assignment writes directly into the slot without copying anything.
+Each call to `c(result, value)` allocates a new vector of size `length(result) + 1` and copies every existing element into it. For `n` iterations, that totals $0 + 1 + 2 + \cdots + (n - 1) = n(n - 1)/2$ elements copied. This is $O(n^2)$ work, so doubling your input size roughly quadruples the amount of copying. Pre-allocation sidesteps the entire problem: you tell R the final size upfront with `numeric(n)`, `character(n)`, `logical(n)`, or `vector("list", n)`, and each assignment writes directly into the slot without copying anything.
 
-But pre-allocation only solves the allocation problem. There is a second trap in how R shares memory, the copy-on-modify\index{copy-on-modify!performance} rule from @sec-space-complexity: R copies an object when you modify it *and* another name points to it.
+There is a second trap in how R shares memory, the copy-on-modify\index{copy-on-modify!performance} rule from @sec-space-complexity: R copies an object when you modify it *and* another name points to it.
 
 ```{r}
 x <- 1:1e6
@@ -221,7 +221,7 @@ y[1] <- 0L    # triggers a copy
 untracemem(x)
 ```
 
-When only one name references an object, R modifies it in place, which is why pre-allocated loops are fast: the result vector has a single reference, so `result[i] <- value` writes directly without triggering a copy. The subtlety is that functions create references too. When you pass `x` to a function, the function parameter and the caller's variable both point to the same object; if the function modifies its copy, R silently allocates a new one. This means helper functions called inside tight loops can trigger copies you never intended. `tracemem()` is your diagnostic tool here.
+When only one name references an object, R modifies it in place, which is why pre-allocated loops are fast: the result vector has a single reference, so `result[i] <- value` writes directly without triggering a copy. The subtlety is that functions create references too. When you pass `x` to a function, the function parameter and the caller's variable both point to the same object; if the function modifies the vector, R silently allocates a copy. This means helper functions called inside tight loops can trigger copies you never intended. `tracemem()` is your diagnostic tool here.
 
 ### Exercises {.unnumbered}
 
@@ -231,7 +231,7 @@ When only one name references an object, R modifies it in place, which is why pr
 
 ## data.table {#sec-data-table}
 
-You have vectorized your operations, pre-allocated your loops, and the code is still too slow. The bottleneck is the data frame engine itself. `dplyr` is readable and expressive, but on millions of rows its abstractions carry a cost: intermediate copies, grouped operations that could be fused, filters that scan more data than necessary.
+You have vectorized your operations, pre-allocated your loops, and the code is still too slow. Suppose the profile shows that the bottleneck is the data frame engine itself. `dplyr` is readable and expressive, but on millions of rows its abstractions carry a cost: intermediate copies, grouped operations that could be fused, filters that scan more data than necessary.
 
 `data.table` strips away those abstractions:
 
@@ -245,11 +245,11 @@ dt <- fread("large_file.csv")  # much faster than read.csv()
 dt[age > 30, .(mean_income = mean(income)), by = region]
 ```
 
-The `dt[i, j, by]` syntax puts row filtering (`i`), column operations (`j`), and grouping (`by`) in a single expression, which lets data.table optimize the entire operation as a single pass. It modifies columns in place, avoiding the copy-on-modify overhead. It runs several of its internal operations on multiple threads, uses less memory than equivalent dplyr pipelines, and its `fread()` reads CSV files much faster than `read.csv()` and often faster than `readr::read_csv()`.
+The `dt[i, j, by]` syntax puts row filtering (`i`), column operations (`j`), and grouping (`by`) in a single expression, which lets data.table optimize the operation as a whole. With `:=` it modifies columns in place, avoiding the copy-on-modify overhead. It runs several of its internal operations on multiple threads, uses less memory than equivalent dplyr pipelines, and its `fread()` reads CSV files much faster than `read.csv()` and often faster than `readr::read_csv()`.
 
-The trade-off is a steeper learning curve; the `dt[i, j, by]` idiom reads differently from dplyr pipes. If you do not want to learn the syntax, `dtplyr` bridges the gap: write dplyr verbs, get data.table speed. It translates your pipeline behind the scenes.
+The trade-off is a steeper learning curve; the `dt[i, j, by]` idiom reads differently from dplyr pipes. If you do not want to learn the syntax, `dtplyr` bridges the gap: write dplyr verbs, run them with data.table. It translates your pipeline behind the scenes.
 
-A quick comparison:
+Here `sales` is a data frame with columns `year`, `region`, and `revenue`. A quick comparison:
 
 ```{r}
 #| eval: false
@@ -266,7 +266,7 @@ dt <- as.data.table(sales)
 dt[year == 2024, .(total = sum(revenue)), by = region]
 ```
 
-On small data, the difference is negligible. On millions of rows with many groups, the gap opens up:
+On small data, the difference is negligible. On millions of rows, the gap opens up:
 
 ```{r}
 #| eval: false
@@ -286,21 +286,19 @@ bench::mark(
 )
 ```
 
-On this machine (data.table 1.18.4 on 16 threads, dplyr 1.2.1) the medians were 60 ms and 159 ms: data.table about 2.7 times faster on five million rows and 26 groups. The gap widens with more groups. Reach for data.table when your data has millions of rows, when you are grouping over many categories, or when the same pipeline runs repeatedly in a loop or a Shiny app. If your data fits comfortably in memory and dplyr finishes in seconds, switching buys you nothing but a syntax change. Both dplyr and data.table operate entirely in memory, loading the whole dataset into RAM before touching a single row.
+On this machine (data.table 1.18.4 on 16 threads, dplyr 1.2.1) the medians were 60 ms and 159 ms: data.table about 2.7 times faster on five million rows and 26 groups. The gap widens with more groups. Reach for data.table when your data has millions of rows, when you are grouping over many categories, or when the same pipeline runs repeatedly in a loop or a Shiny app. If your data fits comfortably in memory and dplyr finishes in seconds, switching buys you nothing but a syntax change. Here both dplyr and data.table start with the whole dataset in memory.
 
 ### Exercises {.unnumbered}
 
 1. Install `data.table` and convert `mtcars` to a data.table with `as.data.table()`. Compute the mean `mpg` grouped by `cyl` using the `dt[i, j, by]` syntax. Verify your result matches `mtcars |> group_by(cyl) |> summarise(mean(mpg))`.
-2. Use `fread()` to read a CSV file (any file you have, or write one with `fwrite(mtcars, "test.csv")` first). Compare its speed against `read.csv()` using `bench::mark()`.
+2. Use `fread()` to read a CSV file (any file you have, or write one with `fwrite(mtcars, "test.csv")` first). Compare its speed against `read.csv()` using `bench::mark()`. Set `data.table = FALSE` in `fread()` so both functions return a data frame.
 
 
 ## Columnar engines: Arrow and DuckDB {#sec-columnar-engines}
 
-What happens when your data no longer fits in memory, or when it does fit but you want analytics that finish before your coffee cools?
+A grouped `summarise()` on 50 million rows can take minutes and turn your laptop fan into a jet engine. `read.csv()` on a 10 GB file can eat all available RAM and crash the session without producing a single result. The data is not even big by industry standards; with `read.csv()` your machine still has to hold it all at once and churn through it.
 
-You have probably already hit the wall. A grouped `summarise()` on 50 million rows takes minutes and turns your laptop fan into a jet engine. `read.csv()` on a 10 GB file eats all available RAM and crashes the session without producing a single result. The data is not even big by industry standards; R just was not designed to hold it all at once and churn through it.
-
-The `arrow` package reads Parquet and Feather files and processes them with dplyr syntax. Operations are lazy: they build a query plan, then execute it in a single pass, loading only the columns and rows you actually need:
+The `arrow` package reads Parquet and Feather files and processes them with dplyr syntax. Operations are lazy: they build a query plan, which Arrow executes when you call `collect()`, reading only the columns you need:
 
 ```{r}
 #| eval: false
@@ -319,7 +317,7 @@ DuckDB (the `duckdb` package) is an embedded analytical database that reads Parq
 #| eval: false
 library(duckdb)
 con <- dbConnect(duckdb())
-duckdb_register(con, "sales", sales_df)
+duckdb_register(con, "sales", sales)
 
 dbGetQuery(con, "SELECT region, SUM(revenue) FROM sales GROUP BY region")
 dbDisconnect(con)
@@ -327,15 +325,15 @@ dbDisconnect(con)
 
 duckplyr removes the SQL: it is a drop-in replacement for dplyr that routes computation through DuckDB's engine. In June 2025 duckplyr formally joined the tidyverse. Existing dplyr code runs unchanged; duckplyr intercepts the verbs, routes what it can through DuckDB, and falls back to dplyr for anything DuckDB does not support.
 
-The stack looks like this: Parquet files on disk, Arrow or DuckDB as the engine, dplyr verbs as the interface, results collected into R. Much of the speed comes from *query fusion*, combining several operations into a single pass over the data and eliminating the intermediate allocations.
+The stack looks like this: Parquet files on disk, Arrow or DuckDB as the engine, dplyr verbs as the interface, results collected into R. In the Arrow example, the filter passes batches of matching rows to the next step without building a second table of all the sales for 2024. An engine can also combine several operations in a single loop, a technique called *operator fusion*.
 
 ::: {.callout-note collapse="true"}
 ## Deforestation
 
-Functional programming has had a name for query fusion since 1988, when Philip Wadler called it *deforestation*: `map f . map g` builds an intermediate list (a tree, in the general case), and rewriting it as `map (f . g)` traverses the data once without ever growing that tree. data.table, Arrow, and DuckDB apply the same rewrite to tables.
+Functional programming has had a name for a related transformation since 1988, when Philip Wadler called it *deforestation*: `map f . map g` builds an intermediate list (a tree, in the general case), and rewriting it as `map (f . g)` traverses the data once without ever growing that tree.
 :::
 
-The dplyr verbs from @sec-data-transformation were designed as a functional interface: data frame in, data frame out, no mutation of the input. data.table, Arrow, DuckDB, and Polars are different engines, written in C, C++, and Rust, with different memory layouts and optimization strategies, and the same `filter()`, `mutate()`, and `summarise()` run on a local data frame, on a Parquet file through Arrow, and on a DuckDB table through duckplyr. The engines keep changing underneath an interface that has not.
+The dplyr verbs from @sec-data-transformation were designed as a functional interface: data frame in, data frame out, no mutation of the input. data.table, Arrow, DuckDB, and Polars are different engines, written in C, C++, and Rust, with different memory layouts and optimization strategies, and the same `filter()`, `mutate()`, and `summarise()` run on a local data frame, on a Parquet file through Arrow, and on a DuckDB table through duckplyr.
 
 ::: callout-tip
 ## Opinion
@@ -368,13 +366,13 @@ double sum_cpp(NumericVector x) {
 }
 ```
 
-`Rcpp::sourceCpp("sum_cpp.cpp")` compiles and loads the function in one step. Two other routes exist: C through R's own `.Call()`\index{.Call()} interface, which base R and many older packages use and which gives you full control at the cost of managing memory yourself, and Rust through extendr, whose compiler rejects the memory errors that C and C++ let through. @sec-connecting-languages walks through all three with complete examples.
+`Rcpp::sourceCpp("sum_cpp.cpp")` compiles and loads the function in one step. Two other routes exist: C through R's own `.Call()`\index{.Call()} interface, which base R and many older packages use and which gives you full control at the cost of managing memory yourself, and Rust through extendr, whose compiler rejects many of the memory errors that C and C++ let through. @sec-connecting-languages walks through all three with complete examples.
 
-Compiled code pays off for loops where each iteration depends on the previous one, for recursive algorithms such as tree traversal and dynamic programming, for element-by-element work that no vectorized function covers, and for any hot loop the profiler has pointed at. It does not pay off when vectorization solves the problem, when the bottleneck is I/O (more C++ will not make your disk spin faster), or when the compiled version would be complex enough to harbor bugs the R version does not have.
+Compiled code pays off for loops where each iteration depends on the previous one, for recursive algorithms such as tree traversal, for dynamic programming (reusing the answers to smaller problems), for element-by-element work that no vectorized function covers, and for other hot loops the profiler has pointed at. It does not pay off when vectorization solves the problem, when the bottleneck is I/O (more C++ will not make your disk spin faster), or when the compiled version would be complex enough to harbor bugs the R version does not have.
 
 ::: callout-tip
 ## Opinion
-The three routes sit at different points on a trade-off. Rcpp gives you the deepest ecosystem and the smoothest on-ramp, but nothing stops you from writing a buffer overrun that corrupts memory and crashes R ten minutes later. Rust catches those errors at compile time, but its R integration is younger and the community smaller, so you will find fewer examples and hit more rough edges. Raw C gives you total control and zero dependencies at the cost of managing every allocation yourself.
+Rcpp gives you the deepest ecosystem and the smoothest on-ramp, but nothing stops you from writing a buffer overrun that corrupts memory and crashes R ten minutes later. Safe Rust checks array bounds at compile time or at run time, but its R integration is younger and the community smaller, so you will find fewer examples and hit more rough edges. Raw C gives you total control and zero dependencies at the cost of managing every allocation yourself.
 
 Start with Rcpp. Consider Rust if you want compile-time safety guarantees. Consider raw C only if you need zero dependencies.
 :::
@@ -390,11 +388,13 @@ When code is too slow, work through this list in order:
 4. Algorithm: sometimes the problem is $O(n^2)$ and the fix is $O(n \log n)$. Better algorithms beat faster languages.
 5. data.table or DuckDB: for large data, switch the engine.
 6. Compiled code (Rcpp, extendr, `.Call()`): for tight loops that cannot be vectorized.
-7. Parallelize\index{parallel}: `future.apply`, `furrr`, `parallel`. Adds concurrency complexity; worth it when the bottleneck is embarrassingly parallel.
+7. Parallelize\index{parallel}: `future.apply`, `furrr`, `parallel`. Adds concurrency complexity; worth it when the bottleneck is embarrassingly parallel, meaning the tasks can run independently.
 
-Profiling comes first because of a ceiling that Gene Amdahl worked out in 1967 for parallel machines. If 5% of your code takes 95% of the time, making the other 95% infinitely fast gains you 5%. The same limit applies to parallelization: if 10% of the work is sequential, no number of cores gets you past a 10x speedup. This is Amdahl's law, and it is why you need to know which 5% to fix before choosing how to fix it.
+Profiling comes first because of a ceiling that Gene Amdahl worked out in 1967 for parallel machines. If 5% of your code takes 95% of the time, making the other 95% infinitely fast saves you 5% of the time. The same limit applies to parallelization: if 10% of the work is sequential, no number of cores gets you past a 10x speedup. This is Amdahl's law, and it is why you need to know which 5% to fix before choosing how to fix it.
 
-R has several frameworks for parallel execution; `future.apply` is the one to reach for. `future.apply::future_lapply()` works everywhere and swaps in for `lapply()` with minimal changes. It carries the usual caveat: parallelization only helps when the work is CPU-bound and divisible. If the bottleneck is reading from disk, more cores will not help. If iterations depend on each other, you cannot split them. And the overhead of spawning workers and collecting results means parallelization only pays off when each unit of work is substantial (milliseconds, not microseconds).
+R has several frameworks for parallel execution; `future.apply` is the one to reach for. `future.apply::future_lapply()` works across platforms and swaps in for `lapply()` with minimal changes. It carries the usual caveat: parallelization helps when the work can be divided among workers. If the bottleneck is the speed of the disk, more cores will not help. If iterations depend on each other, you cannot split them. And the overhead of spawning workers and collecting results means parallelization only pays off when each worker has enough to do.
+
+Here each worker is a separate R session, and `Sys.sleep(0.1)` stands in for a calculation that takes a tenth of a second:
 
 ```{r}
 #| eval: false
@@ -409,4 +409,4 @@ results <- future_sapply(1:100, function(i) {
 })
 ```
 
-So here is where you stand: you can find bottlenecks, eliminate unnecessary copies, hand tight loops to compiled code, and split independent work across cores. But the optimization that matters most is still the one at the top of the list. Measure first, because the profiler catches what intuition misses.
+So here is where you stand: you can find bottlenecks, eliminate unnecessary copies, hand tight loops to compiled code, and split independent work across cores.

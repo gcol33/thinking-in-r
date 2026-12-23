@@ -5,9 +5,9 @@
 source(here::here("_common.R"))
 ```
 
-You write `filter(penguins, species == "Adelie")` and it works. But `species` isn't a variable in your environment; it's a column buried inside a data frame, invisible to ordinary evaluation rules. So how does R find it?
+You write `filter(penguins, species == "Adelie")` and it works. But `species` isn't a variable in your environment; it's a column buried inside a data frame, invisible to ordinary evaluation rules.
 
-The answer starts with what R does with every argument you pass to a function, and a two-line experiment shows it. The same habit is behind default arguments that refer to other arguments, functions that read your code before running it, and the tidyverse convention of writing column names as if they were variables. Full metaprogramming lives in @sec-metaprogramming; here, the goal is understanding the machinery well enough to use it, and well enough to know when it's working against you.
+For functions written in R, arguments stay unevaluated until the function needs their values. The same habit is behind default arguments that refer to other arguments, functions that read your code before running it, and the tidyverse convention of writing column names as if they were variables. Full metaprogramming lives in @sec-metaprogramming.
 
 
 ## Promises {#sec-promises}
@@ -25,39 +25,50 @@ f({ cat("evaluating the argument\n"); 5 })
 
 The function body started running before its argument had been evaluated. When you call `f(x + 1)`, R does not compute `x + 1` and pass the result. It bundles the expression `x + 1` together with the environment where that expression should be evaluated (your calling environment), and that bundle, a *promise*\index{promise}, travels into `f` unevaluated.
 
-The first time `f` actually touches the argument, R opens the promise: it takes the stored expression, evaluates it in the stored environment, and caches the result. If the argument is never used, the promise is never evaluated, and side effects inside it never happen. If the argument is used twice, the second access returns the cached value. One evaluation, at most. This sounds like a harmless optimization, but it changes what it means for a function to "receive" an argument.
+The first time `f` actually touches the argument, R opens the promise: it takes the stored expression, evaluates it in the stored environment, and caches the result. If the argument is never used, the promise is never evaluated, and side effects inside it never happen. If the argument is used twice, the second access returns the cached value. One evaluation, at most.
 
-Promises are almost invisible from R code. Base R has no `is.promise()`, `str()` on an argument forces the promise it was asked to inspect, and the only way to build one by hand is `delayedAssign()`. The invisibility is deliberate: inspecting a promise's value means evaluating it, which changes program behavior, so the abstraction holds only as long as you cannot look behind it.
+When you pass arguments on with `...` (@sec-arguments-defaults), they travel as promises too.
+
+Evaluating a promise is called *forcing* it. Promises are almost invisible from R code. Base R has no `is.promise()`, `str()` on an argument forces the promise it was asked to inspect, and you can build one by hand with `delayedAssign()`. Inspecting a promise's value means evaluating it, which changes program behavior.
 
 ::: {.callout-note collapse="true"}
 ## Where laziness comes from
 
-Early programming languages split over when arguments should be evaluated. Fortran and C computed each argument before handing it to the function, which is *call-by-value*\index{call-by-value}. Algol 60 tried the opposite, passing the raw expression and re-evaluating it every time the function touched it, *call-by-name*\index{call-by-name}. If the expression had side effects, they fired on every access; if the expression was expensive, the cost multiplied by the number of times the function used it. The compromise came in 1976: pass the expression unevaluated, but cache the result after the first evaluation. In the terminology of lambda calculus this is *call-by-need*\index{call-by-need}, and the technique became known as *lazy evaluation*\index{lazy evaluation}. Haskell\index{Haskell (language)} made laziness the default for everything when it launched in 1990. R inherited from S a narrower design in which function arguments are lazy and everything else is eager, which gives you expression capture without pervasive laziness.
+C computes each argument before handing it to the function, which is *call-by-value*\index{call-by-value}. Fortran typically passes a reference to the argument.
 
-The Church-Rosser theorem guarantees that if a reduction terminates, every evaluation order reaches the same normal form; the orders differ only in whether they terminate at all. The Y combinator in @sec-fixed-point-combinators is a case where call-by-need terminates and call-by-value does not.
+Algol 60 also allowed passing the raw expression and re-evaluating it every time the function touched it, *call-by-name*\index{call-by-name}. If the expression had side effects, they fired on every access; if the expression was expensive, the cost multiplied by the number of times the function used it.
+
+In 1976, Peter Henderson and James Morris described a compromise: pass the expression unevaluated, but cache the result after the first evaluation. In the terminology of lambda calculus this is *call-by-need*\index{call-by-need}, and the technique became known as *lazy evaluation*\index{lazy evaluation}.
+
+The first Haskell\index{Haskell (language)} report in 1990 made laziness the default. R inherited from S a narrower design in which function arguments are lazy and ordinary assignment is eager, which gives you expression capture without pervasive laziness.
+
+In the lambda calculus, an expression is in *normal form* when no further beta reduction is possible. If you reach normal form by two different routes, the Church–Rosser theorem guarantees that the results differ at most in the names of bound variables. Some orders of reduction never get there. The Y combinator in @sec-fixed-point-combinators is a case where call-by-need terminates and call-by-value does not.
 :::
 
-What does laziness buy you in practice? Default arguments that would be impossible under eager evaluation:
+A default argument can refer to another argument in the same call:
 
 ```{r}
 f <- function(x, y = x * 2) y
 f(5)
 ```
 
-The default for `y` is a promise containing the expression `x * 2`. When R needs `y`'s value, it evaluates `x * 2` inside the function body, where `x` is already bound to 5, yielding 10. Supply `y` explicitly and the default promise is never touched:
+The default for `y` is a promise containing the expression `x * 2`. When R needs `y`'s value, it evaluates `x * 2` inside the function body, where `x` is bound to a promise for 5, yielding 10. Supply `y` explicitly and R never needs the default:
 
 ```{r}
 f(5, 99)
 ```
 
-Defaults can depend on computations that happen inside the function itself, which gets stranger:
+Defaults can depend on computations that happen inside the function itself:
 
 ```{r}
-g <- function(x, n = length(x)) n
-g(c(1, 2, 3))
+g <- function(x, n = length(x)) {
+  x <- x[!is.na(x)]
+  n
+}
+g(c(1, 2, 3, NA))
 ```
 
-The default `n = length(x)` is an expression, not a precomputed value; R evaluates it when `n` is first accessed, by which time `x` is already bound. If R evaluated defaults at the moment of the call, before the function body had a chance to run, none of this would work. But what happens when laziness interacts with side effects?
+The default `n = length(x)` is an expression, not a precomputed value; R evaluates it when `n` is first accessed, by which time `g` has removed the missing value from `x`. If R evaluated defaults at the moment of the call, before the function body had a chance to run, it would count all four elements.
 
 
 ### Exercises {.unnumbered}
@@ -101,7 +112,7 @@ quiet(print("you will never see this"))
 
 No output from `print()`. The promise sat there, inert, and was eventually garbage-collected without ever running. That is evaluate-only-when-needed taken literally, and it means any side effect buried in an argument expression (printing, writing a file, raising an error) happens only if the function actually touches the argument.
 
-The same window before evaluation is what lets a function tell whether an argument was supplied at all:
+A function can tell whether an argument was supplied at all without evaluating it:
 
 ```{r}
 report <- function(x) {
@@ -111,11 +122,11 @@ report()
 report(42)
 ```
 
-If every argument were evaluated before the function saw it, `report()` would have failed before its body ran. `missing()` reads the promise's state without forcing it, and it stays reliable until the function assigns to the argument, after which it reports `FALSE`.
+Even `report(stop("this should error"))` returns `"supplied"`. `missing()` checks whether you supplied the argument without forcing it, and it stays reliable until the function assigns to the argument, after which it reports `FALSE`.
 
 The default `n = length(x)` you saw earlier is the same mechanism from the other side: a default is a stored expression, so it can depend on other arguments, on computations earlier in the function body, or on variables in the enclosing environment.
 
-The lazy evaluation trap from @sec-lazy-eval-trap is also a promise. A factory that never touches its argument hands the promise, still unevaluated, to the function it returns:
+The lazy evaluation trap from @sec-lazy-eval-trap also comes from leaving a promise unevaluated. A factory that never touches its argument hands the promise, still unevaluated, to the function it returns:
 
 ```{r}
 make <- function(i) function() i
@@ -137,7 +148,7 @@ for (k in 1:3) funs[[k]] <- make(k)
 funs[[1]]()
 ```
 
-What is `force(x)` actually doing? Nothing clever. Its definition is just `x`, which accesses the argument and thereby triggers evaluation and caching. The name exists purely to communicate intent: "evaluate this now, don't wait." Which raises a broader question: if laziness can cause subtle bugs in closures, why does R use it at all?
+The definition of `force()` is just `x`, which accesses the argument and thereby triggers evaluation and caching. The name exists purely to communicate intent: "evaluate this now, don't wait."
 
 
 ### Exercises {.unnumbered}
@@ -149,7 +160,7 @@ What is `force(x)` actually doing? Nothing clever. Its definition is just `x`, w
 
 ## What is non-standard evaluation? {#sec-nse}
 
-Because arguments travel as unevaluated promises, a function can look at the expression before R reduces it to a value. Ordinarily it does not. When you write `mean(c(1, 2, 3))`, R computes the vector `[1] 1 2 3` first, then passes it to `mean`, and `mean` never sees the expression `c(1, 2, 3)` at all.
+Because arguments travel as unevaluated promises, a function can look at the expression before R reduces it to a value. Ordinarily it does not. When you write `mean(c(1, 2, 3))`, R passes a promise to `mean`, which needs the vector `[1] 1 2 3` and so forces the promise.
 
 Now try `subset(df, x > 3)`. If R evaluated `x > 3` in your environment before passing it to `subset`, the call would fail: there is no `x` in your workspace. Instead, `subset` reaches into the promise, extracts the *expression* before evaluation, and decides for itself where that expression should run:
 
@@ -170,7 +181,7 @@ subset.data.frame <- function(x, subset, ...) {
 
 `substitute()`\index{substitute()} grabs the expression out of the promise. `eval()`\index{eval()} evaluates it in an environment where the columns of `x` are visible as variables. That's why `x > 3` finds the column instead of failing with "object 'x' not found."
 
-Intercepting the expression and choosing where to evaluate it is *non-standard evaluation*\index{non-standard evaluation (NSE)}, NSE for short, in its simplest form. Standard evaluation, the `mean(c(1, 2, 3))` path, is what every other function gets. Side by side:
+Intercepting the expression and choosing where to evaluate it is *non-standard evaluation*\index{non-standard evaluation (NSE)}, NSE for short, in its simplest form. Standard evaluation, the `mean(c(1, 2, 3))` path, evaluates the supplied expression in the calling environment. Side by side:
 
 ```{r}
 #| eval: false
@@ -181,7 +192,7 @@ df[df$x > 3, ]
 subset(df, x > 3)
 ```
 
-NSE is the reason the tidyverse feels like a domain-specific language for data analysis. `filter(penguins, species == "Adelie")` reads almost like English because you write column names directly, without `$` or quotes. The cost is that the rules become less transparent: the meaning of `species` depends on which function you're inside, not just on what's in your environment. That tension between conciseness and predictability runs through everything that follows.
+NSE is the reason the tidyverse feels like a domain-specific language for data analysis. `filter(penguins, species == "Adelie")` reads almost like English because you write column names directly, without `$` or quotes. The cost is that the rules become less transparent: the meaning of `species` depends on which function you're inside, not just on what's in your environment.
 
 
 ### Exercises {.unnumbered}
@@ -198,12 +209,13 @@ The call this chapter opened with does the same thing as `subset()`:
 ```{r}
 #| eval: false
 library(dplyr)
+library(palmerpenguins)
 filter(penguins, species == "Adelie")
 ```
 
 R looks for `species` first in `penguins`, then in your calling environment. The data *masks* the environment: if the data frame has a column called `species`, that column wins over any variable named `species` in your workspace. *Data masking*\index{data masking} is the tidyverse's name for NSE with that lookup order, and `aes(x = bill_length_mm)` in ggplot2 is the same principle: the expression is captured and evaluated against the data at plot time, with columns treated as ordinary variables.
 
-The benefit for interactive analysis is enormous. You type column names hundreds of times in a session; not having to write `penguins$species` or `penguins[["species"]]` each time keeps your code compact and readable, closer to how you think about the data than to how the computer stores it.
+You type column names hundreds of times in a session; not having to write `penguins$species` or `penguins[["species"]]` each time keeps your code compact and readable, closer to how you think about the data than to how the computer stores it.
 
 The cost appears the moment you try to program with data-masked functions. Suppose you want to write a function that filters by a column whose name is stored in a variable:
 
@@ -214,6 +226,8 @@ filter(penguins, col == "Adelie")
 ```
 
 `filter` looks for a column named `col` in `penguins`, doesn't find one, then finds `col` in your environment (the string `"species"`), and compares that string to `"Adelie"`. No error, and zero rows.
+
+To look up the column whose name is stored in `col`, use `filter(penguins, .data[[col]] == "Adelie")`.
 
 To see the mechanism concretely, here is a simplified `filter()` you could write yourself in about ten lines:
 
@@ -229,9 +243,9 @@ df <- data.frame(x = 1:5, y = c(10, 20, 30, 40, 50))
 my_filter(df, x > 3)
 ```
 
-`substitute(expr)` captures the caller's expression (`x > 3`) without evaluating it, exactly as a promise holds an unevaluated expression (@sec-promises). `list2env(.data, parent = parent.frame())` creates a new environment whose bindings are the columns of the data frame, with the caller's environment as the parent so that variables not in the data frame are still found. `eval(e, envir = env)` forces the expression in that constructed environment, where `x` resolves to the column rather than to anything in the global environment. `dplyr::filter()` does the same, with more machinery for tidy evaluation, error handling, and grouped data frames layered on top.
+`substitute(expr)` captures the caller's expression (`x > 3`) without evaluating it, exactly as a promise holds an unevaluated expression (@sec-promises). `list2env(.data, parent = parent.frame())` creates a new environment whose bindings are the columns of the data frame, with the caller's environment as the parent so that variables not in the data frame are still found. `eval(e, envir = env)` evaluates the expression in that constructed environment, where `x` resolves to the column rather than to anything in the global environment. `dplyr::filter()` uses the same lookup order, with more machinery for tidy evaluation, error handling, and grouped data frames layered on top.
 
-Data masking is optimized for the common case (interactive analysis) at the expense of the less common case (writing reusable functions). That's the problem tidy evaluation exists to solve.
+Data masking is optimized for the common case (interactive analysis) at the expense of the less common case (writing reusable functions).
 
 
 ### Exercises {.unnumbered}
@@ -243,7 +257,7 @@ Data masking is optimized for the common case (interactive analysis) at the expe
 
 ## Tidy evaluation basics {#sec-tidy-eval-basics}
 
-Data masking works because `substitute()` captures the promise from the immediate caller. But when you wrap a data-masked function inside your own function, `substitute()` captures your wrapper's argument name, not the expression the original caller wrote. Tidy evaluation exists to thread promises through that extra layer.
+In `my_filter()`, `substitute()` captures the expression from the immediate caller. But when you wrap `my_filter()` inside your own function and pass the argument straight through, `substitute()` captures your wrapper's argument name, not the expression the original caller wrote. Tidy evaluation lets you pass the original expression and its environment through that extra layer.
 
 The embrace operator `{{ }}`\index{embrace (\{\{\}\})} (called "curly-curly") solves the most common programming-with-NSE problem: passing a column name through your function to a dplyr verb without it getting lost along the way.
 
@@ -264,9 +278,9 @@ my_summary <- function(data, var) {
 my_summary(penguins, body_mass_g)
 ```
 
-Without `{{ }}`, you'd have to teach your users a different syntax for your wrapper than they use for dplyr itself, which defeats the purpose of wrapping. With it, the wrapper is transparent.
+Without a way to pass the expression on, you'd have to teach your users a different syntax for your wrapper than they use for dplyr itself, which defeats the purpose of wrapping. With it, the wrapper is transparent.
 
-For tidy selection (used in `select()`, `across()`, and similar), `{{ }}` works the same way:
+For tidy selection (choosing columns in `select()`, `across()`, and similar functions), `{{ }}` works the same way:
 
 ```{r}
 my_select <- function(data, cols) {
@@ -281,7 +295,7 @@ my_select(penguins, starts_with("bill"))
 
 The caller passes tidy-select expressions exactly as they would to `select()` directly. Your function just forwards them.
 
-When `{{ }}` isn't enough, there are more tools. `.data[["col_name"]]` lets you use string column names inside data-masked functions. `!!` (bang-bang) and `enquo()` give finer control over quoting\index{quoting} and unquoting. These are part of the full tidy evaluation\index{tidy evaluation} framework in the rlang\index{rlang (package)} package, and they matter when you're building complex programmatic interfaces. But they belong in @sec-metaprogramming, not here.
+`.data[["col_name"]]` lets you use string column names inside data-masked functions. `enquo()` captures an expression without evaluating it (*quoting*\index{quoting}) and keeps it together with its environment in a *quosure*. `!!` (bang-bang) inserts it into another expression (*unquoting*). These are part of the full tidy evaluation\index{tidy evaluation} framework in the rlang\index{rlang (package)} package, and they matter when you're building complex programmatic interfaces. More on these tools in @sec-metaprogramming.
 
 ::: callout-tip
 ## Opinion
@@ -295,22 +309,22 @@ For most dplyr wrapper functions, `{{ }}` is sufficient. The full tidy evaluatio
 
 2. Write a function `my_arrange(data, sort_var)` that arranges a data frame by a column passed by the caller. Use `{{ }}`.
 
-3. What happens if you forget `{{ }}` and write `summarise(data, mean = mean(var, na.rm = TRUE))` inside a wrapper function? What error do you get?
+3. What happens if you forget `{{ }}` and write `summarise(data, mean = mean(var, na.rm = TRUE))` inside a wrapper function? Try it in `my_summary()` and run `my_summary(penguins, body_mass_g)` with no `body_mass_g` in your workspace. What error do you get?
 
 
 ## The trade-offs of NSE {#sec-nse-tradeoffs}
 
-Promises enable NSE, NSE enables data masking, and `{{ }}` makes data masking programmable. Each link adds a layer of indirection, and each layer has a price.
+Promises enable NSE, NSE enables data masking, and `{{ }}` makes data masking programmable. Each link adds a layer of indirection.
 
 `filter(df, x > 5)` is concise and readable, but if a variable `x` exists in your environment *and* a column `x` exists in your data frame, the column wins without a message. When that's wrong, nothing tells you.
 
-NSE is optimized for the console, where you type `select(df, name, age)` and it works. Writing a function that wraps `select` requires `{{ }}`, an extra concept that sits between you and the dplyr you already know. The interactive user pays nothing; the programmer pays, and the price scales with the complexity of the interface you're building.
+NSE is optimized for the console, where you type `select(penguins, species, island)` and it works. Writing a function that wraps `select` often involves `{{ }}`, an extra concept that sits between you and the dplyr you already know. The interactive user pays nothing; the programmer pays, and the price scales with the complexity of the interface you're building.
 
-"Object 'species' not found" could be a typo, missing data, or a masking scope problem. The error message is the same in all three cases.
+"object 'species' not found" could be a typo, a missing column, or a masking scope problem. The error message can be the same in all three cases.
 
-Base R has used NSE since S: `subset()`, `with()`, `transform()`, and the formula interface (`lm(y ~ x, data = df)`) all capture their arguments. The tidyverse applies the idea more systematically and more pervasively.
+In base R, `subset()`, `with()`, `transform()`, and the formula interface (`lm(y ~ x, data = df)`) all capture expressions. The formula interface goes back to S. The tidyverse applies the idea more systematically and more pervasively.
 
 ::: callout-tip
 ## Opinion
-NSE is the right trade-off for data analysis. You type column names hundreds of times a day, and quoting each one would be painful. The cost falls on the programmer writing reusable functions, not on the analyst exploring data interactively, and that's a reasonable place for the cost to land since most R users spend more time analyzing than abstracting. Accept the trade-off, learn `{{ }}` for when you cross the line into programming, and spend your energy on the next question: when you call `print(x)`, how does R decide which `print` to use?
+NSE is the right trade-off for data analysis. You type column names hundreds of times a day, and quoting each one would be painful. The cost falls on the programmer writing reusable functions, not on the analyst exploring data interactively, and that's a reasonable place for the cost to land since most R users spend more time analyzing than abstracting. Accept the trade-off and learn `{{ }}` for when you cross the line into programming.
 :::

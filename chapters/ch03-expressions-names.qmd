@@ -13,8 +13,6 @@ Open R. Type `1 + 1` and press Enter.
 
 You just wrote a complete R program. It has no variables, no functions, no setup. It is an expression\index{expression}, and R evaluated it and printed the result. Every piece of R code you will ever write works this way: you give R an expression, R gives you back its value.
 
-What makes this work? Three things: R's interactive loop, expressions themselves, and a mechanism for giving names to values so you can use them later.
-
 
 ## The REPL {#sec-repl}
 
@@ -54,7 +52,7 @@ sqrt(9)
 
 Each of these is an expression. `42` is an expression whose value is 42; `"hello"` evaluates to the text string "hello"; `sqrt(9)` calls the function `sqrt` with the argument `9` and returns 3. The `[1]` you see before each result is R telling you "this is the first element of the output." You can ignore it for now; it becomes useful when results have many elements (@sec-vectors).
 
-R evaluates expressions and prints their values, the way Mr. Fold folded `3, 5, 2, 8` down to `18` in @sec-church. This is Church's model of computation, made interactive. But evaluating expressions and forgetting them immediately is like a calculator with no memory. What if you want to keep a result?
+R evaluates expressions and prints their values, the way Mr. Fold folded `3, 5, 2, 8` down to `18` in @sec-church. This is Church's model of computation, made interactive. But evaluating expressions and forgetting them immediately is like a calculator with no memory.
 
 
 ### Exercises {.unnumbered}
@@ -90,8 +88,6 @@ x * x
 
 It is tempting to think of `x` as a box that contains 3 (especially if you have used C, or learned Python with this picture): the variable is a container, and assignment puts a value into it. In R, a more useful picture is a label attached to a value. When you write `x <- 3`, you give the value `3` the name `x`. The value and its name are separate things. Whenever you use `x`, R looks up the value it refers to. If you later write `x <- 5`, the label moves to a different value. The number `3` has not changed; `x` is simply a name for `5` now.
 
-Why does that distinction matter?
-
 ```{r}
 y <- x
 ```
@@ -104,13 +100,13 @@ x
 y
 ```
 
-`x <- 7` did not change the 3. R made a new value, 7, and moved the label `x` onto it; the 3 is still there, because `y` still points at it. Values in R never change once they exist\index{referential transparency}. When you "change" something, R creates a new value and moves the name, and a value that no name points to any more is reclaimed by R's garbage collector\index{garbage collection}, the mechanism inherited from Lisp (@sec-lisp).
+`x <- 7` did not change the 3. R made a new value, 7, and moved the label `x` onto it; the 3 is still there, because `y` still points at it. Ordinary R values, such as numbers, text, and the lists and data frames built from them, never change once they exist\index{referential transparency}. When you "change" something, R creates a new value and moves the name, and a value that no name points to any more is reclaimed by R's garbage collector\index{garbage collection}, the mechanism inherited from Lisp (@sec-lisp).
 
-This is why two names can never surprise each other in R. If names were containers, `y <- x` might make two containers share the same contents, and a change through one would show up in the other. With labels on values that never change, there is nothing to share and nothing to corrupt.
+This is why two names for the same data do not surprise each other in R. If names were containers, `y <- x` might make two containers share the same contents, and a change through one would show up in the other. With labels on values that never change, there is nothing to share and nothing to corrupt. The exception is the *environment*, an object that can be changed in place; you will meet it in @sec-environments.
 
 ::: {.callout-note collapse="true"}
 ## What this rules out
-In C, you learn to watch for *aliasing*: two pointers to the same block of memory, one of them writing while the other reads stale data. In Python, `a = b` for a list means both names see the same mutable object, and modifying through one surprises anyone holding the other. Entire chapters of software engineering textbooks are devoted to defensive copying, synchronization, and ownership protocols, machinery whose sole purpose is to keep shared mutable state from corrupting a program. R removes the condition that makes the checks necessary: values do not change, so that category of bugs\index{side effect} is absent by construction. @sec-stack-and-heap covers how R manages this at the implementation level.
+In C, you learn to watch for *aliasing*: two pointers to the same block of memory, one of them writing while the other reads stale data. In Python, `a = b` for a list means both names see the same mutable object, and modifying through one surprises anyone holding the other. Entire chapters of software engineering textbooks are devoted to defensive copying, synchronization, and ownership protocols, machinery whose sole purpose is to keep shared mutable state from corrupting a program. For ordinary values, R removes the condition that makes the checks necessary: they do not change, so that category of bugs\index{side effect} is absent by construction. @sec-stack-and-heap covers how R manages this at the implementation level.
 :::
 
 ::: callout-tip
@@ -171,7 +167,7 @@ Even assignment returns a value (though R hides it). You can reveal it with pare
 
 Without the parentheses, R assigns 42 to `z` and prints nothing. With them, R prints the value that the assignment expression returned.
 
-The rule comes from Church's lambda calculus (@sec-church), which has only expressions. Because every piece of R code produces a value, every piece can be nested inside any other. What happens when you apply that rule to the thing that does the most work in R: functions?
+The rule comes from Church's lambda calculus (@sec-church), which has only expressions. Because every piece of R code produces a value, every piece can be nested inside any other.
 
 
 ### Exercises {.unnumbered}
@@ -183,7 +179,7 @@ The rule comes from Church's lambda calculus (@sec-church), which has only expre
 
 ## Calling functions {#sec-calling-functions}
 
-You have already called a function: `sqrt(9)`. But what is actually happening when R sees those parentheses?
+You have already called a function: `sqrt(9)`.
 
 `sqrt` is a name bound to a function, the same way `x` was a name bound to 3. The parentheses `()` tell R to *call* the function, passing `9` as an argument. R evaluates the call and returns the result:
 
@@ -197,7 +193,7 @@ What happens if you type `sqrt` without parentheses?
 sqrt
 ```
 
-R prints the function itself. Like `3` or `"hello"`, a function is a value. Writing `sqrt` lets you see that value; writing `sqrt(9)` calls the function and gives it `9` to work on. The parentheses mark the call. Keep this distinction in mind: a function is something you can refer to by name, and a call asks it to do something. We'll build on this idea in @sec-functions-are-values.
+R prints the function itself. Like `3` or `"hello"`, a function is a value. Writing `sqrt` lets you see that value; writing `sqrt(9)` calls the function and gives it `9` to work on. The parentheses mark the call. A function is something you can refer to by name, and a call asks it to do something. We'll build on this idea in @sec-functions-are-values.
 
 Functions can take multiple arguments. `log` computes a logarithm, and you can specify the base:
 
@@ -233,7 +229,7 @@ So is `<-`:
 w
 ```
 
-Function calls reach further into R than you might expect. When you write `3 + 5`, R treats it as a call to a function named `+`, with `3` and `5` as its arguments. You can even write the call directly as `` `+`(3, 5) `` and get the same result. The familiar arithmetic notation is special syntax, but underneath it is a function call. This connects to the idea we met in the lambda calculus: computation through applying functions to arguments. R carries that idea into everyday code, so even adding two numbers uses the same mechanism as calling `sqrt(9)`.
+When you write `3 + 5`, R treats it as a call to a function named `+`, with `3` and `5` as its arguments. You can even write the call directly as `` `+`(3, 5) `` and get the same result. The familiar arithmetic notation is special syntax, but underneath it is a function call. This connects to the idea we met in the lambda calculus: computation through applying functions to arguments. R carries that idea into everyday code, so even adding two numbers uses the same mechanism as calling `sqrt(9)`.
 
 
 ### Exercises {.unnumbered}
@@ -261,7 +257,7 @@ rm(x)
 
 After `rm(x)`, the name `x` is gone. The value it pointed to gets cleaned up by garbage collection if nothing else refers to it.
 
-The workspace is simple on the surface: `ls()` shows what's in it, `rm()` removes things. But there is more going on underneath. Functions create their own local environments when they run, and R looks up names by searching through a chain of environments from the inside out. You have been working in one environment so far, the global one. When you start writing functions (@sec-closures-and-scope), the picture gets richer.
+The workspace is simple on the surface: `ls()` shows what's in it, `rm()` removes things. Functions create their own local environments when they run, and R looks up names by searching through a chain of environments from the inside out. You have been working in one environment so far, the global one.
 
 ::: callout-note
 ## Saving your workspace

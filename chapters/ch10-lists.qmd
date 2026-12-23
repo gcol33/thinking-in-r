@@ -5,7 +5,7 @@
 source(here::here("_common.R"))
 ```
 
-You have a penguin. It has a species (character), a body mass (double), and a vector of bill and flipper measurements (also doubles). Try cramming all of that into a single atomic vector and R will coerce everything to character, because vectors are strict: one type, no exceptions (@sec-coercion). The species survives, the numbers become strings, and the measurements lose their identity as a group. What you need is a container that keeps each piece intact, preserving its type and its shape, without flattening or coercing anything. R calls that container a list\index{list}.
+You have a penguin. It has a species (character), a body mass (double), and a vector of bill and flipper measurements (also doubles). Try cramming all of that into a single atomic vector and R will coerce everything to character, because atomic vectors are strict: one type, no exceptions (@sec-coercion). The species survives, the numbers become strings, and the measurements lose their identity as a group. What you need is a container that keeps each piece intact, preserving its type and its shape, without flattening or coercing anything. R calls that container a list\index{list}.
 
 
 ## Why lists exist {#sec-why-lists}
@@ -21,7 +21,7 @@ penguin <- list(
 penguin
 ```
 
-`species` is still a character scalar, `mass` a numeric scalar, `measurements` a numeric vector of length 3. Nothing was coerced. This is what makes a list heterogeneous\index{heterogeneous}: each element can be a number, a string, a vector of any length, a function, or another list, and none of them interferes with the others.
+`species` is still a character vector of length 1, `mass` a numeric vector of length 1, `measurements` a numeric vector of length 3. Nothing was coerced. This is what makes a list heterogeneous\index{heterogeneous}: each element can be a number, a string, a vector of any length, a function, or another list, and none of them interferes with the others.
 
 `typeof()` puts a name on the container:
 
@@ -31,7 +31,7 @@ typeof(penguin)
 
 R's documentation calls this a *generic vector*, to set it apart from the atomic vectors of @sec-atomic-vectors.
 
-You already used one in @sec-functions-in-lists when you stored functions as named elements. A list is the same structure whether it holds numbers, strings, or functions; getting the right element back out is where the care is needed.
+You already used one in @sec-functions-in-lists when you stored functions as named elements. A list is the same structure whether it holds numbers, strings, or functions.
 
 
 ### Exercises {.unnumbered}
@@ -74,20 +74,22 @@ x[[1]]
 typeof(x[[1]])
 ```
 
-Now it is the number 10, with no list around it. Think of the list as a train where each carriage holds its own cargo. `x[1]`\index{[ (single bracket)} returns the first carriage still attached to the train, and `x[[1]]`\index{[[ (double bracket)} opens the carriage and pulls out what is inside.
+Now it is the number 10, with no list around it. Think of the list as a train where each carriage holds its own cargo. `x[1]`\index{[ (single bracket)} returns the first carriage as a train of its own, and `x[[1]]`\index{[[ (double bracket)} opens the carriage and pulls out what is inside.
 
 ![`x[1]` returns the carriage (still a list); `x[[1]]` pulls out the cargo (the element itself).](../images/list_train.png){#fig-list-train width=100%}
 
 `[` keeps the container and `[[` removes it, and mixing the two up is the most common source of confusion with lists.
 
-`$`\index{\$ (dollar sign)} is shorthand for `[[` with a name:
+`$`\index{\$ (dollar sign)} is shorthand for `[[` with a full name:
 
 ```{r}
 x$b
 x[["b"]]
 ```
 
-Both return the same thing. `$` is convenient for interactive use, but `[[` is necessary when the name is stored in a variable:
+Both return the same thing. Try `penguin$meas` and `penguin[["meas"]]`. `$` accepts an unambiguous abbreviation, while `[[` requires an exact match by default.
+
+`$` is convenient for interactive use, but `[[` is necessary when the name is stored in a variable:
 
 ```{r}
 key <- "b"
@@ -108,7 +110,7 @@ x[c(1, 3)]
 x[c("a", "c")]
 ```
 
-But `[[` only works with a single index, extracting one element at a time.
+But `[[` extracts one element at a time. Give it several positions and it follows them in order: `x[[c(2, 3)]]` means `x[[2]][[3]]`.
 
 ::: callout-tip
 ## Opinion
@@ -147,16 +149,16 @@ str(study)
 
 `str()` is the single most useful function for lists. It works on any R object, but with lists it shows you the nesting, the types, and the lengths in one compact summary. Get in the habit of calling it on anything you did not build yourself.
 
-This is why R's documentation also calls lists *recursive vectors*\index{recursive data structure}: an element can itself be a list, so one list can grow into a tree of any depth.
+Lists are also called *recursive vectors*\index{recursive data structure}: an element can itself be a list.
 
-Inspecting is only half the problem. How do you reach into the tree and pull out what you need? Chain `[[` or `$`:
+How do you reach into the tree and pull out what you need? Chain `[[` or `$`:
 
 ```{r}
 study$species[[1]]$name
 study[["species"]][[2]][["count"]]
 ```
 
-Each `[[` or `$` steps one level deeper: `study$species` is a list of three lists, `study$species[[1]]` is the first of those, and `study$species[[1]]$name` is the string `"Adelie"`. Sub-lists are branches and atomic values are leaves, which is also the shape of a file system, of a JSON\index{JSON} document from a web API, and of the object `lm()` returns. All of them read into R as nested lists because all of them are trees.
+Each `[[` or `$` steps one level deeper: `study$species` is a list of three lists, `study$species[[1]]` is the first of those, and `study$species[[1]]$name` is the string `"Adelie"`. Sub-lists are branches and atomic values are leaves, which is also the shape of a file system, of a JSON\index{JSON} (JavaScript Object Notation) document from a website, and of the object `lm()` returns. All of them can be represented in R as nested lists because all of them are trees.
 
 
 
@@ -190,7 +192,7 @@ names(fit)
 
 `fit$coefficients`, `fit$residuals`, and `fit$fitted.values` are ordinary `$` extractions on a list. The `"lm"` class attribute changes how R prints and summarizes the object, not how you get data out of it.
 
-Data frames (@sec-data-frames), model objects, and environments are all lists (or list-like structures) with different rules about what they can contain. The most interesting rule is also the simplest: what happens when every element is a vector of the same length?
+Data frames (@sec-data-frames), model objects, and environments are all lists (or list-like structures) with different rules about what they can contain.
 
 
 
@@ -198,7 +200,7 @@ Data frames (@sec-data-frames), model objects, and environments are all lists (o
 ### Exercises {.unnumbered}
 
 1. Run `typeof()` on a data frame you create. Then run `is.list()` on it. What do you conclude?
-2. Fit a model with `lm(Sepal.Length ~ Petal.Length, data = iris)`. Use `names()` to see its elements, then extract the R-squared from `summary()` of the fit. (Hint: `str(summary(fit))` will help.)
+2. Fit a model with `fit <- lm(Sepal.Length ~ Petal.Length, data = iris)`. Use `names()` to see its elements, then extract R-squared (the fraction of the variation in sepal length the model explains) from `summary()` of the fit. (Hint: `str(summary(fit))` will help.)
 3. What does `length()` return for a data frame with 5 columns and 100 rows? Why?
 
 
@@ -227,7 +229,7 @@ x["e"] <- list(NULL)
 str(x)
 ```
 
-Now `e` exists and its value is `NULL`. The single-bracket assignment with `list(NULL)` is the only way to store an actual `NULL` in a list, an asymmetry worth memorizing because it bites everyone at least once.
+Now `e` exists and its value is `NULL`. The single-bracket assignment with `list(NULL)` stores an actual `NULL` where `x$e <- NULL` would delete `e`, an asymmetry worth memorizing because it bites everyone at least once.
 
 Replacing an element is just assignment to an existing name:
 
@@ -236,7 +238,7 @@ x$a <- 100
 x$a
 ```
 
-R uses copy-on-modify for lists, the same semantics as for vectors (@sec-space-complexity): it copies only the parts that change, not the entire structure, so for practical purposes you can treat assignment as modifying in place.
+R uses copy-on-modify for lists, the same semantics as for vectors (@sec-space-complexity): when you change one element of a shared list, R copies the list of references and leaves the unchanged elements shared.
 
 
 ### Exercises {.unnumbered}
@@ -248,7 +250,7 @@ R uses copy-on-modify for lists, the same semantics as for vectors (@sec-space-c
 
 ## Linked lists {#sec-linked-lists}
 
-Three one-line functions are enough to build a data structure R does not ship with:
+Three one-line functions are enough to build a chain of lists:
 
 ```{r}
 cons <- function(head, tail) list(head = head, tail = tail)
@@ -273,14 +275,16 @@ ll_to_vector <- function(lst) {
 ll_to_vector(ll)
 ```
 
-Adding a node at the front costs one `cons` call however long the chain is, while reaching element *k* means following *k* `tail` pointers. An R vector is the reverse: element *k* is one address computation away, and putting a value in front copies everything. R does not use linked lists for everyday work because `sum()`, and the BLAS routines behind matrix algebra, expect one contiguous block of doubles that a C loop can walk with a pointer, and a linked list scatters its nodes across memory. R's own lists are contiguous arrays of pointers too, which is why `x[[k]]` on a list is O(1). Lisp made the cons cell its primary structure instead, which is where the names come from.
+Adding a node at the front costs one `cons` call however long the chain is, while reaching element *k* means following $k - 1$ `tail` pointers. An R vector is the reverse: element *k* is one address computation away, and putting a value in front copies everything. For a vector of doubles, the C loop in `sum()` can walk one contiguous block of memory with a pointer. The BLAS routines behind matrix multiplication also work on arrays of numbers. A linked list scatters its nodes across memory. R's own lists are contiguous arrays of pointers too, which is why `x[[k]]` on a list is O(1). Lisp made the two-part node, or *cons cell*, its primary structure instead, which is where the names come from.
 
 ::: {.callout-note collapse="true"}
 ## From Church encoding to cons cells
 
-The names `car` and `cdr` come from Lisp, where in 1958 they abbreviated "contents of the address register" and "contents of the decrement register", the two halves of a machine word on the IBM 704. The structure itself is older. In lambda calculus a pair is `λh.λt.λf. f h t`, a function that captures two values and waits for a selector; `car` passes a selector that returns the first value and `cdr` one that returns the second. A linked list is a chain of such pairs ending in a nil value, and `cons`, `car`, and `cdr` remain the standard names for the three operations across functional languages.
+On the IBM 704, where John McCarthy and his colleagues began implementing Lisp in 1958, the address and decrement fields each held a 15-bit pointer in a 36-bit word. Steve Russell, who wrote the first Lisp interpreter, recalled the names `car` and `cdr` as "Contents of Address of Register" and "Contents of Decrement of Register". The structure itself is older. In lambda calculus a pair is built with `λh.λt.λf. f h t`, a function that captures two values and waits for a selector; `car` passes a selector that returns the first value and `cdr` one that returns the second. A linked list is a chain of such pairs ending in a nil value, and `cons`, `car`, and `cdr` remain the standard names for the three operations in Common Lisp.
 
-R and Lisp descend from the same calculus, but the engineering diverged early. Lisp built up answers one `cons` at a time, peeling the head off a list and recurring on the tail. R committed to contiguous arrays that the C runtime walks in one pass, and that choice propagated: R has `sapply` where Lisp has `mapcar`, and `[` extracts by position where Lisp peels from the front. The linked-list code above shows what the other branch of the family looks like from the inside.
+R and Lisp descend from the same calculus, but the engineering diverged early. Lisp built up answers one `cons` at a time, peeling the head off a list and recurring on the tail. R committed to contiguous arrays that the C runtime walks in one pass. R has `sapply` where Lisp has `mapcar`, and `[` extracts by position where Lisp peels from the front.
+
+R still uses linked lists internally. Try `typeof(formals(cons))`. The parameters of `cons` are stored in a linked list called a *pairlist*.
 :::
 
 

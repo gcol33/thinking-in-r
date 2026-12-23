@@ -200,7 +200,7 @@ stored <- quiet(5)
 stored
 ```
 
-The general rule: if you want your function to show a result, make sure the last expression is the value itself, not an assignment. But there is a deeper question lurking here: if a function is just a value, can you treat it the way you treat a number or a string?
+The general rule: if you want your function to show a result, make sure the last expression is the value itself, not an assignment.
 
 
 ### Exercises {.unnumbered}
@@ -242,7 +242,7 @@ is.function(twice)
 typeof(twice)
 ```
 
-`twice` is a name bound to a function. The assignment `f <- twice` binds a second name to that same function, just as `y <- x` in @sec-names-binding bound a second name to the number `3`. The type `"closure"` describes a function together with the environment in which it was created. We will look at what that environment does shortly.
+`twice` is a name bound to a function. The assignment `f <- twice` binds a second name to that same function, just as `y <- x` in @sec-names-binding bound a second name to the number `3`. The type `"closure"` describes a function together with the environment in which it was created.
 
 You can also create a function and call it without assigning it a name:
 
@@ -252,7 +252,7 @@ You can also create a function and call it without assigning it a name:
 
 The expression `function(x) x + 1` creates the function. The surrounding parentheses group that expression, and the following `(10)` calls the resulting function with the argument `10`. A function used without a name is called an *anonymous function*. This example corresponds to applying `λx. x + 1` to `10`; in @sec-iteration-without-loops, we will pass anonymous functions to other functions.
 
-Functions can also be returned as results. Together, these uses make functions *first-class values*: they can be stored, passed, and returned just like numbers or strings. When a function runs, its parameters and local variables need bindings of their own. Where are those bindings kept?
+Functions can also be returned as results. Together, these uses make functions *first-class values*: they can be stored, passed, and returned just like numbers or strings. When a function runs, its parameters and local variables need bindings of their own.
 
 
 ### Exercises {.unnumbered}
@@ -282,7 +282,7 @@ add_ten(5)
 y
 ```
 
-No. Variables created inside a function live in the function's own local environment and vanish when the function finishes. This is what makes functions safe: they do not leak their internal state into your workspace. But the boundary is not symmetric.
+No. Variables created inside a function live in the function's own local environment, which is normally discarded when the function finishes (@sec-closures shows how a function can keep it alive). This is what makes functions safe: they do not leak their internal state into your workspace. A function can still read names from outside it:
 
 ```{r}
 multiplier <- 3
@@ -310,7 +310,7 @@ n
 
 `increment` created its own local `n`, set it to 1, and returned it, but the `n` in the workspace is still 0. The function read the outer `n` without modifying it; it created a new local binding with the same name. This is R's copy-on-modify philosophy: values do not change, you create new values.
 
-The practical rule is simple: what happens inside a function stays inside the function. The full machinery behind this (environments, closures, and the scope chain) is in @sec-closures-and-scope.
+The full machinery behind this (environments, closures, and the scope chain) is in @sec-closures-and-scope.
 
 
 ### Exercises {.unnumbered}
@@ -376,7 +376,7 @@ safe_divide <- function(x, y) {
 safe_divide(10, 0)
 ```
 
-A function that fails immediately with a clear message saves you from chasing wrong outputs later. @sec-contracts-and-defensive-code covers input validation in depth; for now, `stopifnot()` at the top of your functions is enough. But validation only protects against bad inputs. What about the structure of the computation itself?
+A function that fails immediately with a clear message saves you from chasing wrong outputs later. @sec-contracts-and-defensive-code covers input validation in depth; for now, `stopifnot()` at the top of your functions is enough.
 
 
 ### Exercises {.unnumbered}
@@ -387,7 +387,7 @@ A function that fails immediately with a clear message saves you from chasing wr
 
 ## Recursion {#sec-recursion-preview}
 
-A function can call other functions. Can it call *itself*?
+A function can call other functions, including itself:
 
 ```{r}
 factorial <- function(n) {
@@ -415,7 +415,7 @@ A function calling itself is called *recursion*\index{recursion}. Each call has 
 
 ![Recursive calls for `factorial(5)`. Each call holds its own `n` and waits for the next call to return.](../images/factorial_stack.png){#fig-factorial-stack width=100%}
 
-The expansion above lets us follow the calculation by replacing each call with the expression its body computes. Recursion also expresses repetition in the lambda calculus; we will explore that connection further when we reach fixed points.
+The expansion above lets us follow the calculation by replacing each call with the expression its body computes.
 
 ::: {.callout-note collapse="true"}
 ## Factorial in lambda calculus
@@ -448,7 +448,7 @@ fact(3)                                     # apply fact with n = 3
 = 6
 ```
 
-R's `function(n)` is the same as `λn`, and this reduction is what R does when you call `factorial(3)`: substitute `3` for `n`, evaluate the body, hit `factorial(2)`, substitute again, keep going until the base case.
+R's `function(n)` is the same as `λn`, and calling `factorial(3)` follows the same steps: bind `n` to `3`, evaluate the body, hit `factorial(2)`, bind again, keep going until the base case. R looks `n` up in the call's environment where the lambda calculus substitutes it into the text; the result is the same.
 :::
 
 For factorial, each call makes one recursive call. The Fibonacci sequence gives us an example where each call makes two:
@@ -495,7 +495,7 @@ Many functions with several recursive calls can be rewritten as one call that ca
 
 R does not turn tail calls into loops, so every call still counts toward the nesting limit set by `options(expressions = )`, which is 5000 by default. For most everyday R work, vectorized operations and functions like `map()` (@sec-iteration-without-loops) are better tools.
 
-But there is something interesting about `factorial` that has nothing to do with performance: its base case and inductive step have the same shape as a proof by mathematical induction\index{proof by induction}.
+The base case and inductive step of `factorial` have the same shape as a proof by mathematical induction\index{proof by induction}.
 
 
 ### Exercises {.unnumbered}
@@ -519,15 +519,13 @@ factorial <- function(n) {
 
 Two parts: a base case (when `n = 0`, return 1) and a recursive step (compute `factorial(n - 1)`, then multiply by `n`). You can prove that this calculation gives the factorial by following the same structure. The base case returns the correct value, `0! = 1`. For the inductive step, assume the recursive call correctly computes `(n - 1)!`. Multiplying by `n` then gives `n!`. Each call reduces a positive integer by one, so the calculation eventually reaches zero. Recursion and induction follow the same structure here.
 
-In the 1930s, a logician studying how functions combine noticed a connection between types and formal logic. A function taking an `A` and returning a `B` had a type that could be read as the proposition "if A, then B." His name was Haskell Curry\index{Curry, Haskell}, after whom the Haskell programming language is named. In 1969, William Howard\index{Howard, William} made the connection precise for a formal system of typed functions: types correspond to propositions, and programs with those types correspond to proofs. This is the *Curry–Howard correspondence*\index{Curry-Howard correspondence}. In systems that also express induction, a recursive program can construct a proof one case at a time.
+In the 1930s, the logician Haskell Curry\index{Curry, Haskell}, after whom the Haskell programming language is named, noticed a connection between types and formal logic while studying how functions combine. A function taking an `A` and returning a `B` had a type that could be read as the proposition "if A, then B." In 1969, William Howard\index{Howard, William} made the connection precise for a formal system of typed functions: types correspond to propositions, and programs with those types correspond to proofs. This is the *Curry–Howard correspondence*\index{Curry-Howard correspondence}. In systems that also express induction, a recursive program can construct a proof one case at a time.
 
 Our R function gives us a concrete way to follow that reasoning. Working with mathematical integers, the base case supplies the factorial of zero, and the recursive step constructs each subsequent factorial from the preceding one. The correctness argument follows by induction. R itself executes the calculation; checking a formal proof requires a system that can express the claim and verify each step.
 
-The transformation from double-recursive `fibonacci` to tail-recursive `fibonacci_fast` has a related connection to induction. We can track two consecutive Fibonacci numbers together: if we know `F(k)` and `F(k + 1)`, addition gives `F(k + 2)`, and we have the next pair. This strengthens the inductive statement to describe two consecutive values at each step. The extra arguments `a` and `b` carry those values through the computation. Each call advances the pair, reusing the work already done. That reuse is what makes this version fast.
+We can track two consecutive Fibonacci numbers together: if we know `F(k)` and `F(k + 1)`, addition gives `F(k + 2)`, and we have the next pair. This strengthens the inductive statement to describe two consecutive values at each step. The extra arguments `a` and `b` carry those values through the computation. Each call advances the pair, reusing the work already done. That reuse is what makes this version fast.
 
-Church, Curry, and Turing studied formal reasoning and computation before electronic computers existed. Their work helped establish precise connections between manipulating expressions, constructing proofs, and carrying out calculations.
-
-Look at how the definition of `factorial` enters its correctness proof. For a positive integer `n`, unfolding the definition gives `n * factorial(n - 1)`. At zero, it gives `1`. These equations follow directly from the definition. To show that the function returns the factorial for every natural number, we use them in a proof by induction.
+For a positive integer `n`, unfolding the definition gives `n * factorial(n - 1)`. At zero, it gives `1`. These equations follow directly from the definition. To show that the function returns the factorial for every natural number, we use them in a proof by induction.
 
 We can write the recursive definition using lambda notation, with the conditional and arithmetic left in familiar form:
 
@@ -566,7 +564,7 @@ theorem add_zero (n : Nat) : n + 0 = n := by
 
 The structure is identical to `factorial`: a base case (`zero`), an inductive step (`succ n`), and the result from the smaller case (`ih`, the induction hypothesis). If the proof is wrong, the code does not compile. The proof *is* a program, and the program *is* a proof.
 
-The seL4 microkernel (used in military helicopters and autonomous vehicles) has a machine-checked proof that certain classes of errors in its code cannot occur, for any input. Not "we haven't found a bug yet": a mathematical guarantee, verified by a computer. The CompCert C compiler has a similar proof that it will never miscompile your code. Both proofs were written as programs in Coq. Traditional testing covers a finite set of inputs; a proof by induction, because it operates on the structure of the program rather than on specific values, covers all of them.
+The seL4 microkernel (used in military helicopters and autonomous vehicles) has a machine-checked proof that certain classes of errors in its code cannot occur, for any input. The CompCert C compiler has a similar proof that it will never miscompile your code. The CompCert proof was written in Coq, the seL4 proof in another proof assistant, Isabelle/HOL. Traditional testing covers a finite set of inputs; a proof by induction, because it operates on the structure of the program rather than on specific values, covers all of them.
 :::
 
-R lets you write recursive functions freely, including ones that call themselves forever. When a function has a base case and each recursive call moves toward it, you can use that structure to prove a property by induction: establish the property at the base case, then show that it holds at each step whenever it holds for the smaller case.
+R runs `fact` without checking the argument we just made about termination and correctness. In a proof assistant, we can state that claim formally and write out its proof for the system to check. It verifies that the base case establishes the claim at zero and that the inductive step establishes it at `k + 1` using the assumption at `k`.

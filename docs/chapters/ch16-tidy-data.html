@@ -653,11 +653,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>You have a data frame with population figures for three countries, and the years are column names: <code>pop_2020</code>, <code>pop_2021</code>, <code>pop_2022</code>. You want to plot population over time, so you try mapping <code>year</code> to the x-axis. There is no <code>year</code> column. The years are there, but they live in the column headers, where no verb can reach them. Every dplyr verb from <a href="ch14-data-transformation.html" class="quarto-xref"><span>Chapter 14</span></a>, every ggplot2 aesthetic you will write, every model formula you will fit assumes that each variable lives in its own column. When it doesn’t, nothing works. Getting data into that shape takes more of a working analyst’s time than any model or plot, and this chapter treats it as the real work.</p>
-<p>You already have the pieces: data frames, verbs, pipes. What you’re missing is the target shape those tools expect.</p>
+<p>You have a data frame with population figures for three countries, and the years are column names: <code>pop_2020</code>, <code>pop_2021</code>, <code>pop_2022</code>. You want to plot population over time, so you try mapping <code>year</code> to the x-axis. There is no <code>year</code> column. The years are there, but they live in the column headers. Try grouping the rows by year and dplyr can’t find <code>year</code> either. The dplyr verbs from <a href="ch14-data-transformation.html" class="quarto-xref"><span>Chapter 14</span></a>, ggplot2, and model formulas are easiest to use when each variable lives in its own column. Getting data into that shape takes more of a working analyst’s time than any model or plot.</p>
 <section id="sec-what-tidy-means" class="level2" data-number="16.1">
 <h2 data-number="16.1" class="anchored" data-anchor-id="sec-what-tidy-means"><span class="header-section-number">16.1</span> What tidy means</h2>
-<p>Here is the population table from the opening, with years spread across the column names:</p>
+<p>Here is the population table from the opening, with years spread across the column names (illustrative figures in thousands):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>pop_wide <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">country    =</span> <span class="fu">c</span>(<span class="st">"Norway"</span>, <span class="st">"Sweden"</span>, <span class="st">"Denmark"</span>),</span>
@@ -671,7 +670,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2  Sweden    10350    10380    10420</span></span>
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Denmark     5831     5840     5857</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>What is the variable here? Year. But <code>year</code> doesn’t appear as a column; it’s buried inside the names <code>pop_2020</code>, <code>pop_2021</code>, <code>pop_2022</code>, three columns where there should be one. The same nine values can be arranged with <code>year</code> as a column of its own:</p>
+<p><code>year</code> doesn’t appear as a column; it’s buried inside the names <code>pop_2020</code>, <code>pop_2021</code>, <code>pop_2022</code>, three columns where there should be one. The same nine values can be arranged with <code>year</code> as a column of its own:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>pop_tidy <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">country    =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"Norway"</span>, <span class="st">"Sweden"</span>, <span class="st">"Denmark"</span>), <span class="at">each =</span> <span class="dv">3</span>),</span>
@@ -690,14 +689,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 8 Denmark 2021       5840</span></span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 9 Denmark 2022       5857</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Now you can filter by year, group by country, plot year on the x-axis. Every dplyr verb and every ggplot2 aesthetic works because each variable occupies its own column and each observation its own row.</p>
+<p>Now you can filter by year, group by country, plot year on the x-axis. This works because each variable occupies its own column and each observation its own row.</p>
+<p>Here the <em>observational unit</em> is a country in a particular year. If you also wanted to record each country’s capital, you could keep that in a separate table with one row per country.</p>
 <p>Hadley Wickham’s 2014 paper “Tidy data” turns that into three rules:</p>
 <ol type="1">
 <li>Each variable is a column.</li>
 <li>Each observation is a row.</li>
 <li>Each type of observational unit is a table.</li>
 </ol>
-<p>They sound obvious, and most real-world data still breaks at least one of them. Recognizing which rule is broken (let alone fixing it) takes practice.</p>
+<p>They sound obvious, and most real-world data still breaks at least one of them.</p>
 <div id="fig-wide-vs-long" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-wide-vs-long-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -720,15 +720,14 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>The three rules are a simplified version of something database designers have used since the 1970s, when Edgar Codd defined a set of normal forms to remove redundancy from relational tables (<a href="ch11-data-frames.html#sec-list-of-vectors" class="quarto-xref"><span>Section 11.1</span></a>). The structural problem R programmers wrestle with today is the one Codd solved before R existed.</p>
+<p>The three rules are a simplified version of something database designers have used since the 1970s, when Edgar Codd defined a set of normal forms to remove redundancy from relational tables (<a href="ch11-data-frames.html#sec-list-of-vectors" class="quarto-xref"><span>Section 11.1</span></a>).</p>
 </div>
 </div>
 </div>
-<p>But who wants to rearrange nine values by hand?</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
-<li>Look at this table. Which tidy-data rule does it break?</li>
+<li>Look at this table. If one observation is one student’s score in one subject, which tidy-data rules does it break?</li>
 </ol>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
@@ -777,11 +776,11 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 8 Denmark pop_2021       5840</span></span>
 <span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 9 Denmark pop_2022       5857</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The nine population values are all still there, one per row instead of three per row. <code>pivot_longer()</code> and <code>pivot_wider()</code> are inverses: apply one and then the other and you are back where you started, up to column order. A pair of reversible transformations like this is called an <em>isomorphism</em>, two structures holding the same information in different arrangements, so neither wide nor long is “more correct.”</p>
-<p>What changes when you pivot is the <em>alignment</em> between the data’s shape and your next tool’s expectations. A report reader wants wide, because scanning countries across years in a single row is easier than scrolling. A <code>ggplot()</code> call wants long, because each aesthetic maps to one column and each observation occupies one row. Grouped summaries need the grouping variable to be a column, not a set of column names baked into the header. Choosing a format is choosing which tool you are about to hand the data to, and pivoting is the translation between those expectations.</p>
-<p>The hard part is deciding <em>what</em> to reshape. Given a table with merged cells, hierarchical headers, and embedded metadata, the tidy structure depends on a judgment about what counts as a variable, an observation, and a value. Wickham’s paper defines those three terms precisely so that the judgment can be made: once you answer “is year a variable or a value?”, the reshaping follows mechanically.</p>
+<p>The nine population values are all still there, one per row instead of three per row. For this table, <code>pivot_longer()</code> and <code>pivot_wider()</code> are inverses: apply one and then the other and you are back where you started, up to column order. A pair of reversible transformations like this is called an <em>isomorphism</em>, two structures holding the same information in different arrangements, so neither wide nor long is “more correct.”</p>
+<p>What changes when you pivot is the <em>alignment</em> between the data’s shape and your next tool’s expectations. A report reader wants wide, because scanning countries across years in a single row is easier than scrolling. A <code>ggplot()</code> call to plot population over time wants long, because you can map <code>year</code> to one axis and <code>population</code> to the other. Grouped summaries need the grouping variable to be a column, not a set of column names baked into the header.</p>
+<p>The hard part is deciding <em>what</em> to reshape. Given a table with merged cells, hierarchical headers, and embedded metadata, the tidy structure depends on a judgment about what counts as a variable, an observation, and a value. As Wickham points out, the answer depends on the question. To compare each student’s math and English scores, you might keep them as separate variables. In the exercise above, <code>math</code> and <code>english</code> are values of <code>subject</code>.</p>
 <p>The call above names three things. <code>cols</code> says which columns to pivot, as a range with <code>:</code> or a helper like <code>starts_with()</code> or <code>where(is.numeric)</code>; <code>names_to</code> names the new column made from the old column names; <code>values_to</code> names the new column made from the cell values.</p>
-<p>The column names still carry the <code>pop_</code> prefix, and <code>year</code> is character, not integer. Two more arguments fix that:</p>
+<p>The values in <code>year</code> still carry the <code>pop_</code> prefix, and <code>year</code> is character, not integer. Two more arguments fix that:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>pop_wide <span class="sc">|&gt;</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(</span>
@@ -805,7 +804,7 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 9 Denmark  2022       5857</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>names_prefix</code> strips the leading text; <code>names_transform</code> applies a function to the extracted names, here converting character years to integers.</p>
-<p>For more structured column names, <code>names_sep</code> and <code>names_pattern</code> split each name into several new columns: <code>bill_length_mm</code> and <code>bill_depth_mm</code> can be split on <code>_</code> into the measurement and the unit. The tidyr pivoting vignette covers these cases. But what about the opposite direction, when your data is <em>too</em> long?</p>
+<p>For more structured column names, <code>names_sep</code> or <code>names_pattern</code> split each name into several new columns: <code>bill_length_mm</code> and <code>bill_depth_mm</code> can be split on <code>_</code> into the measurement and the unit once you strip the <code>bill_</code> prefix. The tidyr pivoting vignette covers these cases.</p>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
@@ -822,7 +821,7 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 </div>
 <ol start="2" type="1">
 <li><p>Modify your pivot to strip the <code>Q</code> prefix from the quarter column and convert it to an integer.</p></li>
-<li><p>What happens if you set <code>values_to</code> to the name of an existing column? Try it.</p></li>
+<li><p>What happens if you set <code>values_to</code> to the name of an existing column? Try it. Use <code>"city"</code> first, then <code>"Q1"</code>.</p></li>
 </ol>
 </section>
 </section>
@@ -855,7 +854,7 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 A            22.1       65</span></span>
 <span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 B            19.8       72</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>names_from</code> says which column’s values become the new column names, and <code>values_from</code> says which column fills the new cells.</p>
+<p><code>names_from</code> says which column’s values become the new column names, and <code>values_from</code> says which column fills the new cells. By default, the remaining columns identify the rows of the new table.</p>
 <p>When some combinations don’t exist in the data, <code>pivot_wider()</code> fills those cells with <code>NA</code>. The <code>values_fill</code> argument lets you choose a different default:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>incomplete <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
@@ -876,6 +875,7 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 A            22.1       65</span></span>
 <span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 B            19.8        0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>If nobody measured the humidity at site B, leave it as <code>NA</code>. A zero here would look like a measurement.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -892,8 +892,8 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
-<li><p>Start with <code>pop_tidy</code> (the tidy population table from <a href="#sec-what-tidy-means" class="quarto-xref"><span>Section 16.1</span></a>). Use <code>pivot_wider()</code> to recreate the wide format, with one column per year.</p></li>
-<li><p>What happens if the combination of id columns isn’t unique before widening? Create a data frame where two rows have the same <code>site</code> and <code>measurement</code> and try <code>pivot_wider()</code>. Read the warning.</p></li>
+<li><p>Start with <code>pop_tidy</code> (the tidy population table from <a href="#sec-what-tidy-means" class="quarto-xref"><span>Section 16.1</span></a>). Use <code>pivot_wider()</code> to recreate the wide format, with one column per year. (Hint: <code>names_prefix = "pop_"</code> adds the prefix when widening.)</p></li>
+<li><p>What happens if the combination of <code>site</code> and <code>measurement</code> isn’t unique before widening? Create a data frame where two rows have the same <code>site</code> and <code>measurement</code> and try <code>pivot_wider()</code>. Read the warning.</p></li>
 </ol>
 </section>
 </section>
@@ -903,11 +903,10 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <p>Wide tables are easier for humans to scan: a table with countries as rows and years as columns fits on a screen, while the same data in long form might scroll for hundreds of rows. Wide format is also what some matrix operations, correlation computations, and model interfaces expect when they want one column per predictor.</p>
 <p>Data entry follows the same logic. If you’re recording daily temperatures for three cities, a spreadsheet with cities as rows and dates as columns feels natural; nobody fills in a three-column long-form table by hand (and anyone who tells you they do is lying, or masochistic, or both).</p>
 <p>So reshape to tidy when you need dplyr and ggplot, reshape to wide when you need a human to read the table. Do not get religious about it.</p>
-<p>Sometimes the information you need spans multiple tables.</p>
 </section>
 <section id="sec-joins" class="level2" data-number="16.5">
 <h2 data-number="16.5" class="anchored" data-anchor-id="sec-joins"><span class="header-section-number">16.5</span> Joins: combining tables</h2>
-<p>You have customers and orders, species and observations, sites and measurements. The data lives in separate tables, linked by a shared key. Joins are how you bring them together.</p>
+<p>You have customers and orders, species and observations, sites and measurements. The data lives in separate tables, linked by a shared <em>key</em>, the column or combination of columns you use to match rows. Joins are how you bring them together.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>bands <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">name  =</span> <span class="fu">c</span>(<span class="st">"John"</span>, <span class="st">"Paul"</span>, <span class="st">"George"</span>, <span class="st">"Ringo"</span>),</span>
@@ -919,7 +918,7 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">album =</span> <span class="fu">c</span>(<span class="st">"Imagine"</span>, <span class="st">"Ram"</span>, <span class="st">"All Things Must Pass"</span>, <span class="st">"Some Girls"</span>)</span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>left_join()</code> keeps all rows from the left table and attaches matching columns from the right, filling <code>NA</code> where no match exists:</p>
+<p><code>left_join()</code> keeps all rows from the left table and attaches columns from matching rows on the right, filling in <code>NA</code> where no match exists:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>bands <span class="sc">|&gt;</span> <span class="fu">left_join</span>(albums, <span class="at">by =</span> <span class="st">"name"</span>)</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     name  plays                album</span></span>
@@ -937,7 +936,7 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2   Paul   bass                  Ram</span></span>
 <span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 George guitar All Things Must Pass</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Ringo and Mick are both gone. Only the three names appearing in both tables survive. Both joins add columns from the second table to the first; dplyr calls them <em>mutating joins</em>.</p>
+<p>Ringo and Mick are both gone. Both joins add columns from the second table to the first; dplyr calls them <em>mutating joins</em>.</p>
 <p>When the key columns have different names, use <code>join_by()</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>instruments <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
@@ -986,13 +985,13 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <ol type="1">
 <li><p>Create two small data frames: <code>students</code> with columns <code>id</code> and <code>name</code>, and <code>grades</code> with columns <code>id</code> and <code>score</code>. Give them overlapping but not identical <code>id</code> values. Use <code>left_join()</code> to combine them.</p></li>
 <li><p>Use <code>anti_join()</code> on the same tables to find students with no grades and grades with no student. (Hint: swap which table is on the left.)</p></li>
-<li><p>What is the difference between <code>semi_join(bands, albums, by = "name")</code> and <code>inner_join(bands, albums, by = "name") |&gt; select(name, plays)</code>? Try both.</p></li>
+<li><p>What is the difference between <code>semi_join(bands, albums, by = "name")</code> and <code>inner_join(bands, albums, by = "name") |&gt; select(name, plays)</code>? Try both. Then repeat with a second row for John in <code>albums</code>.</p></li>
 </ol>
 </section>
 </section>
 <section id="sec-other-tidyr" class="level2" data-number="16.6">
 <h2 data-number="16.6" class="anchored" data-anchor-id="sec-other-tidyr"><span class="header-section-number">16.6</span> Other tidyr tools</h2>
-<p>After pivoting and joining, a handful of other tidyr functions handle the messy details that remain.</p>
+<p>Pivoting and joining leave a few smaller problems: one column that holds two values, combinations of values that have no row, and groups you want to keep together as one object.</p>
 <section id="separating-and-uniting-columns" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="separating-and-uniting-columns">Separating and uniting columns</h3>
 <p><code>separate_wider_delim()</code> splits one column into several by a delimiter:</p>
@@ -1015,7 +1014,7 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 <span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2     2 2024  07    22   </span></span>
 <span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3     3 2024  11    01</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The older <code>separate()</code> still works and shows up in a lot of existing code. For patterns a single delimiter cannot express, <code>separate_wider_regex()</code> takes a regular expression.</p>
+<p>The older <code>separate()</code> still works and shows up in a lot of existing code. For patterns a single delimiter cannot express, <code>separate_wider_regex()</code> takes a vector of regular expressions, one for each piece.</p>
 <p><code>unite()</code> does the inverse, pasting columns together:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(<span class="at">year =</span> <span class="dv">2024</span>, <span class="at">month =</span> <span class="st">"03"</span>, <span class="at">day =</span> <span class="dv">15</span>) <span class="sc">|&gt;</span></span>
@@ -1061,12 +1060,12 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 </section>
 <section id="nesting" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="nesting">Nesting</h3>
-<p><code>nest()</code> packs subsets of a data frame into list-columns, and <code>unnest()</code> unpacks them. This pattern shines when fitting models to groups, but it requires familiarity with list-columns and iteration, both covered in <a href="ch19-iteration-without-loops.html#sec-purrr-map" class="quarto-xref"><span>Section 19.3</span></a>.</p>
+<p>Try <code>pop_tidy |&gt; nest(.by = country)</code>. <code>nest()</code> packs subsets of a data frame into list-columns, and <code>unnest()</code> unpacks them. Here each element of the list is a data frame of years and populations for one country. This pattern shines when fitting models to groups, as you can do with <code>map()</code> (<a href="ch19-iteration-without-loops.html#sec-purrr-map" class="quarto-xref"><span>Section 19.3</span></a>).</p>
 </section>
 </section>
 <section id="sec-tidy-data-summary" class="level2" data-number="16.7">
 <h2 data-number="16.7" class="anchored" data-anchor-id="sec-tidy-data-summary"><span class="header-section-number">16.7</span> Summary</h2>
-<p>Tidy data is a structural contract: one variable per column, one observation per row, one observational unit per table. <code>pivot_longer()</code> turns columns into rows (the common direction), <code>pivot_wider()</code> turns rows into columns (the occasional direction), and joins combine tables by matching keys.</p>
+<p>Tidy data is a structural contract: one variable per column, one observation per row, one type of observational unit per table. <code>pivot_longer()</code> turns columns into rows (the common direction), <code>pivot_wider()</code> turns rows into columns (the occasional direction), and joins combine tables by matching keys.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1079,11 +1078,12 @@ Figure&nbsp;16.1: Wide and long formats contain the same information.
 </div>
 <div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In category theory, a join is a <em>pullback</em>: given two tables that each map to a shared key space, the join constructs the most general table consistent with both. <code>inner_join()</code> keeps only the rows whose keys appear on both sides; <code>left_join()</code> keeps every row on the left and fills the gaps with <code>NA</code>. The same construction appears in Codd’s relational algebra (<a href="ch14-data-transformation.html" class="quarto-xref"><span>Chapter 14</span></a>), which is why joins look alike in R, SQL, and formal logic.</p>
+<p>We could reverse the pivot because the population table has exactly one value for every combination of country and year. In <code>incomplete</code>, site B has no row for humidity. Widening creates a cell for it, so lengthening again gives us an extra row.</p>
+<p>In category theory, an inner join on equal keys is a <em>pullback</em>: given two tables that each map to a shared key space, the join forms all pairs of rows with the same key. <code>inner_join()</code> keeps only the rows whose keys appear on both sides; <code>left_join()</code> keeps every row on the left and fills the gaps with <code>NA</code>. The same construction appears in Codd’s relational algebra (<a href="ch14-data-transformation.html" class="quarto-xref"><span>Chapter 14</span></a>), which is why joins look alike in R, SQL, and formal logic.</p>
 </div>
 </div>
 </div>
-<p>Shape is half the story. Once your data is tidy, every column is something a plot can map to an axis, a color, or a panel, and that is where the next chapter starts.</p>
+<p>In <code>pop_tidy</code>, every column is something a plot can map to an axis, a color, or a panel, and that is where the next chapter starts.</p>
 
 
 </section>

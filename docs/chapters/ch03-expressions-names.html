@@ -652,7 +652,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>You just wrote a complete R program. It has no variables, no functions, no setup. It is an expression, and R evaluated it and printed the result. Every piece of R code you will ever write works this way: you give R an expression, R gives you back its value.</p>
-<p>What makes this work? Three things: R’s interactive loop, expressions themselves, and a mechanism for giving names to values so you can use them later.</p>
 <section id="sec-repl" class="level2" data-number="3.1">
 <h2 data-number="3.1" class="anchored" data-anchor-id="sec-repl"><span class="header-section-number">3.1</span> The REPL</h2>
 <p>When you open R, you see a prompt: <code>&gt;</code>. R is waiting. When you type something and press Enter, four things happen in sequence:</p>
@@ -698,7 +697,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Each of these is an expression. <code>42</code> is an expression whose value is 42; <code>"hello"</code> evaluates to the text string “hello”; <code>sqrt(9)</code> calls the function <code>sqrt</code> with the argument <code>9</code> and returns 3. The <code>[1]</code> you see before each result is R telling you “this is the first element of the output.” You can ignore it for now; it becomes useful when results have many elements (<a href="ch04-vectors.html" class="quarto-xref"><span>Chapter 4</span></a>).</p>
-<p>R evaluates expressions and prints their values, the way Mr.&nbsp;Fold folded <code>3, 5, 2, 8</code> down to <code>18</code> in <a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>. This is Church’s model of computation, made interactive. But evaluating expressions and forgetting them immediately is like a calculator with no memory. What if you want to keep a result?</p>
+<p>R evaluates expressions and prints their values, the way Mr.&nbsp;Fold folded <code>3, 5, 2, 8</code> down to <code>18</code> in <a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>. This is Church’s model of computation, made interactive. But evaluating expressions and forgetting them immediately is like a calculator with no memory.</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -729,7 +728,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 9</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>It is tempting to think of <code>x</code> as a box that contains 3 (especially if you have used C, or learned Python with this picture): the variable is a container, and assignment puts a value into it. In R, a more useful picture is a label attached to a value. When you write <code>x &lt;- 3</code>, you give the value <code>3</code> the name <code>x</code>. The value and its name are separate things. Whenever you use <code>x</code>, R looks up the value it refers to. If you later write <code>x &lt;- 5</code>, the label moves to a different value. The number <code>3</code> has not changed; <code>x</code> is simply a name for <code>5</code> now.</p>
-<p>Why does that distinction matter?</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> x</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -741,8 +739,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>y</span>
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>x &lt;- 7</code> did not change the 3. R made a new value, 7, and moved the label <code>x</code> onto it; the 3 is still there, because <code>y</code> still points at it. Values in R never change once they exist. When you “change” something, R creates a new value and moves the name, and a value that no name points to any more is reclaimed by R’s garbage collector, the mechanism inherited from Lisp (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>).</p>
-<p>This is why two names can never surprise each other in R. If names were containers, <code>y &lt;- x</code> might make two containers share the same contents, and a change through one would show up in the other. With labels on values that never change, there is nothing to share and nothing to corrupt.</p>
+<p><code>x &lt;- 7</code> did not change the 3. R made a new value, 7, and moved the label <code>x</code> onto it; the 3 is still there, because <code>y</code> still points at it. Ordinary R values, such as numbers, text, and the lists and data frames built from them, never change once they exist. When you “change” something, R creates a new value and moves the name, and a value that no name points to any more is reclaimed by R’s garbage collector, the mechanism inherited from Lisp (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>).</p>
+<p>This is why two names for the same data do not surprise each other in R. If names were containers, <code>y &lt;- x</code> might make two containers share the same contents, and a change through one would show up in the other. With labels on values that never change, there is nothing to share and nothing to corrupt. The exception is the <em>environment</em>, an object that can be changed in place; you will meet it in <a href="ch18-closures-and-scope.html#sec-environments" class="quarto-xref"><span>Section 18.1</span></a>.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -755,7 +753,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In C, you learn to watch for <em>aliasing</em>: two pointers to the same block of memory, one of them writing while the other reads stale data. In Python, <code>a = b</code> for a list means both names see the same mutable object, and modifying through one surprises anyone holding the other. Entire chapters of software engineering textbooks are devoted to defensive copying, synchronization, and ownership protocols, machinery whose sole purpose is to keep shared mutable state from corrupting a program. R removes the condition that makes the checks necessary: values do not change, so that category of bugs is absent by construction. <a href="ch29-r-internals.html#sec-stack-and-heap" class="quarto-xref"><span>Section 29.1</span></a> covers how R manages this at the implementation level.</p>
+<p>In C, you learn to watch for <em>aliasing</em>: two pointers to the same block of memory, one of them writing while the other reads stale data. In Python, <code>a = b</code> for a list means both names see the same mutable object, and modifying through one surprises anyone holding the other. Entire chapters of software engineering textbooks are devoted to defensive copying, synchronization, and ownership protocols, machinery whose sole purpose is to keep shared mutable state from corrupting a program. For ordinary values, R removes the condition that makes the checks necessary: they do not change, so that category of bugs is absent by construction. <a href="ch29-r-internals.html#sec-stack-and-heap" class="quarto-xref"><span>Section 29.1</span></a> covers how R manages this at the implementation level.</p>
 </div>
 </div>
 </div>
@@ -814,7 +812,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 42</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Without the parentheses, R assigns 42 to <code>z</code> and prints nothing. With them, R prints the value that the assignment expression returned.</p>
-<p>The rule comes from Church’s lambda calculus (<a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>), which has only expressions. Because every piece of R code produces a value, every piece can be nested inside any other. What happens when you apply that rule to the thing that does the most work in R: functions?</p>
+<p>The rule comes from Church’s lambda calculus (<a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>), which has only expressions. Because every piece of R code produces a value, every piece can be nested inside any other.</p>
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
@@ -826,7 +824,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-calling-functions" class="level2" data-number="3.4">
 <h2 data-number="3.4" class="anchored" data-anchor-id="sec-calling-functions"><span class="header-section-number">3.4</span> Calling functions</h2>
-<p>You have already called a function: <code>sqrt(9)</code>. But what is actually happening when R sees those parentheses?</p>
+<p>You have already called a function: <code>sqrt(9)</code>.</p>
 <p><code>sqrt</code> is a name bound to a function, the same way <code>x</code> was a name bound to 3. The parentheses <code>()</code> tell R to <em>call</em> the function, passing <code>9</code> as an argument. R evaluates the call and returns the result:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(<span class="dv">9</span>)</span>
@@ -837,7 +835,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>sqrt</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; function (x)  .Primitive("sqrt")</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>R prints the function itself. Like <code>3</code> or <code>"hello"</code>, a function is a value. Writing <code>sqrt</code> lets you see that value; writing <code>sqrt(9)</code> calls the function and gives it <code>9</code> to work on. The parentheses mark the call. Keep this distinction in mind: a function is something you can refer to by name, and a call asks it to do something. We’ll build on this idea in <a href="ch05-first-function.html#sec-functions-are-values" class="quarto-xref"><span>Section 5.4</span></a>.</p>
+<p>R prints the function itself. Like <code>3</code> or <code>"hello"</code>, a function is a value. Writing <code>sqrt</code> lets you see that value; writing <code>sqrt(9)</code> calls the function and gives it <code>9</code> to work on. The parentheses mark the call. A function is something you can refer to by name, and a call asks it to do something. We’ll build on this idea in <a href="ch05-first-function.html#sec-functions-are-values" class="quarto-xref"><span>Section 5.4</span></a>.</p>
 <p>Functions can take multiple arguments. <code>log</code> computes a logarithm, and you can specify the base:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">log</span>(<span class="dv">8</span>, <span class="at">base =</span> <span class="dv">2</span>)</span>
@@ -864,7 +862,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>w</span>
 <span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 99</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Function calls reach further into R than you might expect. When you write <code>3 + 5</code>, R treats it as a call to a function named <code>+</code>, with <code>3</code> and <code>5</code> as its arguments. You can even write the call directly as <code>`+`(3, 5)</code> and get the same result. The familiar arithmetic notation is special syntax, but underneath it is a function call. This connects to the idea we met in the lambda calculus: computation through applying functions to arguments. R carries that idea into everyday code, so even adding two numbers uses the same mechanism as calling <code>sqrt(9)</code>.</p>
+<p>When you write <code>3 + 5</code>, R treats it as a call to a function named <code>+</code>, with <code>3</code> and <code>5</code> as its arguments. You can even write the call directly as <code>`+`(3, 5)</code> and get the same result. The familiar arithmetic notation is special syntax, but underneath it is a function call. This connects to the idea we met in the lambda calculus: computation through applying functions to arguments. R carries that idea into everyday code, so even adding two numbers uses the same mechanism as calling <code>sqrt(9)</code>.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -885,7 +883,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>After <code>rm(x)</code>, the name <code>x</code> is gone. The value it pointed to gets cleaned up by garbage collection if nothing else refers to it.</p>
-<p>The workspace is simple on the surface: <code>ls()</code> shows what’s in it, <code>rm()</code> removes things. But there is more going on underneath. Functions create their own local environments when they run, and R looks up names by searching through a chain of environments from the inside out. You have been working in one environment so far, the global one. When you start writing functions (<a href="ch18-closures-and-scope.html" class="quarto-xref"><span>Chapter 18</span></a>), the picture gets richer.</p>
+<p>The workspace is simple on the surface: <code>ls()</code> shows what’s in it, <code>rm()</code> removes things. Functions create their own local environments when they run, and R looks up names by searching through a chain of environments from the inside out. You have been working in one environment so far, the global one.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">

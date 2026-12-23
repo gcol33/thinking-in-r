@@ -7,14 +7,14 @@ library(purrr)
 library(dplyr)
 ```
 
-You have a list of data frames from an API and you need to merge them all into one. `map()` will not help: it treats every element in isolation and never looks at what came before. What you need is a way to take two things, combine them, feed the result into the next combination, and keep going until one thing remains. That operation is `Reduce()`.
+You have a list of data frames from an API and you need to merge them all into one. `map()` will not help: it treats every element in isolation and never looks at what came before. `Reduce()` takes two things, combines them, feeds the result into the next combination, and keeps going until one thing remains.
 
 `map()` (@sec-iteration-without-loops) replaces loops that apply a function element by element. `Reduce()` replaces the other kind: loops that carry state from one pass to the next, like a running total or a chain of merges that folds data frames together one by one.
 
 
 ## Left fold {#sec-left-fold}
 
-`Reduce()`\index{Reduce()} takes a binary function and a list, then combines the elements pairwise from left to right:
+`Reduce()`\index{Reduce()} takes a binary function `f` (here `+`, taking two arguments) and a list or vector, then combines the elements pairwise from left to right:
 
 ```{r}
 Reduce(`+`, 1:5)
@@ -28,7 +28,7 @@ With a named function the folding structure becomes visible:
 Reduce(paste, c("the", "cat", "sat", "on", "the", "mat"))
 ```
 
-Each step takes the accumulated string and pastes the next word onto it. The accumulator grows; the list shrinks. When nothing remains, the accumulator is the answer.
+Each step takes the accumulated string and pastes the next word onto it. The *accumulator* grows; the list of remaining words shrinks. When nothing remains, the accumulator is the answer.
 
 
 ## The init argument {#sec-reduce-init}
@@ -45,7 +45,11 @@ Reduce(`+`, list())
 Reduce(`+`, list(), init = 0)
 ```
 
-With `init`, the fold starts by calling `f(init, x[[1]])` instead of `f(x[[1]], x[[2]])`, so it always has something to work with, even on an empty list. The value to pass is the one that leaves the operation unchanged: 0 for addition, 1 for multiplication, `""` for `paste0`, `NULL` for `c()`. @sec-no-scalars called this the identity element\index{identity element}. For `intersect` you would want the universal set, which R has no way to write, so you typically peel off the first element yourself.
+With `init`, the fold starts by calling `f(init, x[[1]])` instead of `f(x[[1]], x[[2]])`, and on an empty list it returns `init` without calling `f`.
+
+A natural value to pass is the one that leaves the operation unchanged: 0 for addition, 1 for multiplication, `""` for `paste0`, `NULL` for `c()`. @sec-atomic-vectors called this the identity element\index{identity element}.
+
+For `intersect` you would want the set of all possible values, say `1:6`. Without `init`, `Reduce()` takes the first set for you.
 
 ::: callout-tip
 ## Opinion
@@ -55,7 +59,11 @@ Always pass `init` to `Reduce()`. Without it, your code returns `NULL` on empty 
 ::: {.callout-note collapse="true"}
 ## Folding a monoid
 
-An associative\index{associativity} operation with an identity element is a *monoid*\index{monoid}, the structure from @sec-no-scalars that has since reappeared as verb composition, the pipe, and ggplot2 layers. `Reduce()` is the operation that collapses one: given a list and an associative binary function, it produces a single value. Piping is a fold over a list of functions with composition as the operation and the identity function as `init`; building a ggplot layer by layer is a fold over a list of layers with `+` as the operation and `ggplot()` as `init`. Associativity is also what makes a fold splittable: chunks can be folded separately and their results folded again without changing the answer, which is the shape of Google's MapReduce (Dean and Ghemawat, 2004), `map()` followed by a monoid fold across a warehouse of machines.
+A set with an associative\index{associativity} operation and an identity element is a *monoid*\index{monoid}, the structure from @sec-atomic-vectors that has since reappeared as verb composition, the pipe, and the functions that add layers to a ggplot. `Reduce()` is the operation that collapses a list of these elements into a single value.
+
+Piping is a fold over a list of functions with composition as the operation and the identity function as `init`; building a ggplot layer by layer is a fold over a list of layers with `+` as the operation and `ggplot()` as `init`.
+
+Associativity is also what makes a fold splittable: chunks can be folded separately and their results folded again in order without changing the answer. In Google's MapReduce (Dean and Ghemawat, 2004), each machine can count words locally and send the counts on to be added up.
 :::
 
 
@@ -68,14 +76,14 @@ Reduce(`-`, 1:4)
 Reduce(`-`, 1:4, right = TRUE)
 ```
 
-The left fold computes `(((1 - 2) - 3) - 4) = -8`. The right fold computes `(1 - (2 - (3 - 4))) = -2`. For associative operations (addition, multiplication, `paste0`, `c()`, `intersect`, `union`) the direction does not matter; you get the same answer either way, and left fold is the natural default. The difference only surfaces for non-associative operations: subtraction, division, exponentiation.
+The left fold computes `(((1 - 2) - 3) - 4) = -8`. The right fold computes `(1 - (2 - (3 - 4))) = -2`. For associative operations (addition and multiplication in exact arithmetic, `paste0`, `c()`, `intersect`, `union`) the direction does not matter; you get the same answer either way, and left fold is the natural default. The difference surfaces for non-associative operations: subtraction, division, exponentiation. Rounding can make floating-point addition non-associative too (@sec-floating-point-traps).
 
 In R, `right = TRUE` is rarely needed. If you find yourself reaching for a right fold, ask first whether your binary function simply has its arguments in the wrong order.
 
 ::: {.callout-note collapse="true"}
 ## Haskell's two folds
 
-Haskell has `foldl` and `foldr` as separate functions, and there the choice matters. With lazy evaluation a right fold can stop early, even on an infinite list, when the combining function does not need its second argument; a left fold over a long list builds a tower of unevaluated thunks before anything is added. R's `Reduce()` evaluates eagerly, so `right = TRUE` only changes the nesting order.
+Haskell has `foldl` and `foldr` as separate functions, and there the choice matters. With lazy evaluation a right fold can stop early, even on an infinite list, when the combining function does not need its second argument; `foldl` over a long list of numbers can build a tower of unevaluated additions before anything is added. R's `Reduce()` evaluates eagerly, so `right = TRUE` changes the nesting order and puts `init` at the right end.
 :::
 
 ### Exercises {.unnumbered}
@@ -83,7 +91,7 @@ Haskell has `foldl` and `foldr` as separate functions, and there the choice matt
 1. Use `Reduce()` to compute the product of the numbers 1 through 6 (i.e., 6 factorial). Check your answer against `factorial(6)`.
 2. What is `Reduce(intersect, list(c(1,2,3,4), c(2,3,4,5), c(3,4,5,6)))`? Work through the steps by hand, then verify.
 3. Write a `Reduce()` call that merges three data frames by a shared `"id"` column. (Hint: `merge` is a binary function.)
-4. Explain why `Reduce(`/`, c(120, 2, 3, 4, 5))` gives 1 with a left fold and something different with a right fold.
+4. Explain why `` Reduce(`/`, c(120, 2, 3, 4, 5)) `` gives 1 with a left fold and something different with a right fold.
 
 
 ## accumulate: keeping the intermediates {#sec-accumulate}
@@ -94,7 +102,7 @@ Sometimes you want every intermediate step, and only the last one comes out of `
 Reduce(`+`, 1:5, accumulate = TRUE)
 ```
 
-Running totals: `1, 3, 6, 10, 15`. This is the *scan*\index{scan} operation (Haskell's `scanl`, APL's `\`). Where fold collapses a list to a single value, scan collapses it to a list of all the values the fold passed through on its way to the answer.
+This is the *scan*\index{scan} operation (Haskell's `scanl1` here, `scanl` with a starting value, APL's `\`). Where fold collapses a list to a single value, scan keeps all the values the fold passed through on its way to the answer.
 
 ```{r}
 Reduce(max, c(3, 1, 4, 1, 5, 9, 2, 6), accumulate = TRUE)
@@ -118,7 +126,9 @@ reduce(1:5, `+`)
 accumulate(1:5, `+`)
 ```
 
-Same results. The differences from base `Reduce()` are syntactic: `.x` and `.f` instead of positional arguments, `.init` instead of `init`, and `.dir = "backward"` instead of `right = TRUE`. The purrr versions also accept lambda-style formulas, though anonymous functions with `\()` are clearer.
+Same results. purrr takes `.x` before `.f` and uses `.init` instead of `init`, and `.dir = "backward"` instead of `right = TRUE`. The purrr versions also accept lambda-style formulas, though anonymous functions with `\()` are clearer.
+
+On an empty list, both purrr functions give an error if you omit `.init`. Base `Reduce()` returns `NULL`.
 
 purrr also has `reduce2()`, which has no base equivalent: it folds over two lists in parallel, handing an extra argument from the second list at each step:
 
@@ -130,7 +140,7 @@ reduce2(
 )
 ```
 
-The binary function receives three arguments: the accumulator, the current element from the first list, and the corresponding element from the second list. The second list must be one element shorter than the first (or the same length if `.init` is provided), because the first element of the first list seeds the accumulator.
+The function receives three arguments: the accumulator, the current element from the first list, and the corresponding element from the second list. The second list must be one element shorter than the first (or the same length if `.init` is provided), because without `.init` the first element of the first list seeds the accumulator.
 
 
 ## Practical patterns {#sec-reduce-patterns}
@@ -146,7 +156,7 @@ dfs <- list(
 Reduce(rbind, dfs)
 ```
 
-Each step binds two frames and copies the growing result, so on a long list the cost is O(n^2^). `do.call(rbind, dfs)` binds all of them in one call, and `list_rbind()` from @sec-typed-variants does the same for tibbles.
+Each step binds two frames and copies the growing result, so for `n` equally sized frames the cost is O(n^2^). `do.call(rbind, dfs)` binds all of them in one call, and `list_rbind()` from @sec-typed-variants does the same for both data frames and tibbles.
 
 Walking into a deeply nested structure one key at a time is a fold too:
 
@@ -155,7 +165,7 @@ nested <- list(a = list(b = list(c = 42)))
 Reduce(\(x, i) x[[i]], c("a", "b", "c"), init = nested)
 ```
 
-Each step indexes one level deeper. The fold replaces a chain of `[[` calls. (purrr's `pluck()` does the same thing with better error messages.)
+Each step indexes one level deeper. The fold replaces a chain of `[[` calls. (purrr's `pluck()` does the same thing and returns `NULL` by default if a key is missing.)
 
 Set operations extend to any number of sets the same way:
 
@@ -172,7 +182,7 @@ transactions <- c(100, -20, -30, 50, -10)
 accumulate(transactions, `+`)
 ```
 
-The running balance after each transaction. For more complex state, where the accumulator needs to carry multiple fields rather than a single number, use a list as the accumulator and a function that unpacks, updates, and repacks it.
+For more complex state, where the accumulator needs to carry multiple fields rather than a single number, use a list as the accumulator and a function that unpacks, updates, and repacks it.
 
 ### Exercises {.unnumbered}
 
@@ -195,6 +205,8 @@ penguins |>
   head(3)
 ```
 
+Division works element by element, so the bill ratios come out the same without `rowwise()`.
+
 `c_across()` gathers the named columns of the current row into a vector, so any summary function can take it:
 
 ```{r}
@@ -207,22 +219,22 @@ df |>
 
 Each row's `a`, `b`, and `c` values are collected into a vector, summed, and stored in `total`: the same fold `Reduce()` does down a list, run across the columns of a row instead.
 
-`rowwise()` + `c_across()` processes one row at a time in R, so it scales poorly. On 100,000 rows, `rowSums()` finishes in milliseconds because it is vectorized in C; the `rowwise()` version takes tens of seconds. Use `c_across()` when the operation is genuinely complex or when you need tidyselect helpers to pick columns. Otherwise use `rowSums()` or `pmax()`.
+`rowwise()` + `c_across()` processes one row at a time in R, so it scales poorly. On 100,000 rows, `rowSums()` finishes in milliseconds because it is vectorized in C; the `rowwise()` version takes tens of seconds. Use `c_across()` when the operation is genuinely complex. Otherwise use `rowSums()` or `pmax()`. Inside `mutate()`, `pick()` lets you select the columns to pass to `rowSums()`.
 
 ### Exercises {.unnumbered}
 
 1. Using `rowwise()` and `c_across()`, compute the maximum of columns `a`, `b`, and `c` for each row of `df <- tibble(a = c(3,1,4), b = c(1,5,9), c = c(2,6,5))`.
 2. Rewrite the `c_across()` sum example using `rowSums()` instead. Which is clearer? Which is faster? (Try `bench::mark()` on a larger data frame.)
-3. Use `rowwise()` and `c_across(where(is.numeric))` to compute the range (max minus min) of every numeric column for each row of `penguins`. Why would this be hard to do without `c_across()`?
+3. Use `rowwise()` and `c_across(where(is.numeric))` to compute the range (max minus min) across the numeric columns of `penguins` for each row. Which units are you mixing? Repeat with just the measurements in millimeters. How would you do it without `c_across()`?
 
 
 ## When to fold and when not to {#sec-when-to-fold}
 
-`Reduce()` is the right tool when you have a binary operation and a list of things to combine: merging data frames, chaining set operations, collapsing nested structures. It is the wrong tool when a vectorized function already exists. `sum(x)` is faster and clearer than `Reduce(`+`, x)`. `paste(x, collapse = " ")` beats `Reduce(paste, x)`. The base R cumulative functions (`cumsum`\index{cumsum()}, `cumprod`\index{cumprod()}, `cummax`, `cummin`) are compiled C and will always outperform `accumulate(`+`, x)`. Reach for `Reduce()` when your binary operation has no built-in vectorized cousin.
+`Reduce()` is the right tool when you have a binary operation and a list of things to combine: merging data frames, chaining set operations, collapsing nested structures. It is the wrong tool when a vectorized function already exists. `sum(x)` is faster and clearer than `` Reduce(`+`, x) ``. `paste(x, collapse = " ")` beats `Reduce(paste, x)`. The base R cumulative functions (`cumsum`\index{cumsum()}, `cumprod`\index{cumprod()}, `cummax`, `cummin`) are compiled C and run faster than the corresponding calls to `accumulate()`. Reach for `Reduce()` when your binary operation has no built-in vectorized cousin.
 
 `Reduce()` also becomes awkward when the accumulator needs complex state. If your fold carries a list with multiple fields and each step updates several of them conditionally, you are writing a state machine and the fold is in the way. An explicit loop or a recursive function (@sec-recursion) shows the state updates where the reader can see them.
 
-In 1999 Graham Hutton\index{Hutton, Graham} showed that fold can express *any* function on finite lists. That is a universality result, not practical advice. Just because something *can* be written as a fold does not mean it will be readable six months later.
+In 1999 Graham Hutton\index{Hutton, Graham} showed that fold can express any *primitive recursive* function on finite lists. In this form of recursion, a step can use the first element, the remaining list, and the result of the recursive call on that list. Just because something *can* be written as a fold does not mean it will be readable six months later.
 
 ::: callout-tip
 ## Opinion

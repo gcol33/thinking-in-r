@@ -655,7 +655,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>Are Gentoo penguins heavier than Adelie penguins? The <code>penguins</code> data has the answer, but getting there means filtering rows, picking columns, computing a mean, and grouping by species. Every data analysis you will ever write is some arrangement of those same moves, and the question that shapes this chapter is: what is the smallest set of operations that covers all of them?</p>
+<p>Are Gentoo penguins heavier than Adelie penguins? The <code>penguins</code> data has the answer, but getting there means filtering rows, picking columns, computing a mean, and grouping by species. Much of data analysis is some arrangement of those same moves.</p>
 <section id="sec-verbs-for-data" class="level2" data-number="14.1">
 <h2 data-number="14.1" class="anchored" data-anchor-id="sec-verbs-for-data"><span class="header-section-number">14.1</span> The idea: verbs for data</h2>
 <div class="cell">
@@ -707,8 +707,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>These verbs did not come from nowhere. The 1970 paper that introduced the relational model (<a href="ch11-data-frames.html#sec-list-of-vectors" class="quarto-xref"><span>Section 11.1</span></a>) also defined a <em>relational algebra</em>: a small set of operations on tables where every operation takes a table in and returns a table out, among them restriction (keep rows) and projection (keep columns). IBM resisted at first, because it had a competing database product called IMS. The composability was too useful, and by the 1980s relational databases had won.</p>
-<p>dplyr is Codd’s algebra with friendlier names. The same ideas appear in SQL, pandas, and data.table because the operations are the same; only the syntax differs. <code>arrange()</code> is the one exception: ordering has no relational equivalent, but you need it for display.</p>
+<p>The 1970 paper that introduced the relational model (<a href="ch11-data-frames.html#sec-list-of-vectors" class="quarto-xref"><span>Section 11.1</span></a>) also defined a <em>relational algebra</em>: a small set of operations on tables where every operation takes one or more tables in and returns a table out, among them restriction (keep rows) and projection (keep columns and remove duplicate rows). IBM resisted at first, perhaps because it had a competing database product called IMS. In 1973 IBM began testing Codd’s ideas in a project called System R, and in 1983 it shipped its relational database DB2.</p>
+<p>dplyr is Codd’s algebra with friendlier names. The same ideas appear in SQL, pandas, and data.table with much the same operations and different syntax. <code>arrange()</code> is one exception: ordering has no relational equivalent, but you need it for display.</p>
 </div>
 </div>
 </div>
@@ -748,8 +748,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">filter</span>(penguins, species <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"Adelie"</span>, <span class="st">"Chinstrap"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>One detail worth knowing: <code>filter()</code> drops rows where the condition evaluates to <code>NA</code>. If <code>body_mass_g</code> is <code>NA</code> for a row, then <code>body_mass_g &gt; 4000</code> is <code>NA</code>, and <code>filter()</code> excludes it. This is usually what you want, but if you need to keep <code>NA</code> rows, test for them explicitly: <code>filter(penguins, is.na(body_mass_g))</code>.</p>
-<p><code>filter()</code> is the logical subsetting from <a href="ch11-data-frames.html#sec-logical-subsetting-df" class="quarto-xref"><span>Section 11.3.2</span></a>, <code>penguins[penguins$species == "Adelie", ]</code>, with the intent in the function name and a result the next verb can take as input. But keeping rows is only half the story; what about columns you don’t need?</p>
+<p><code>filter()</code> drops rows where the condition evaluates to <code>NA</code>. If <code>body_mass_g</code> is <code>NA</code> for a row, then <code>body_mass_g &gt; 4000</code> is <code>NA</code>, and <code>filter()</code> excludes it. This is usually what you want, but if you need to keep <code>NA</code> rows, test for them explicitly: <code>filter(penguins, is.na(body_mass_g))</code>.</p>
+<p><code>filter()</code> is the logical subsetting from <a href="ch11-data-frames.html#sec-logical-subsetting-df" class="quarto-xref"><span>Section 11.3.2</span></a>, <code>penguins[penguins$species == "Adelie", ]</code>, with the intent in the function name and a result the next verb can take as input.</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -817,7 +817,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rename</span>(penguins, <span class="at">mass =</span> body_mass_g)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>To reorder columns (move <code>species</code> to the front, keep everything else), use <code>everything()</code>:</p>
+<p>To reorder columns (move <code>island</code> to the front, keep everything else), use <code>everything()</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">select</span>(penguins, island, species, <span class="fu">everything</span>())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -860,7 +860,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>mass_lb</code> uses <code>mass_kg</code>, which was defined one line above. In a plain function call the second argument cannot see the first; <code>mutate()</code> evaluates its arguments in order, top to bottom, so each expression can use every column defined above it. Reverse the two lines and <code>mass_lb</code> fails, because <code>mass_kg</code> does not exist yet.</p>
-<p>Any function that works on vectors works inside <code>mutate()</code>: <code>log()</code>, <code>sqrt()</code>, <code>cumsum()</code>, <code>lag()</code>, <code>lead()</code>, <code>percent_rank()</code>. The conditional functions from <a href="ch08-logic-control-flow.html#sec-vectorized-conditionals" class="quarto-xref"><span>Section 8.5</span></a> work here too:</p>
+<p>Any function that returns one value per row or a single value for the whole column works inside <code>mutate()</code>: <code>log()</code>, <code>sqrt()</code>, <code>cumsum()</code>, <code>lag()</code>, <code>lead()</code>, <code>percent_rank()</code>. The conditional functions from <a href="ch08-logic-control-flow.html#sec-vectorized-conditionals" class="quarto-xref"><span>Section 8.5</span></a> work here too:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mutate</span>(</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  penguins,</span>
@@ -872,12 +872,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mutate</span>(</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  penguins,</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">size =</span> <span class="fu">case_when</span>(</span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    body_mass_g <span class="sc">&gt;</span> <span class="dv">5000</span> <span class="sc">~</span> <span class="st">"large"</span>,</span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    body_mass_g <span class="sc">&gt;</span> <span class="dv">3500</span> <span class="sc">~</span> <span class="st">"medium"</span>,</span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">.default =</span> <span class="st">"small"</span></span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">is.na</span>(body_mass_g) <span class="sc">~</span> <span class="cn">NA</span>,</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    body_mass_g <span class="sc">&gt;</span> <span class="dv">5000</span> <span class="sc">~</span> <span class="st">"large"</span>,</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    body_mass_g <span class="sc">&gt;</span> <span class="dv">3500</span> <span class="sc">~</span> <span class="st">"medium"</span>,</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">.default =</span> <span class="st">"small"</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>Without the first condition, both penguins with missing weights would fall through to <code>.default</code> and be classified as <code>"small"</code>.</p>
 <p>If you want to keep only the new columns and drop everything else, use <code>.keep = "none"</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mutate</span>(</span>
@@ -930,7 +932,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Chinstrap     3733.</span></span>
 <span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Gentoo        5076.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>summarise()</code> call is unchanged and now returns three rows, one per species. <code>group_by()</code> did not touch the data; it attached metadata that tells subsequent verbs to operate per group, and <code>summarise()</code> ran <code>mean()</code> once inside each. Print <code>penguins_grouped</code> and the only visible difference is a <code>Groups:</code> line in the header.</p>
+<p>The <code>summarise()</code> call has a different first argument and now returns three rows, one per species. <code>group_by()</code> did not touch the data; it attached metadata that tells subsequent verbs to operate per group, and <code>summarise()</code> ran <code>mean()</code> once inside each. Print <code>penguins_grouped</code> and the only visible difference is a <code>Groups:</code> line in the header.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -943,7 +945,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>SQL spells this <code>GROUP BY</code>; Spark uses explicit partitioning; in functional programming the same idea appears as <code>foldByKey</code>, where a reduce operation runs per partition rather than globally. The underlying pattern, an aggregation function paired with a partitioning structure, is the same across all of them.</p>
+<p>SQL spells this <code>GROUP BY</code>; Apache Spark uses <code>groupBy()</code>. Spark also has <code>foldByKey()</code>, which combines values that share a key, such as a species name.</p>
 </div>
 </div>
 </div>
@@ -970,7 +972,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Chinstrap Dream         3733.    68</span></span>
 <span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 Gentoo    Biscoe        5076.   124</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>summarise()</code> prints a message this time: it removed the last grouping variable, <code>island</code>, and the result is still grouped by <code>species</code>. That leftover grouping is easy to forget about, and the Opinion at the end of this section says what to do with it.</p>
+<p><code>summarise()</code> prints a message this time: it removed the last grouping variable, <code>island</code>, and the result is still grouped by <code>species</code>.</p>
 <p><code>n()</code> counts the number of rows in each group; <code>n_distinct()</code> counts unique values:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summarise</span>(</span>
@@ -1045,8 +1047,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">arrange</span>(penguins, species, <span class="fu">desc</span>(body_mass_g))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Unlike the other verbs, <code>arrange()</code> ignores grouping by default. If you want to sort within groups, set <code>.by_group = TRUE</code>.</p>
-<p><code>arrange()</code> is pure display. No information is added or removed, only the order of rows changes. But a well-sorted table can reveal patterns that a jumbled one hides, and sometimes the five core verbs are not quite enough to expose them.</p>
+<p><code>arrange()</code> ignores grouping by default. If you want to sort by the grouping columns first, set <code>.by_group = TRUE</code>.</p>
+<p>No information is added or removed, only the order of rows changes.</p>
 </section>
 <section id="sec-more-verbs" class="level2" data-number="14.7">
 <h2 data-number="14.7" class="anchored" data-anchor-id="sec-more-verbs"><span class="header-section-number">14.7</span> More verbs</h2>
@@ -1086,6 +1088,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 Gentoo  Biscoe           48.8          16.2               222        6000</span></span>
 <span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 2 more variables: sex &lt;fct&gt;, year &lt;int&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>Two penguins tie for third place at 6,000 grams, and <code>slice_max()</code> keeps both by default. Set <code>with_ties = FALSE</code> to take just three.</p>
 <p><code>pull()</code> extracts a single column as a vector, the pipe-friendly equivalent of <code>$</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pull</span>(penguins, species) <span class="sc">|&gt;</span> <span class="fu">head</span>()</span>
@@ -1108,27 +1111,29 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mutate</span>(penguins, <span class="fu">across</span>(<span class="fu">where</span>(is.numeric), \(x) <span class="fu">round</span>(x, <span class="dv">1</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>across()</code> pairs naturally with <code>where()</code>, <code>starts_with()</code>, and the other selection helpers. <a href="ch19-iteration-without-loops.html" class="quarto-xref"><span>Chapter 19</span></a> generalizes the same idea (apply a function to each element of a collection) beyond data frames. But before you build elaborate pipelines out of these verbs, it is worth seeing what they look like without dplyr at all.</p>
+<p><code>across()</code> pairs naturally with <code>where()</code>, <code>starts_with()</code>, and the other selection helpers. <a href="ch19-iteration-without-loops.html" class="quarto-xref"><span>Chapter 19</span></a> generalizes the same idea (apply a function to each element of a collection) beyond data frames.</p>
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">
 <li>Use <code>distinct()</code> to find all unique values of <code>island</code>.</li>
-<li>Use <code>slice_max()</code> to find the 5 penguins with the longest flippers.</li>
+<li>Use <code>slice_max()</code> to find the 5 penguins with the longest flippers. How many rows do you get with and without ties?</li>
 <li>Use <code>across()</code> inside <code>summarise()</code> to compute the standard deviation (<code>sd()</code>) of every numeric column, grouped by species.</li>
 </ol>
 </section>
 </section>
 <section id="sec-base-r-equivalents" class="level2" data-number="14.8">
 <h2 data-number="14.8" class="anchored" data-anchor-id="sec-base-r-equivalents"><span class="header-section-number">14.8</span> The base R equivalents</h2>
-<p>Everything dplyr does, base R can do too. The verbs are convenient wrappers, not new capabilities. So what exactly do you gain?</p>
+<p>Everything dplyr does, base R can do too. The verbs are convenient shorthand, not new capabilities.</p>
 <p><code>filter()</code> is logical subsetting:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># dplyr</span></span>
 <span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">filter</span>(penguins, species <span class="sc">==</span> <span class="st">"Adelie"</span>, body_mass_g <span class="sc">&gt;</span> <span class="dv">4000</span>)</span>
 <span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="co"># base R</span></span>
-<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>penguins[penguins<span class="sc">$</span>species <span class="sc">==</span> <span class="st">"Adelie"</span> <span class="sc">&amp;</span> penguins<span class="sc">$</span>body_mass_g <span class="sc">&gt;</span> <span class="dv">4000</span>, ]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>keep <span class="ot">&lt;-</span> penguins<span class="sc">$</span>species <span class="sc">==</span> <span class="st">"Adelie"</span> <span class="sc">&amp;</span> penguins<span class="sc">$</span>body_mass_g <span class="sc">&gt;</span> <span class="dv">4000</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>penguins[<span class="fu">which</span>(keep), ]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>One Adelie penguin has no recorded weight. Without <code>which()</code>, the <code>NA</code> in <code>keep</code> would give us an extra row of missing values.</p>
 <p><code>select()</code> is column indexing:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="co"># dplyr</span></span>
@@ -1137,7 +1142,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="co"># base R</span></span>
 <span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>penguins[, <span class="fu">c</span>(<span class="st">"species"</span>, <span class="st">"body_mass_g"</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>mutate()</code> is direct assignment:</p>
+<p><code>mutate()</code> corresponds to direct assignment:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># dplyr</span></span>
 <span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mutate</span>(penguins, <span class="at">mass_kg =</span> body_mass_g <span class="sc">/</span> <span class="dv">1000</span>)</span>
@@ -1154,7 +1159,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="co"># base R</span></span>
 <span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a><span class="fu">aggregate</span>(body_mass_g <span class="sc">~</span> species, <span class="at">data =</span> penguins, <span class="at">FUN =</span> mean, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>arrange()</code> is <code>order()</code>:</p>
+<p><code>arrange()</code> uses the same ordering as <code>order()</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># dplyr</span></span>
 <span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">arrange</span>(penguins, <span class="fu">desc</span>(body_mass_g))</span>
@@ -1166,8 +1171,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">subset</span>(penguins, species <span class="sc">==</span> <span class="st">"Adelie"</span>, <span class="at">select =</span> <span class="fu">c</span>(species, body_mass_g))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>subset()</code> is clean and readable; for simple operations, it works well. Where dplyr pulls ahead is composability: every verb takes a data frame and returns one, so you can chain them. Base R’s equivalents each return something slightly different: <code>aggregate()</code> renames your columns, <code>order()</code> gives you indices instead of a data frame. So you spend time wiring them together instead of thinking about your data.</p>
-<p>dplyr and SQL implement the same operations, which is why a dplyr call has a line-for-line SQL translation:</p>
+<p><code>subset()</code> is clean and readable; for simple operations, it works well. Where dplyr pulls ahead is composability: each of the five core verbs takes a data frame and returns one, so you can chain them. Base R’s equivalents return different kinds of results: <code>aggregate()</code> gives you a data frame, <code>order()</code> gives you indices. So you spend time wiring them together instead of thinking about your data.</p>
+<p>When you work with a database table, the dbplyr package translates dplyr calls into SQL:</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -1185,8 +1190,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><code>SELECT * FROM penguins WHERE species = 'Adelie'</code></td>
 </tr>
 <tr class="even">
-<td><code>group_by(species) |&gt; summarise(n = n())</code></td>
-<td><code>SELECT species, COUNT(*) AS n ... GROUP BY species</code></td>
+<td><code>summarise(group_by(penguins, species), n = n())</code></td>
+<td><code>SELECT species, COUNT(*) AS n FROM penguins GROUP BY species</code></td>
 </tr>
 </tbody>
 </table>
@@ -1203,7 +1208,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>A dplyr pipeline is function composition: each verb transforms a data frame and passes it to the next, the same composition from lambda calculus, (g ∘ f)(x) = g(f(x)), applied to tables instead of numbers. This is the same monoid pattern from <a href="ch04-vectors.html#sec-no-scalars" class="quarto-xref"><span>Section 4.1</span></a>: an associative operation (verb composition) with an identity element (a verb that returns the data frame unchanged). Compose any sequence of dplyr verbs and the result is still a data frame.</p>
+<p>A pipeline of these five verbs is function composition: each verb transforms a data frame and passes it to the next, the same composition from lambda calculus, (g ∘ f)(x) = g(f(x)), applied to tables instead of numbers. This is the same monoid pattern from <a href="ch04-vectors.html#sec-atomic-vectors" class="quarto-xref"><span>Section 4.2</span></a>: an associative operation (verb composition) with an identity element (a verb that returns the data frame unchanged). Compose these verbs in any order that supplies each with the columns it needs and the result is still a data frame.</p>
 </div>
 </div>
 </div>
@@ -1217,7 +1222,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Learn the base R equivalents. You will encounter them in other people’s code, in Stack Overflow answers, in older packages. But write dplyr in your own work, because the verbs compose, the names communicate intent, and the argument order is consistent. When you read <code>filter(penguins, species == "Adelie")</code>, the operation is the function name. When you read <code>penguins[penguins$species == "Adelie", ]</code>, you have to parse the indexing to understand what’s happening. That parsing cost, multiplied across every line of a script, is exactly the kind of friction Codd’s algebra was designed to remove.</p>
+<p>Learn the base R equivalents. You will encounter them in other people’s code, in Stack Overflow answers, in older packages. But write dplyr in your own work, because the verbs compose, the names communicate intent, and the argument order is consistent. When you read <code>filter(penguins, species == "Adelie")</code>, the operation is the function name. When you read <code>penguins[penguins$species == "Adelie", ]</code>, you have to parse the indexing to understand what’s happening. That parsing cost, multiplied across every line of a script, is exactly the kind of friction dplyr removes.</p>
 </div>
 </div>
 <p>Now you have every verb you need to answer the question from the start of the chapter:</p>
@@ -1233,7 +1238,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Chinstrap     3733.</span></span>
 <span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Gentoo        5076.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Gentoo penguins average roughly 5,076 grams; Adelie average 3,701. The answer was always in the data. Getting to it required four verbs and five lines.</p>
+<p>Gentoo penguins average roughly 5,076 grams; Adelie average 3,701. Getting to it took three verbs and four lines.</p>
 <section id="exercises-5" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-5">Exercises</h3>
 <ol type="1">

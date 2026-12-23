@@ -668,9 +668,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; hello world </span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     5     5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Any function that takes a single argument works here: <code>abs</code> computes absolute values, <code>nchar</code> counts characters, and you can pass either to <code>sapply</code> with the same syntax.</p>
-<p><code>sapply</code> applies your function to each element and then tries to simplify the results into a vector. Every example above returned one value per input, so a vector came back. When the results differ in length or type, <code>sapply</code> returns a list instead, and <code>lapply()</code> always returns a list; <a href="ch19-iteration-without-loops.html" class="quarto-xref"><span>Chapter 19</span></a> covers when each is the right choice.</p>
-<p>A function that takes another function as an argument is called a <em>higher-order function</em>. <code>sapply</code> is the first of many in this book.</p>
+<p>Any function that can take each element as its only argument works here: <code>abs</code> computes absolute values, <code>nchar</code> counts characters, and you can pass either to <code>sapply</code> with the same syntax.</p>
+<p><code>sapply</code> applies your function to each element and then tries to simplify the results into a vector. Every example above returned one value per input, so a vector came back. Different types can be coerced to a common type. When the results differ in length, <code>sapply</code> returns a list instead, and <code>lapply()</code> always returns a list; <a href="ch19-iteration-without-loops.html" class="quarto-xref"><span>Chapter 19</span></a> covers when each is the right choice.</p>
+<p>A function that takes another function as an argument or returns one as a result is called a <em>higher-order function</em>. <code>sapply</code> is the first of many in this book.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -683,7 +683,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In lambda calculus notation (<a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>), passing a function to another function is just application:</p>
+<p>In lambda calculus notation (<a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>), passing a function to another function is just application. Here <code>xs</code> stands for a vector of <code>n</code> numbers and <code>f</code> for a function that returns one number per element:</p>
 <pre><code>sapply = λxs. λf. [f(xs₁), f(xs₂), ..., f(xsₙ)]
 sapply([1,2,3,4,5])(sqrt) = [sqrt(1), sqrt(2), sqrt(3), sqrt(4), sqrt(5)]</code></pre>
 <p>Replace each <code>f(xsᵢ)</code> with its value, and the expression reduces to the result vector. This is the same term replacement from <a href="ch04-vectors.html#sec-atomic-vectors" class="quarto-xref"><span>Section 4.2</span></a>.</p>
@@ -706,13 +706,13 @@ sapply([1,2,3,4,5])(sqrt) = [sqrt(1), sqrt(2), sqrt(3), sqrt(4), sqrt(5)]</code>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="cf">function</span>(x) x<span class="sc">^</span><span class="dv">2</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1]  1  4  9 16 25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>function(x) x^2</code> creates a function right where it is needed, with no name and no assignment; it exists only for this one call to <code>sapply</code>, and then it vanishes. This is an <em>anonymous function</em>, and you already saw a brief example in <a href="ch05-first-function.html#sec-functions-are-values" class="quarto-xref"><span>Section 5.4</span></a>.</p>
+<p><code>function(x) x^2</code> creates a function right where it is needed, with no name and no assignment. This is an <em>anonymous function</em>, and you already saw a brief example in <a href="ch05-first-function.html#sec-functions-are-values" class="quarto-xref"><span>Section 5.4</span></a>.</p>
 <p>Since R 4.1 there is a shorter way to write the same thing:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, \(x) x<span class="sc">^</span><span class="dv">2</span>)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1]  1  4  9 16 25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>\(x)</code> is shorthand for <code>function(x)</code>. The backslash is meant to evoke the Greek letter lambda (λ), which is where the whole idea comes from (<a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>): in lambda calculus this function is written <code>λx. x²</code>.</p>
+<p><code>\(x)</code> is shorthand for <code>function(x)</code>. The backslash plays the same role as the Greek letter lambda in <code>λx. x²</code> (<a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>).</p>
 <p>Anonymous functions shine when the operation is short and you only need it once:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>), \(x) x <span class="sc">/</span> <span class="fu">sum</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>)))</span>
@@ -748,7 +748,7 @@ sapply([1,2,3,4,5])(sqrt) = [sqrt(1), sqrt(2), sqrt(3), sqrt(4), sqrt(5)]</code>
 </section>
 <section id="sec-functions-in-lists" class="level2" data-number="7.3">
 <h2 data-number="7.3" class="anchored" data-anchor-id="sec-functions-in-lists"><span class="header-section-number">7.3</span> Storing functions in lists</h2>
-<p>Consider a data frame with mixed column types: some numeric, some character, some logical. You want a one-number summary of each column, but <code>mean</code> is meaningless for character data and <code>length(unique(...))</code> is meaningless for logicals. The brute-force solution is a chain of <code>if</code>/<code>else if</code> blocks that checks each column’s type and calls the right function. That works for three types and gets ugly at six, and every new type means hunting through the chain for the right insertion point.</p>
+<p>Consider a data frame with mixed column types: some numeric, some character, some logical. You want a one-number summary of each column, but <code>mean</code> is meaningless for character data and for logicals you want to count the <code>TRUE</code>s, which <code>length(unique(...))</code> won’t do. The brute-force solution is a chain of <code>if</code>/<code>else if</code> blocks that checks each column’s type and calls the right function. That works for three types and gets ugly at six, and every new type means hunting through the chain for the right insertion point.</p>
 <p>The summaries themselves are fine; what tangles is the control flow around them. If functions are values, you can store the summaries in a list, keyed by type, and let a single lookup replace the entire chain.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>summarizers <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
@@ -764,7 +764,8 @@ sapply([1,2,3,4,5])(sqrt) = [sqrt(1), sqrt(2), sqrt(3), sqrt(4), sqrt(5)]</code>
 <span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>summarizers<span class="sc">$</span><span class="fu">logical</span>(<span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span>
 <span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>summarizers</code> is a list of three functions, accessed with <code>$</code> like any named list element. A list of functions keyed by name is a <em>dispatch table</em>: given a key, it returns the function you need. Adding a new type means adding one entry to the list, and the entries that already work never see the change. Package internals, Shiny applications, and testing frameworks all use this pattern to select behavior at runtime.</p>
+<p><code>summarizers</code> is a list of three functions, accessed with <code>$</code> like any named list element. If <code>type &lt;- "numeric"</code>, you can look up the function by name with double brackets: <code>summarizers[[type]](1:3)</code>.</p>
+<p>A list of functions keyed by name is a <em>dispatch table</em>: given a key, it returns the function you need. Adding a new type means adding one entry to the list, and the entries that already work never see the change. Package internals, Shiny applications, and testing frameworks all use this pattern to select behavior at runtime.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -777,7 +778,7 @@ sapply([1,2,3,4,5])(sqrt) = [sqrt(1), sqrt(2), sqrt(3), sqrt(4), sqrt(5)]</code>
 </div>
 <div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In Church’s lambda calculus, functions were values from the start, so a table of them is the ordinary way to hold several alternatives. The <code>if</code>/<code>else</code> chain is the habit of languages where functions could only be called, never stored.</p>
+<p>In Church’s lambda calculus, functions were values from the start. In R you can store them in a list and let <code>[[</code> return the one you need. In a language where functions could only be called, never stored, you might write an <code>if</code>/<code>else</code> chain instead.</p>
 </div>
 </div>
 </div>
@@ -796,7 +797,7 @@ sapply([1,2,3,4,5])(sqrt) = [sqrt(1), sqrt(2), sqrt(3), sqrt(4), sqrt(5)]</code>
 <span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>transforms<span class="sc">$</span><span class="fu">negate</span>(<span class="dv">5</span>)</span>
 <span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] -5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The dispatch table stores functions that already exist. But what if you need to manufacture a function that does not exist yet?</p>
+<p>The dispatch table stores functions that already exist.</p>
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
@@ -826,9 +827,10 @@ sapply([1,2,3,4,5])(sqrt) = [sqrt(1), sqrt(2), sqrt(3), sqrt(4), sqrt(5)]</code>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">add10</span>(<span class="dv">3</span>)</span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 13</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>add5</code> and <code>add10</code> are both functions, built by <code>make_adder</code> with different values of <code>n</code>, and each one remembers the value it was created with. A function that manufactures functions this way is a <em>function factory</em>. <code>add5</code> remembers 5; <code>add10</code> remembers 10. How?</p>
-<p>When <code>make_adder(5)</code> runs, it creates a local environment where <code>n = 5</code>. The returned function <code>function(x) x + n</code> was defined inside that environment. When you later call <code>add5(3)</code>, R finds <code>n</code> through lexical scoping (<a href="ch05-first-function.html#sec-scope-first-look" class="quarto-xref"><span>Section 5.5</span></a>): it looks in the environment where the function was defined and finds <code>n = 5</code>. But that environment was created during a function call that has already returned. The call is gone. So where does the environment live?</p>
-<p>It lives with the function. A function that travels with its creation environment is called a <em>closure</em>. Every function in R is technically a closure, but the term earns its weight when a function returned by another function captures variables from the enclosing scope. <a href="ch18-closures-and-scope.html" class="quarto-xref"><span>Chapter 18</span></a> shows what else that captured environment can hold: counters, caches, and state that survives between calls.</p>
+<p><code>add5</code> and <code>add10</code> are both functions, built by <code>make_adder</code> with different values of <code>n</code>, and each one remembers the value it was created with. A function that manufactures functions this way is a <em>function factory</em>. <code>add5</code> remembers 5; <code>add10</code> remembers 10.</p>
+<p>When <code>make_adder(5)</code> runs, it creates a local environment where <code>n = 5</code>. The returned function <code>function(x) x + n</code> was defined inside that environment. When you later call <code>add5(3)</code>, R finds <code>n</code> through lexical scoping (<a href="ch05-first-function.html#sec-scope-first-look" class="quarto-xref"><span>Section 5.5</span></a>): it looks in the environment where the function was defined and finds <code>n = 5</code>. But that environment was created during a function call that has already returned. The call is gone.</p>
+<p>The environment lives with the function. A function that travels with its creation environment is called a <em>closure</em>. Every function you create with <code>function</code> is a closure, but the term earns its weight when a function returned by another function captures variables from the enclosing scope. <a href="ch18-closures-and-scope.html" class="quarto-xref"><span>Chapter 18</span></a> shows what else that captured environment can hold: counters, caches, and state that survives between calls.</p>
+<p>Some functions supplied with R, such as <code>sqrt</code>, have no enclosing environment. These are called <em>primitive functions</em>.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -844,7 +846,7 @@ sapply([1,2,3,4,5])(sqrt) = [sqrt(1), sqrt(2), sqrt(3), sqrt(4), sqrt(5)]</code>
 <p>In lambda calculus notation:</p>
 <pre><code>make_adder = λn. λx. x + n
 make_adder(5) = (λn. λx. x + n)(5) = λx. x + 5</code></pre>
-<p>Replacing <code>n</code> with <code>5</code> gives a new function, <code>λx. x + 5</code>, which is <code>add5</code>. The returned function has one argument already filled in: this is the currying from <a href="ch05-first-function.html#sec-arguments-defaults" class="quarto-xref"><span>Section 5.2</span></a>, and each call to a function factory is one beta reduction with the returned function as the reduced term.</p>
+<p>Replacing <code>n</code> with <code>5</code> gives a new function, <code>λx. x + 5</code>, which corresponds to <code>add5</code>. This is one beta reduction. Writing addition as a function of <code>n</code> that returns a function of <code>x</code> is the currying from <a href="ch05-first-function.html#sec-arguments-defaults" class="quarto-xref"><span>Section 5.2</span></a>. In R, the body of <code>add5</code> is still <code>x + n</code>, and R looks up <code>n</code> in the enclosing environment.</p>
 </div>
 </div>
 </div>
@@ -861,12 +863,12 @@ make_adder(5) = (λn. λx. x + n)(5) = λx. x + 5</code></pre>
 <span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="fu">triple</span>(<span class="dv">7</span>)</span>
 <span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 21</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>make_multiplier</code> is another function factory, producing <code>twice</code> and <code>triple</code> from the same template with different values baked in. Function factories appear throughout R, in custom plot themes, parameterized statistical tests, and configured data transformations, and <a href="ch20-function-factories.html" class="quarto-xref"><span>Chapter 20</span></a> covers them in depth. Every function in this chapter so far, passed around, stored in a list, or returned from a factory, has leaned on <code>+</code> or <code>*</code> to do its work. Are those functions too?</p>
+<p><code>make_multiplier</code> is another function factory, producing <code>twice</code> and <code>triple</code> from the same template with different values baked in. Function factories appear throughout R, in custom plot themes, parameterized statistical tests, and configured data transformations, and <a href="ch20-function-factories.html" class="quarto-xref"><span>Chapter 20</span></a> covers them in depth. The functions returned by these two factories lean on <code>+</code> or <code>*</code> to do their work.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
 <li>Write a function <code>make_power</code> that takes an exponent <code>n</code> and returns a function that raises its argument to the <code>n</code>th power. Create <code>square &lt;- make_power(2)</code> and <code>cube &lt;- make_power(3)</code> and test them.</li>
-<li>What does <code>make_adder(0)</code> return? Is it the identity function?</li>
+<li>What does <code>make_adder(0)</code> return? Is it an <em>identity function</em>, one that returns its input unchanged? (Hint: try <code>3L</code> and check the result with <code>typeof()</code>.)</li>
 <li>Write a function <code>make_greeter</code> that takes a greeting string (like <code>"Hello"</code> or <code>"Bonjour"</code>) and returns a function that takes a name and produces the greeting. Test: <code>greet_en &lt;- make_greeter("Hello"); greet_en("Alice")</code> should return <code>"Hello, Alice"</code>.</li>
 </ol>
 </section>
@@ -878,8 +880,8 @@ make_adder(5) = (λn. λx. x + n)(5) = λx. x + 5</code></pre>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="st">`</span><span class="at">+</span><span class="st">`</span>(<span class="dv">2</span>, <span class="dv">3</span>)</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>+</code> is a function. It takes two arguments and returns their sum, and when you write <code>2 + 3</code>, R translates it to <code>`+`(2, 3)</code>. The infix notation is syntactic sugar; underneath, it is a function call.</p>
-<p>The same is true for every operator:</p>
+<p><code>+</code> is a function. It takes two arguments and returns their sum, and when you write <code>2 + 3</code>, R translates it to <code>`+`(2, 3)</code>. Writing <code>+</code> between its arguments is called <em>infix notation</em>. It is <em>syntactic sugar</em>, a convenient way to write the same function call.</p>
+<p>The same is true for these operators:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="st">`</span><span class="at">*</span><span class="st">`</span>(<span class="dv">4</span>, <span class="dv">5</span>)</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 20</span></span>
@@ -888,18 +890,18 @@ make_adder(5) = (λn. λx. x + n)(5) = λx. x + 5</code></pre>
 <span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="st">`</span><span class="at">&amp;</span><span class="st">`</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>)</span>
 <span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] FALSE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>It goes further than arithmetic. Indexing with <code>[</code> is a function call:</p>
+<p>Indexing with <code>[</code> is a function call too:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>)</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="st">`</span><span class="at">[</span><span class="st">`</span>(x, <span class="dv">2</span>)</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 20</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Accessing a list element with <code>$</code> is a function call, and so is assignment with <code>&lt;-</code>. Even the curly brace <code>{</code> is a function call (it evaluates each expression inside and returns the last one).</p>
-<p>John Chambers, the creator of S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>), summarized R’s design with two principles:</p>
+<p>Accessing a list element with <code>$</code> is a function call, and so is assignment with <code>&lt;-</code>. Even the curly brace <code>{</code> is a function call (it evaluates each expression inside and returns the value of the last one).</p>
+<p>John Chambers, one of the creators of S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>), summarized R’s design with two principles:</p>
 <blockquote class="blockquote">
 <p>“Everything that exists is an object. Everything that happens is a function call.”</p>
 </blockquote>
-<p>Numbers, strings, vectors, functions, even <code>NULL</code> are all objects. Addition, comparison, indexing, assignment, and control flow are all function calls. Since functions are themselves objects, the two principles fold into each other.</p>
+<p>Numbers, strings, vectors, functions, even <code>NULL</code> are all objects. Addition, comparison, indexing, assignment, and control flow are all function calls.</p>
 <p>You can even override built-in operators. (This is a demonstration, not a recommendation.)</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="st">`</span><span class="at">+</span><span class="st">`</span> <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b) a <span class="sc">*</span> b</span>
@@ -911,7 +913,7 @@ make_adder(5) = (λn. λx. x + n)(5) = λx. x + 5</code></pre>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span> <span class="sc">+</span> <span class="dv">3</span></span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>After redefining <code>+</code> to mean multiplication, <code>2 + 3</code> returns 6. <code>rm()</code> removes the custom definition and restores the original. The fact that you <em>can</em> redefine <code>+</code> shows that it really is just a name bound to a function, like any other name, a value you can inspect, replace, and pass around.</p>
+<p>After redefining <code>+</code> to mean multiplication, <code>2 + 3</code> returns 6. <code>rm()</code> removes the custom definition so R finds the original again. The fact that you <em>can</em> redefine <code>+</code> shows that it really is just a name bound to a function, like any other name, a value you can inspect, replace, and pass around.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -929,7 +931,7 @@ make_adder(5) = (λn. λx. x + n)(5) = λx. x + 5</code></pre>
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">
 <li>Rewrite <code>10 - 3</code> as an explicit function call using backticks.</li>
-<li>Rewrite <code>x[1]</code> as an explicit function call. (Hint: <code>`[`(x, 1)</code>.)</li>
+<li>Rewrite <code>x[1]</code> as an explicit function call. Check that the two expressions return the same value.</li>
 <li>What does <code>`{`(1, 2, 3)</code> return? Why?</li>
 </ol>
 

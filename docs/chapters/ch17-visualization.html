@@ -656,8 +656,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>Try building a bar chart in base R, then a scatterplot, then a histogram. Each one calls a different function with different arguments, different parameter names, different assumptions about what your data looks like. You learn three APIs instead of one idea. ggplot2 gives you a grammar: a small vocabulary of composable pieces that describes <em>any</em> plot, and you assemble the pieces yourself. Once the grammar clicks, you stop asking “which function draws a heatmap?” and start asking “what mapping, what geometry, what coordinate system?”</p>
-<p>This chapter assumes your data is tidy (<a href="ch16-tidy-data.html" class="quarto-xref"><span>Chapter 16</span></a>) and that you can filter and summarise it with dplyr. The data is clean; now you look at it.</p>
+<p>Try building a bar chart in base R, then a scatterplot, then a histogram. Each one calls a different function with different arguments, different parameter names, different assumptions about what your data looks like. ggplot2 gives you a grammar: a small vocabulary of composable pieces that describes <em>any</em> plot, and you assemble the pieces yourself. Once the grammar clicks, you stop asking “which function draws a heatmap?” and start asking “what mapping, what geometry, what coordinate system?”</p>
+<p>This chapter assumes your data is tidy (<a href="ch16-tidy-data.html" class="quarto-xref"><span>Chapter 16</span></a>) and that you can filter and summarise it with dplyr.</p>
 <section id="sec-grammar-of-graphics" class="level2" data-number="17.1">
 <h2 data-number="17.1" class="anchored" data-anchor-id="sec-grammar-of-graphics"><span class="header-section-number">17.1</span> The grammar of graphics</h2>
 <div class="cell">
@@ -669,7 +669,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     penguins, penguins_raw</span></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The simplest ggplot2 call needs three things:</p>
+<p>This ggplot2 call needs three things:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins, <span class="fu">aes</span>(<span class="at">x =</span> bill_length_mm, <span class="at">y =</span> body_mass_g)) <span class="sc">+</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -681,12 +681,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p><code>ggplot()</code> takes the data and sets up the coordinate system, <code>aes()</code> maps bill length to the x-axis and body mass to the y-axis, and <code>geom_point()</code> draws one point per row. The <code>+</code> adds the geom as a layer. Those three pieces, the data, an <em>aesthetic mapping</em> and a <em>geom</em>, are enough for most plots. Four more refine them when the defaults fall short: a <em>stat</em> transforms the data before drawing (a histogram counts before it draws bars), <em>scales</em> decide how data values become colors, sizes and axis positions, <em>facets</em> split one plot into panels, and a <em>theme</em> styles everything that is not data. Each gets a section below.</p>
-<p>This way of describing a plot comes from a 1999 book, <em>The Grammar of Graphics</em>, in which the statistician Leland Wilkinson argued that a plot is a mapping from data to visual properties, drawn by geometric objects in a coordinate system, and that “bar chart” or “scatterplot” are names for particular choices. Hadley Wickham turned the argument into software in 2005, and ggplot2 is the result: plots built by composing those independent components. But what happens when you want to encode a third variable?</p>
+<p><code>ggplot()</code> takes the data and sets up the coordinate system, <code>aes()</code> maps bill length to the x-axis and body mass to the y-axis, and <code>geom_point()</code> draws one point per row with both measurements. The <code>+</code> adds the geom as a layer. Those three pieces, the data, an <em>aesthetic mapping</em> and a <em>geom</em>, are enough for most plots.</p>
+<p>Four more refine them when the defaults fall short: a <em>stat</em> transforms the data before drawing (a histogram counts before it draws bars), <em>scales</em> decide how data values become colors, sizes and axis positions, <em>facets</em> split one plot into panels, and a <em>theme</em> styles everything that is not data.</p>
+<p>This way of describing a plot comes from a 1999 book, <em>The Grammar of Graphics</em>, in which the statistician Leland Wilkinson argued that a plot is a mapping from data to visual properties, drawn by geometric objects in a coordinate system, and that “bar chart” or “scatterplot” are names for particular choices. Hadley Wickham turned the argument into software in 2005, and ggplot2 is the result: plots built by composing those independent components.</p>
 </section>
 <section id="sec-aesthetics" class="level2" data-number="17.2">
 <h2 data-number="17.2" class="anchored" data-anchor-id="sec-aesthetics"><span class="header-section-number">17.2</span> Aesthetics: data to visuals</h2>
-<p><code>aes()</code> creates a mapping from columns to visual properties. Add a third one:</p>
+<p><code>aes()</code> creates a mapping from columns to visual properties. Add a third variable:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins, <span class="fu">aes</span>(<span class="at">x =</span> bill_length_mm, <span class="at">y =</span> body_mass_g, <span class="at">fill =</span> species, <span class="at">shape =</span> species)) <span class="sc">+</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">stroke =</span> <span class="fl">0.4</span>, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
@@ -700,7 +701,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>Writing <code>fill = species</code> maps each species to a different fill color, and <code>shape = species</code> to a different point shape; ggplot2 builds the legend for you. The two <code>scale_</code> lines choose the palette and the point shapes, and scales get their own section (<a href="#sec-scales" class="quarto-xref"><span>Section 17.4</span></a>). The mappings you will use most are <code>x</code>, <code>y</code>, and <code>color</code> (or <code>fill</code>); <code>shape</code>, <code>size</code>, <code>alpha</code>, <code>linetype</code>, and <code>group</code> are there when you need them.</p>
+<p>Writing <code>fill = species</code> maps each species to a different fill color, and <code>shape = species</code> to a different point shape; ggplot2 builds the legend for you. The two <code>scale_</code> lines choose the palette and the point shapes, and scales get their own section (<a href="#sec-scales" class="quarto-xref"><span>Section 17.4</span></a>). The mappings you will use most are <code>x</code>, <code>y</code>, and <code>color</code> (or <code>fill</code>); <code>shape</code>, <code>size</code>, <code>alpha</code> (opacity), <code>linetype</code>, and <code>group</code> are there when you need them.</p>
+<p>For point shapes 21 to 25, <code>fill</code> colors the inside and <code>color</code> the outline. The default point shape takes its color from <code>color</code> and ignores <code>fill</code>.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -713,11 +715,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>The intellectual roots stretch back to Jacques Bertin’s <em>Semiologie Graphique</em> (1967), which classified visual variables (position, size, shape, value, color, orientation, texture) and ranked their effectiveness for different data types. Wilkinson built on Bertin’s foundation, and when ggplot2 maps a variable to <code>color</code> vs <code>size</code> vs <code>shape</code>, it is implementing Bertin’s taxonomy: position is most effective for quantitative data, color for categorical.</p>
+<p>The intellectual roots stretch back to Jacques Bertin’s <em>Sémiologie graphique</em> (1967), which classified visual variables (position, size, shape, value (lightness), color, orientation, texture) and described their uses for different data types. Wilkinson built on Bertin’s foundation, and when ggplot2 maps a variable to <code>color</code> vs <code>size</code> vs <code>shape</code>, you can see Bertin’s classification at work. Position works well for quantitative data like body mass, color for categories like species.</p>
 </div>
 </div>
 </div>
-<p>There is one distinction that trips up everyone, usually within the first hour. Compare these two calls:</p>
+<p>Compare these two calls:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fill varies by species</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins, <span class="fu">aes</span>(<span class="at">x =</span> bill_length_mm, <span class="at">y =</span> body_mass_g)) <span class="sc">+</span></span>
@@ -758,7 +760,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>If someone’s plot has a legend they didn’t ask for and every point is the same color, they put a constant inside <code>aes()</code>, and ggplot2 has dutifully mapped a variable with one value. If a column that exists comes back as “object not found”, they put its name outside <code>aes()</code>, where R looks it up in the workspace instead of the data. Getting this one distinction right fixes roughly half of all ggplot2 questions on Stack Overflow.</p>
 </div>
 </div>
-<p>Aesthetics placed in <code>ggplot()</code> are inherited by every layer; aesthetics placed in a specific <code>geom_*()</code> apply only to that layer. Inheritance saves repeating the mapping in every layer, and it also means a misplaced aesthetic can quietly propagate to layers you didn’t intend. So what shapes can those layers draw?</p>
+<p>Aesthetics placed in <code>ggplot()</code> are inherited by default; aesthetics placed in a specific <code>geom_*()</code> apply only to that layer. Inheritance saves repeating the mapping in every layer, and it also means a misplaced aesthetic can quietly propagate to layers you didn’t intend.</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -770,7 +772,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-geoms" class="level2" data-number="17.3">
 <h2 data-number="17.3" class="anchored" data-anchor-id="sec-geoms"><span class="header-section-number">17.3</span> Geoms: shapes for data</h2>
-<p>Each geom draws the same mapped data as a different shape. <code>geom_point()</code> draws a scatterplot, the natural choice for two continuous variables:</p>
+<p>Each geom draws the data as a different shape. <code>geom_point()</code> draws a scatterplot, the natural choice for two continuous variables like flipper length and body mass:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins, <span class="fu">aes</span>(<span class="at">x =</span> flipper_length_mm, <span class="at">y =</span> body_mass_g)) <span class="sc">+</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -819,7 +821,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p><code>geom_line()</code> connects points from left to right, the standard geom for time series and trends. Order matters: if the data isn’t sorted by x, the lines will zigzag into nonsense.</p>
+<p><code>geom_line()</code> connects points from left to right, the standard geom for time series and trends. It sorts by x within each group. <code>geom_path()</code> follows the order of the rows, so if you use it for an unsorted time series, the lines will zigzag into nonsense.</p>
 <p><code>geom_col()</code> draws bars with heights taken directly from the data, while <code>geom_bar()</code> counts rows for you. The difference is the stat: <code>geom_bar()</code> applies <code>stat = "count"</code> internally, so you only map <code>x</code>; <code>geom_col()</code> uses <code>stat = "identity"</code>, so you map both <code>x</code> and <code>y</code>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins, <span class="fu">aes</span>(<span class="at">x =</span> species)) <span class="sc">+</span></span>
@@ -887,7 +889,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>Start from the question, pick the geom, then refine. Layers compose with <code>+</code>: the last plot above has two layers, points and a linear fit, and each <code>+</code> adds a component to the same plot object. But adding layers only changes the geometry. What about controlling <em>how</em> data values map to visual properties?</p>
+<p>Start from the question, pick the geom, then refine. Layers compose with <code>+</code>: the last plot above has two layers, points and a linear fit, and each <code>+</code> returns a new plot object with the component added.</p>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
@@ -899,7 +901,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-scales" class="level2" data-number="17.4">
 <h2 data-number="17.4" class="anchored" data-anchor-id="sec-scales"><span class="header-section-number">17.4</span> Scales: controlling the mapping</h2>
-<p>Every aesthetic has a scale, whether you set one or not. When you write <code>aes(x = bill_length_mm)</code>, ggplot2 creates a default <code>scale_x_continuous()</code> behind the scenes, and you override it only when the default falls short: to change axis limits, transform the axis, or pick specific colors. Position scales control axes:</p>
+<p>Each mapped position, color, or size has a scale, whether you set one or not. When you write <code>aes(x = body_mass_g)</code>, ggplot2 creates a default <code>scale_x_continuous()</code> behind the scenes, and you override it only when the default falls short: to change axis limits, transform the axis, or format the labels. Position scales control axes:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins, <span class="fu">aes</span>(<span class="at">x =</span> body_mass_g, <span class="at">y =</span> flipper_length_mm)) <span class="sc">+</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
@@ -998,9 +1000,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>By default, all panels share the same axis scales. You can free them with <code>scales = "free_y"</code> or <code>scales = "free"</code>, but use this cautiously: free scales make comparison across panels harder, which is the whole point of small multiples in the first place.</p>
-<p>When should you facet instead of coloring? Facet when the groups would overlap too much for color to separate them, or when you want each group’s pattern to stand on its own without visual interference. Color works when groups are few, visually separable, and you want to see them in the same coordinate space.</p>
-<p>Either way, one <code>facet_wrap()</code> call produces every panel with shared axes, where a loop or copy-paste would have built the same plot three times. But what about the visual details that have nothing to do with data?</p>
+<p>By default, all panels share the same axis scales. You can free them with <code>scales = "free_y"</code> or <code>scales = "free"</code>, but use this cautiously: free scales make comparison across panels harder, which is the whole point of small multiples in the first place. With <code>facet_grid()</code>, panels in the same column still share an x-axis and panels in the same row share a y-axis.</p>
+<p>Facet when the groups would overlap too much for color to separate them, or when you want each group’s pattern to stand on its own without visual interference. Color works when groups are few, visually separable, and you want to see them in the same coordinate space.</p>
+<p>Either way, one <code>facet_wrap()</code> call produces every panel with shared axes, where a loop or copy-paste would have built the same plot three times.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -1036,7 +1038,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
 <span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(</span>
 <span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">legend.position =</span> <span class="st">"bottom"</span>,</span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">axis.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>)</span>
 <span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
@@ -1090,9 +1092,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>The pipe feeds data into <code>ggplot()</code>, and after that <code>+</code> composes the layers. Each line adds one component, so you can read the full specification top to bottom. Most plots follow that shape: start with the data, pipe it through whatever filtering or summarising it needs, hand it to <code>ggplot()</code> with the aesthetic mappings, add geoms, then refine with scales, facets, labels, and a theme. Each step is independent: swap <code>geom_point()</code> for <code>geom_jitter()</code> and nothing else in the specification changes. <code>+</code> is doing more work than it looks like.</p>
-<p>Base R’s <code>plot()</code>, <code>barplot()</code>, and <code>hist()</code> are self-contained functions, each with its own parameter names and its own assumptions about data shape. Adding a fitted line to a scatterplot means calling <code>abline()</code> after <code>plot()</code>, a second function that depends on the first having already drawn to the graphics device. There is no plot object to inspect or modify; the drawing has already happened. In ggplot2 each layer is an independent object, and combining two with <code>+</code> produces a new plot object you can store, modify, and pass around before anything touches the screen. The layers compose because they are values, not side effects, the same property that makes pipe chains work (<a href="ch15-pipes-and-composition.html" class="quarto-xref"><span>Chapter 15</span></a>).</p>
-<p>When the plot object is finally drawn, ggplot2 runs it through a fixed sequence: the data, then the stat (this is where a histogram counts), then the scales (values become colors and axis positions), then the coordinate system (positions become pixels), then the geom draws. Each step takes a data structure and returns one, so the whole thing is function composition, <code>render ∘ coord ∘ scale ∘ stat</code>, and a <code>geom_*()</code> only decides what the last step draws.</p>
+<p>The pipe feeds data into <code>ggplot()</code>, and after that <code>+</code> composes the layers. Each line adds one component, so you can read the full specification top to bottom. Most plots follow that shape: start with the data, pipe it through whatever filtering or summarising it needs, hand it to <code>ggplot()</code> with the aesthetic mappings, add geoms, then refine with scales, facets, labels, and a theme. Each step is independent: swap <code>geom_point()</code> for <code>geom_jitter()</code> and nothing else in the specification changes.</p>
+<p>Base R’s <code>plot()</code>, <code>barplot()</code>, and <code>hist()</code> are self-contained functions, each with its own parameter names and its own assumptions about data shape. Adding a fitted line to a scatterplot means calling <code>abline()</code> after <code>plot()</code>, a second function that depends on the first having already drawn to the graphics device. There is no plot object to inspect or modify; the drawing has already happened. In ggplot2 each layer is an independent object, and adding one to a plot with <code>+</code> produces a new plot object you can store, modify, and pass around before anything touches the screen. The result is a value you can pass to the next call, just as in a pipe chain (<a href="ch15-pipes-and-composition.html" class="quarto-xref"><span>Chapter 15</span></a>).</p>
+<p>When the plot object is finally drawn, ggplot2 applies scale transformations before the stat runs. A histogram counts observations on the transformed scale. If you add <code>scale_x_log10()</code> to the example above, ggplot2 fits body mass against the logarithm of bill length.</p>
+<p>Mapping <code>species</code> to color divides the data into groups, so <code>geom_smooth()</code> fits a separate line for each species in each panel. After fitting the lines, ggplot2 works out the final axis ranges and assigns colors and line types. The coordinate system determines where the points and lines go in each panel, and the geoms draw them. Each step takes a data structure and returns one, so the whole thing is function composition.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1106,7 +1109,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p><code>aes()</code> returns unevaluated expressions. When you write <code>aes(x = bill_length_mm)</code>, R does not look up <code>bill_length_mm</code> in your environment; it captures the expression and evaluates it later inside the data frame. The mapping is a description of a computation, the way a lambda expression describes a function without running it, and the capturing is the quoting mechanism of <a href="ch26-metaprogramming.html" class="quarto-xref"><span>Chapter 26</span></a>.</p>
-<p><code>+</code> on layers is the same monoid as the pipe (<a href="ch15-pipes-and-composition.html" class="quarto-xref"><span>Chapter 15</span></a>): combining two layers gives a layer, the grouping does not matter, and the empty <code>ggplot()</code> is the identity. <code>Reduce()</code> folds over exactly this structure in <a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a>.</p>
+<p>You can’t add two layers directly with <code>+</code>. We can turn each addition into a function by writing <code>\(p) p + geom_point()</code> and <code>\(p) p + geom_smooth()</code>. Each function takes a plot and returns a plot. Functions from plots to plots form a monoid under composition (<a href="ch15-pipes-and-composition.html" class="quarto-xref"><span>Chapter 15</span></a>), with <code>\(p) p</code> as the identity.</p>
+<p>Start with <code>p &lt;- ggplot(penguins, aes(bill_length_mm, body_mass_g))</code>. Then <code>Reduce(`+`, list(geom_point(), geom_smooth()), init = p)</code> adds the layers in order (<a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a>).</p>
 </div>
 </div>
 </div>
@@ -1115,7 +1119,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ol type="1">
 <li>Build a plot from scratch: filter <code>penguins</code> to only Adelie penguins, then create a scatterplot of flipper length vs body mass, colored by island. Add proper labels and a theme.</li>
 <li>Create a faceted histogram of <code>body_mass_g</code> by <code>species</code>, with <code>binwidth = 100</code>. Use <code>fill = species</code> and set <code>alpha = 0.7</code>.</li>
-<li>Start from the full example above and modify it: change the geom to <code>geom_density2d()</code>, remove the faceting, and switch to <code>theme_classic()</code>. What does the plot reveal?</li>
+<li>Start from the full example above and modify it: replace the <code>geom_point()</code> layer with <code>geom_density2d()</code>, remove the faceting and the reference to sex in the title, and switch to <code>theme_classic()</code>. What does the plot reveal?</li>
 </ol>
 </section>
 </section>
@@ -1135,8 +1139,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>If you find yourself writing <code>geom_line(aes(y = col_a))</code> and then <code>geom_line(aes(y = col_b))</code> for different columns, that is a signal to <code>pivot_longer()</code> first (<a href="ch16-tidy-data.html" class="quarto-xref"><span>Chapter 16</span></a>) and map the new column to an aesthetic.</p>
 <p>Complex calculations inside <code>aes()</code> belong in <code>mutate()</code> (<a href="ch14-data-transformation.html" class="quarto-xref"><span>Chapter 14</span></a>). Something like <code>aes(x = log(value + 1) / max(value))</code> is hard to read and harder to debug; create the column, then map it.</p>
 <p>Too many colors, too many geoms, too much data crammed into one frame. If a plot is hard to read, split it into facets or separate plots. A simpler plot almost always communicates better.</p>
-<p>Most ggplot2 errors come from structure: the data is in the wrong shape, the mapping is in the wrong place, or the wrong operator connects the layers. When a plot doesn’t look right, check the data and the mappings before adjusting visual parameters.</p>
-<p>Once the plot is right, you need to get it out of R.</p>
+<p>Many ggplot2 errors come from structure: the data is in the wrong shape, the mapping is in the wrong place, or the wrong operator connects the layers. When a plot doesn’t look right, check the data and the mappings before adjusting visual parameters.</p>
 </section>
 <section id="sec-saving-plots" class="level2" data-number="17.9">
 <h2 data-number="17.9" class="anchored" data-anchor-id="sec-saving-plots"><span class="header-section-number">17.9</span> Saving plots</h2>
@@ -1144,7 +1147,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggsave</span>(<span class="st">"penguins_scatter.png"</span>, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">5</span>, <span class="at">dpi =</span> <span class="dv">300</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The file format is inferred from the extension: <code>.png</code>, <code>.pdf</code>, <code>.svg</code>, <code>.jpg</code>. For publication, PDF or SVG gives you vector graphics that scale cleanly at any size. For slides and web, PNG at 300 DPI is standard.</p>
+<p>The file format is inferred from the extension: <code>.png</code>, <code>.pdf</code>, <code>.svg</code>, <code>.jpg</code>. For publication, PDF or SVG gives you vector graphics that scale cleanly at any size. For slides and web, what matters is the size of the PNG in pixels. At 300 pixels per inch, the example above gives you 2400 by 1500 pixels.</p>
 <p>You can also pass a stored plot object explicitly:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(penguins, <span class="fu">aes</span>(<span class="at">x =</span> bill_length_mm, <span class="at">y =</span> body_mass_g, <span class="at">color =</span> species)) <span class="sc">+</span></span>

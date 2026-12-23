@@ -674,7 +674,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>Each one has a length, and the length is 1. <code>42</code> is a numeric vector with one element, <code>"hello"</code> a character vector with one element, <code>TRUE</code> a logical vector with one element. Most languages keep a single number and a collection of numbers as two different kinds of thing, a scalar and an array. In R, a single number is simply a vector of length 1.</p>
 <p>S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>), the language R descends from, was designed for statistical computing, where you often work with whole columns of data. You might have hundreds of temperature readings and want to convert them all from Celsius to Fahrenheit. Vectors let you write that calculation once and apply it to every reading. R inherited this design: arithmetic and comparisons work element by element along a vector.</p>
-<p><code>x * 2</code> works the same whether <code>x</code> has one element or a million, because <code>x</code> is always a vector and R needs no special case for scalars. But how do you build them?</p>
+<p><code>x * 2</code> works the same whether <code>x</code> has one element or a million, because <code>x</code> is always a vector and R needs no special case for scalars.</p>
 </section>
 <section id="sec-atomic-vectors" class="level2" data-number="4.2">
 <h2 data-number="4.2" class="anchored" data-anchor-id="sec-atomic-vectors"><span class="header-section-number">4.2</span> Atomic vectors</h2>
@@ -741,7 +741,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "logical"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>These are the four atomic types you will use most often. <code>double</code> stores numbers in floating-point form, including <code>42</code> by default. To write an <code>integer</code>, add an <code>L</code> suffix: <code>42L</code>. <code>character</code> stores text, and <code>logical</code> stores <code>TRUE</code> or <code>FALSE</code>. Two further types, <code>complex</code> and <code>raw</code>, are used for specialized work.</p>
-<p>Every element in an atomic vector must have the same type. What happens if you combine values of different types?</p>
+<p>Every element in an atomic vector must have the same type.</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -763,8 +763,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="dv">1</span>, <span class="st">"hello"</span>)</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "TRUE"  "1"     "hello"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>TRUE</code> became <code>"1"</code> (first promoted to the integer 1, then to the string <code>"1"</code>), and <code>1</code> became <code>"1"</code>.</p>
-<p>This hierarchy explains a trick from Chapter 1 that might have seemed like magic. <code>sum(scores &gt; 70)</code> works because <code>scores &gt; 70</code> produces a logical vector, and <code>sum()</code> coerces the logicals to numbers: <code>TRUE</code> becomes 1, <code>FALSE</code> becomes 0, so the count of passing values falls out automatically:</p>
+<p><code>TRUE</code> became <code>"TRUE"</code> and <code>1</code> became <code>"1"</code>: each value was converted directly to text.</p>
+<p><code>sum(scores &gt; 70)</code> works because <code>scores &gt; 70</code> produces a logical vector, and <code>sum()</code> coerces the logicals to numbers: <code>TRUE</code> becomes 1, <code>FALSE</code> becomes 0, so the count of passing values falls out automatically:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">65</span>, <span class="dv">82</span>, <span class="dv">71</span>, <span class="dv">90</span>, <span class="dv">55</span>, <span class="dv">78</span>)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>x <span class="sc">&gt;</span> <span class="dv">70</span></span>
@@ -848,8 +848,8 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 <div class="callout-body-container callout-body">
 <p>Even <code>√</code> is not a primitive. Start with a rough guess and improve it over and over until it is close enough:</p>
 <pre><code>√x = iterate(λguess. (guess + x / guess) / 2, x)</code></pre>
-<p>Apply the refinement function <code>λguess. (guess + x / guess) / 2</code> repeatedly and the result converges to <code>√x</code>. Square root reduces to division, addition, and repeated application of a lambda, which are themselves reducible further. At every level, the building blocks are functions applied to arguments.</p>
-<p>In practice, R calls C’s <code>sqrt()</code>, which on modern CPUs maps to a hardware instruction. The chip uses a lookup table for a rough estimate, then refines it with the same <code>(guess + x / guess) / 2</code> step, finishing in 10-20 clock cycles. The abstraction and the silicon converge on the same algorithm.</p>
+<p>Apply the refinement function <code>λguess. (guess + x / guess) / 2</code> repeatedly and the result converges to <code>√x</code>. Square root reduces to division, addition, and repeated application of a lambda, which are themselves reducible further.</p>
+<p>In practice, R calls C’s <code>sqrt()</code>, which on modern CPUs maps to a hardware instruction. The chip uses a lookup table for a rough estimate, then refines it with the same <code>(guess + x / guess) / 2</code> step, finishing in 10-20 clock cycles.</p>
 </div>
 </div>
 </div>
@@ -865,7 +865,7 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 </div>
 <div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p><code>sqrt</code> applied to a five-element vector returns a five-element vector; the function changes the contents, but the container keeps its shape. A structure that lets a function be mapped over it this way is called a <em>functor</em>. Vectors are functors, lists are functors (via <code>lapply</code>), and data frame columns are functors (via <code>mutate</code>). The word comes from category theory, but the idea is concrete: apply inside, preserve outside.</p>
+<p><code>sqrt</code> applied to a five-element vector returns a five-element vector; the function changes the contents, but the container keeps its shape. A structure that lets a function be mapped over it this way is called a <em>functor</em>. Vectors are functors, lists are functors (via <code>lapply</code>), and data frame columns are functors (via <code>mutate</code>). The word comes from category theory.</p>
 </div>
 </div>
 </div>
@@ -951,7 +951,7 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 <span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>x</span>
 <span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 10 99 30</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The assignment updates the second element of <code>x</code>. If another name refers to the same vector, R copies it before making the change, so the other name retains the original values. This is copy-on-modify, introduced in <a href="ch03-expressions-names.html#sec-names-binding" class="quarto-xref"><span>Section 3.2</span></a>. When R can safely modify a vector in place, it may avoid the copy. Next, we’ll look at vectors with missing values.</p>
+<p>The assignment updates the second element of <code>x</code>. If another name refers to the same vector, R copies it before making the change, so the other name retains the original values. This is copy-on-modify, introduced in <a href="ch03-expressions-names.html#sec-names-binding" class="quarto-xref"><span>Section 3.2</span></a>. When R can safely modify a vector in place, it may avoid the copy.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -969,14 +969,14 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>readings</span>
 <span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 23.1   NA 22.5 24.0   NA 23.8</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>NA</code> is not zero, and it is not an empty string. It means “I don’t know.” And that uncertainty is contagious: any computation involving an unknown value produces an unknown result.</p>
+<p><code>NA</code> is not zero, and it is not an empty string. It means “I don’t know.” Most computations involving an unknown value produce an unknown result.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(readings)</span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] NA</span></span>
 <span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(readings)</span>
 <span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>R is being honest. If you don’t know some of the values, you don’t know the sum. If you want to ignore the missing values, you have to say so explicitly:</p>
+<p>If you don’t know some of the values, you don’t know the sum. If you want to ignore the missing values, you have to say so explicitly:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(readings, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 93.4</span></span>
@@ -1015,11 +1015,10 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 <div class="callout-body-container callout-body">
 <p>In Haskell, the possibility of absence is built into the type system as <code>Maybe</code>. A value is either <code>Just 42</code> or <code>Nothing</code>, and any operation on <code>Nothing</code> propagates <code>Nothing</code> forward. <code>1 + NA</code> returning <code>NA</code> in R is the same logic as Haskell’s <code>Nothing &gt;&gt;= f</code> returning <code>Nothing</code>.</p>
 <p>Rust adopted the same idea. Its equivalent of <code>Maybe</code> is called <code>Option</code>: a value is <code>Some(42)</code> or <code>None</code>, and <code>None.map(f)</code> returns <code>None</code>. The compiler rejects any code that forgets to check whether a value is present.</p>
-<p>R’s approach is looser: nothing stops you from ignoring <code>NA</code>, and you will not find out until your results look wrong. The underlying rule is the same.</p>
+<p>R’s approach is looser: nothing stops you from ignoring <code>NA</code>, and you will not find out until your results look wrong.</p>
 </div>
 </div>
 </div>
-<p>What happens when we apply these operations to 344 measurements, some of which are missing?</p>
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">

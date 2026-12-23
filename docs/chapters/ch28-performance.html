@@ -680,21 +680,21 @@ window.Quarto = {
 </header>
 
 
-<p>Your code is too slow. You know this because you ran it, waited, checked your phone, looked back at the screen, and it was still running. The question is: which part?</p>
-<p>Most R code finishes before you notice it started. When something takes too long, the question is where the seconds go, and the answer is almost never where you expect. Profile first. After that, the fix depends on what the profiler shows: sometimes it is a vectorization you missed, sometimes a copy you did not know was happening, sometimes a loop that belongs in C++. The tools in this chapter cover all of those, and <a href="ch31-connecting-to-other-languages.html" class="quarto-xref"><span>Chapter 31</span></a> covers the compiled-code path in detail.</p>
+<p>Your code is too slow. You know this because you ran it, waited, checked your phone, looked back at the screen, and it was still running.</p>
+<p>When something takes too long, the question is where the seconds go, and the answer is almost never where you expect. Profile first. After that, the fix depends on what the profiler shows: sometimes it is a vectorization you missed, sometimes a copy you did not know was happening, sometimes a loop that belongs in C++. The tools in this chapter cover all of those, and <a href="ch31-connecting-to-other-languages.html" class="quarto-xref"><span>Chapter 31</span></a> covers the compiled-code path in detail.</p>
 <section id="sec-profile-first" class="level2" data-number="28.1">
 <h2 data-number="28.1" class="anchored" data-anchor-id="sec-profile-first"><span class="header-section-number">28.1</span> Profile before you optimize</h2>
 <p>The function you suspect is slow is, more often than not, innocent. Some other line, one you barely glanced at while writing, runs a million times while the suspect runs once. You have to measure.</p>
 <p>The quickest measurement is <code>system.time()</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">system.time</span>({</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="fl">1e6</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">runif</span>(<span class="fl">1e6</span>)</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="fu">cumsum</span>(x)</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>})</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    user  system elapsed </span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    0.03    0.00    0.02</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    0.02    0.00    0.00</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The first number (<code>user</code>) is CPU time. The third (<code>elapsed</code>) is wall-clock time. Good enough for ballpark estimates, but ballpark estimates deceive you when differences are small, when the thing you are comparing takes three milliseconds and the noise takes five.</p>
+<p>The first number (<code>user</code>) is CPU time spent running your program. The second (<code>system</code>) is CPU time the operating system spent on its behalf. The third (<code>elapsed</code>) is wall-clock time. Good enough for ballpark estimates, but ballpark estimates deceive you when differences are small, when the thing you are comparing takes three milliseconds and the noise takes five.</p>
 <p>For head-to-head comparisons, <code>bench::mark()</code> runs each expression many times:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>bench<span class="sc">::</span><span class="fu">mark</span>(</span>
@@ -702,66 +702,13 @@ window.Quarto = {
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">power =</span> x<span class="sc">^</span><span class="fl">0.5</span>,</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">check =</span> <span class="cn">TRUE</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Warning in sqrt(x): NaNs produced</span></span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 6</span></span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   expression      min   median `itr/sec` mem_alloc `gc/sec`</span></span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;bch:expr&gt; &lt;bch:tm&gt; &lt;bch:tm&gt;     &lt;dbl&gt; &lt;bch:byt&gt;    &lt;dbl&gt;</span></span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 sqrt          8.8ms   9.36ms     108.     7.73MB     52.2</span></span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 power        21.3ms  22.12ms      45.5    7.63MB     19.9</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 6</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   expression      min   median `itr/sec` mem_alloc `gc/sec`</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;bch:expr&gt; &lt;bch:tm&gt; &lt;bch:tm&gt;     &lt;dbl&gt; &lt;bch:byt&gt;    &lt;dbl&gt;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 sqrt         4.09ms   4.15ms     236.     7.63MB    118. </span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 power       19.07ms  20.36ms      42.2    7.63MB     22.7</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>It reports the median time and the memory allocated for each expression, and checks that they all return the same result. <code>microbenchmark::microbenchmark()</code> is the older alternative: sub-millisecond accurate, 100 runs by default, summary statistics in the output. Both work well; <code>bench::mark</code> is newer.</p>
+<p>It reports the median time and the memory allocated for each expression, and checks that they all return the same result. <code>microbenchmark::microbenchmark()</code> is the older alternative: sub-millisecond resolution, 100 runs by default, summary statistics in the output. Both work well; <code>bench::mark</code> is newer.</p>
 <p>When you do not know where the time goes, <code>profvis::profvis()</code> records the call stack many times a second while your code runs:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>profvis<span class="sc">::</span><span class="fu">profvis</span>({</span>
@@ -771,8 +718,8 @@ window.Quarto = {
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summary</span>(model)</span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>profvis</code> produces an interactive flame graph showing which lines eat the most time and allocate the most memory. Use it when you do not know where the bottleneck is, which, if you are honest with yourself, is most of the time.</p>
-<p>Here is a concrete example. The function <code>slow_analysis</code> generates data, fits a model, copies residuals in a loop (using <code>c()</code> to grow a vector), and computes a summary:</p>
+<p><code>profvis</code> produces an interactive flame graph showing which calls eat the most time. The source pane shows memory allocated and freed by line. Use it when you do not know where the bottleneck is, which, if you are honest with yourself, is most of the time.</p>
+<p>The function <code>slow_analysis</code> generates data, fits a model, copies residuals in a loop (using <code>c()</code> to grow a vector), and computes a summary:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>slow_analysis <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">n =</span> <span class="fl">5e4</span>) {</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
@@ -790,19 +737,19 @@ window.Quarto = {
 <span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>profvis<span class="sc">::</span><span class="fu">profvis</span>(<span class="fu">slow_analysis</span>(<span class="fl">5e4</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The profile output shows where time actually goes:</p>
+<p>The profile of <code>slow_analysis()</code> shows where time actually goes:</p>
 <div id="fig-flame-graph" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-flame-graph-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="../images/flame_graph.png" class="img-fluid figure-img" style="width:100.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-flame-graph-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. The <code>c()</code> tower on the left (the residual-copying loop) and the <code>lm</code> call stack on the right are the two hot spots. The <code>c()</code> loop takes roughly half the total time.
+Figure&nbsp;28.1: Flame graph of <code>slow_analysis(5e4)</code>, with identical call stacks merged. Width is the share of profiler samples in which a call was running. <code>&lt;GC&gt;</code> is the garbage collector.
 </figcaption>
 </figure>
 </div>
-<p>Read from bottom to top. <code>slow_analysis</code> calls <code>lm</code> on the right and runs the residual-copying loop on the left; inside the loop, nearly all time goes to <code>c()</code>, the vector-growing bottleneck, while inside <code>lm</code> the cost distributes across its internals (<code>model.frame</code>, <code>eval</code>, <code>lm.fit</code>). Without this graph, you might guess model fitting is the problem. The graph says otherwise.</p>
-<p>The workflow is simple: run <code>profvis</code> on realistic input, find the hot spot, fix that one thing, re-profile. What do you do once you have found the bottleneck?</p>
+<p>Read from bottom to top: each block was called by the one below it. <code>slow_analysis</code> spans the full width, and almost all of that width is covered by <code>c()</code>, the call that grows the vector. Part of the time inside <code>c()</code> goes to the garbage collector, clearing away the old copies. <code>lm()</code> does not appear at all. The profiler looks at the call stack every few milliseconds, and on my machine the fit takes about two milliseconds of an eight-second run, so it can finish between two looks. Without this graph, you might guess model fitting is the whole problem. The graph says otherwise.</p>
+<p>The workflow is simple: run <code>profvis</code> on realistic input, find the hot spot, fix that one thing, re-profile.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -830,20 +777,21 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="fl">1e5</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Vectorized: fast</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">system.time</span>(y <span class="ot">&lt;-</span> x <span class="sc">*</span> <span class="dv">2</span>)</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    user  system elapsed </span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       0       0       0</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Loop: slow</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">system.time</span>({</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">length</span>(x))</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(x)) y[i] <span class="ot">&lt;-</span> x[i] <span class="sc">*</span> <span class="dv">2</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    user  system elapsed </span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       0       0       0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>bench<span class="sc">::</span><span class="fu">mark</span>(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">vectorized =</span> x <span class="sc">*</span> <span class="dv">2</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">loop =</span> {</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    y <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">length</span>(x))</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(x)) y[i] <span class="ot">&lt;-</span> x[i] <span class="sc">*</span> <span class="dv">2</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    y</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 6</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   expression      min   median `itr/sec` mem_alloc `gc/sec`</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;bch:expr&gt; &lt;bch:tm&gt; &lt;bch:tm&gt;     &lt;dbl&gt; &lt;bch:byt&gt;    &lt;dbl&gt;</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 vectorized   21.8µs   51.1µs    13369.     781KB   260.  </span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 loop         2.62ms   2.78ms      350.     820KB     8.28</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>On this machine the loop takes about fifty times longer. Both versions visit every element; the difference is where the loop runs. <code>x * 2</code> dispatches to a C routine that walks the block of doubles in compiled code, while the <code>for</code> loop steps through R’s interpreter once per element, paying for a variable lookup, an index computation, and an assignment each time. The gap widens with input size, and part of it is the hardware’s doing: the doubles sit next to each other in memory, so the CPU’s prefetcher loads the next cache line before the loop asks for it (<a href="ch29-r-internals.html#sec-memory-layout" class="quarto-xref"><span>Section 29.4</span></a> shows the layout).</p>
+<p>On this machine the loop takes about fifty times longer. Both versions visit every element; the difference is where the loop runs. <code>x * 2</code> dispatches to a C routine that walks the block of doubles in compiled code, while the <code>for</code> loop steps through R’s interpreter once per element, paying for a variable lookup, an index computation, and an assignment each time. Both versions benefit from the way R stores vectors: the doubles sit next to each other in memory, so the processor can fetch the next block of numbers before the loop asks for it (<a href="ch29-r-internals.html#sec-memory-layout" class="quarto-xref"><span>Section 29.4</span></a> shows the layout).</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -856,7 +804,7 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 </div>
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In 1962 a mathematician at IBM published a book describing a notation in which operations apply to whole arrays: to add two vectors you write <code>A + B</code>, and the notation says nothing about how many elements there are or in what order they are visited. The notation became the language APL, its author, Kenneth Iverson, received the Turing Award for it in 1979, and his lecture on that occasion, <em>Notation as a Tool of Thought</em>, is still the clearest argument for the idea. S adopted whole-array operations for statisticians who think in columns, and R inherited them (<a href="ch04-vectors.html#sec-vectorized-ops" class="quarto-xref"><span>Section 4.4</span></a>). The second half of the story, the cache-friendly memory layout, has a name too: Martin Thompson, a high-performance computing advocate, borrowed <em>mechanical sympathy</em> from racing driver Jackie Stewart for software that works with the hardware rather than against it.</p>
+<p>In 1962 Kenneth Iverson, a mathematician at IBM, published a book describing a notation in which operations apply to whole arrays: to add two vectors you write <code>A + B</code>, and the notation says nothing about how many elements there are or in what order they are visited. The notation became the language APL, Iverson received the Turing Award for it in 1979, and his lecture on that occasion, <em>Notation as a Tool of Thought</em>, is still the clearest argument for the idea. S adopted whole-array operations for statisticians who think in columns, and R inherited them (<a href="ch04-vectors.html#sec-vectorized-ops" class="quarto-xref"><span>Section 4.4</span></a>). The second half of the story, the cache-friendly memory layout, has a name too: Martin Thompson, a high-performance computing advocate, borrowed <em>mechanical sympathy</em> from racing driver Jackie Stewart for software that works with the hardware rather than against it.</p>
 </div>
 </div>
 </div>
@@ -883,17 +831,18 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 </div>
 <p>A loop over the rows or columns of a matrix is usually <code>rowSums()</code>, <code>colMeans()</code>, or a matrix operation:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Slow</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>row_totals <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">nrow</span>(mat))</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fu">nrow</span>(mat)) row_totals[i] <span class="ot">&lt;-</span> <span class="fu">sum</span>(mat[i, ])</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Fast</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>row_totals <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(mat)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>mat <span class="ot">&lt;-</span> <span class="fu">matrix</span>(x, <span class="at">ncol =</span> <span class="dv">10</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Slow</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>row_totals <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">nrow</span>(mat))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fu">nrow</span>(mat)) row_totals[i] <span class="ot">&lt;-</span> <span class="fu">sum</span>(mat[i, ])</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Fast</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>row_totals <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(mat)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Not everything yields to vectorization. Iterations where each step depends on the previous result (Markov chains, recursive algorithms, some simulations) genuinely need loops, and for those <a href="#sec-compiled-code" class="quarto-xref"><span>Section 28.6</span></a> offers an escape hatch. But before reaching for compiled code, make sure you are not confusing convenience wrappers with the real thing.</p>
-<p><code>sapply()</code> and <code>lapply()</code> look like vectorization, but they are wrappers around a loop that still calls your R function once per element, no faster than a well-written <code>for</code> loop. True vectorization means the loop runs in C: <code>sum()</code>, <code>cumsum()</code>, <code>ifelse()</code>, <code>pmin()</code>, <code>rowSums()</code>. If the loop is still in R, the speed is still in R.</p>
-<p>The distinction goes back to S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>), which assumed that heavy computation would happen in compiled Fortran or C routines and that the language would orchestrate them. <code>sum()</code> and <code>rowSums()</code> are those routines, exposed directly: one trip into C walks the memory block and returns. <code>sapply(x, f)</code> never leaves the interpreter. It calls your R function once per element, paying for argument matching, a new environment, and promise creation on every iteration.</p>
-<p>So what happens when you have a loop that genuinely cannot be vectorized, but it still needs to be fast?</p>
+<p>Not everything yields to vectorization. Iterations where each step depends on the previous result (Markov chains, recursive algorithms, some simulations) genuinely need loops, and for those <a href="#sec-compiled-code" class="quarto-xref"><span>Section 28.6</span></a> offers an escape hatch.</p>
+<p><code>sapply()</code> and <code>lapply()</code> look like vectorization, but they are wrappers around a loop that still calls your R function once per element, often no faster than a well-written <code>for</code> loop. With <code>sum()</code>, <code>cumsum()</code>, <code>pmin()</code>, and <code>rowSums()</code>, the arithmetic or comparison runs in C. A vectorized function can itself be written in R. For example, <code>ifelse()</code> uses <code>which()</code> to find the positions to fill with each value.</p>
+<p>The distinction goes back to S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>), which assumed that heavy computation would happen in compiled Fortran or C routines and that the language would orchestrate them. For <code>sum()</code> and <code>rowSums()</code>, one trip into C walks the memory block and returns. <code>sapply(x, f)</code> uses <code>lapply()</code>, whose loop also runs in C. It calls your R function once per element, paying for argument matching, a new environment, and promise creation on every iteration.</p>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
@@ -933,12 +882,12 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 6</span></span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   expression      min   median `itr/sec` mem_alloc `gc/sec`</span></span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;bch:expr&gt; &lt;bch:tm&gt; &lt;bch:tm&gt;     &lt;dbl&gt; &lt;bch:byt&gt;    &lt;dbl&gt;</span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 growing       401µs  448.2µs     2126.    3.88MB   174.  </span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 prealloc     14.8µs   17.2µs    57441.   25.78KB     5.74</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 vector        900ns    1.1µs   750915.   11.81KB   225.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 growing     425.4µs  494.8µs     1917.    3.88MB   163.  </span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 prealloc     15.5µs   17.3µs    56738.   25.78KB     5.67</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 vector        900ns    1.2µs   706292.   11.81KB   212.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Each call to <code>c(result, value)</code> allocates a new vector of size <code>length(result) + 1</code> and copies every existing element into it. For <code>n</code> iterations, that totals <span class="math inline">\(1 + 2 + 3 + \cdots + n = O(n^2)\)</span> copies, which means doubling your input size quadruples your runtime. Pre-allocation sidesteps the entire problem: you tell R the final size upfront with <code>numeric(n)</code>, <code>character(n)</code>, <code>logical(n)</code>, or <code>vector("list", n)</code>, and each assignment writes directly into the slot without copying anything.</p>
-<p>But pre-allocation only solves the allocation problem. There is a second trap in how R shares memory, the copy-on-modify rule from <a href="ch09-complexity-and-algorithms.html#sec-space-complexity" class="quarto-xref"><span>Section 9.4</span></a>: R copies an object when you modify it <em>and</em> another name points to it.</p>
+<p>Each call to <code>c(result, value)</code> allocates a new vector of size <code>length(result) + 1</code> and copies every existing element into it. For <code>n</code> iterations, that totals <span class="math inline">\(0 + 1 + 2 + \cdots + (n - 1) = n(n - 1)/2\)</span> elements copied. This is <span class="math inline">\(O(n^2)\)</span> work, so doubling your input size roughly quadruples the amount of copying. Pre-allocation sidesteps the entire problem: you tell R the final size upfront with <code>numeric(n)</code>, <code>character(n)</code>, <code>logical(n)</code>, or <code>vector("list", n)</code>, and each assignment writes directly into the slot without copying anything.</p>
+<p>There is a second trap in how R shares memory, the copy-on-modify rule from <a href="ch09-complexity-and-algorithms.html#sec-space-complexity" class="quarto-xref"><span>Section 9.4</span></a>: R copies an object when you modify it <em>and</em> another name points to it.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="fl">1e6</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> x        <span class="co"># y and x share the same memory</span></span>
@@ -948,13 +897,13 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tracemem</span>(x)</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "&lt;00000244FEC62578&gt;"</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "&lt;000002047E438430&gt;"</span></span>
 <span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> x</span>
 <span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>y[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">0</span>L    <span class="co"># triggers a copy</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; tracemem[0x00000244fec62578 -&gt; 0x0000024503a6ba58]: eval eval withVisible withCallingHandlers eval eval with_handlers doWithOneRestart withOneRestart withRestartList doWithOneRestart withOneRestart withRestartList withRestarts &lt;Anonymous&gt; evaluate in_dir in_input_dir eng_r block_exec call_block process_group withCallingHandlers with_options &lt;Anonymous&gt; process_file &lt;Anonymous&gt; &lt;Anonymous&gt; execute .main</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; tracemem[0x000002047e438430 -&gt; 0x0000020482136738]: eval eval withVisible withCallingHandlers eval eval with_handlers doWithOneRestart withOneRestart withRestartList doWithOneRestart withOneRestart withRestartList withRestarts &lt;Anonymous&gt; evaluate in_dir in_input_dir eng_r block_exec call_block process_group withCallingHandlers with_options &lt;Anonymous&gt; process_file &lt;Anonymous&gt; &lt;Anonymous&gt; execute .main</span></span>
 <span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="fu">untracemem</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>When only one name references an object, R modifies it in place, which is why pre-allocated loops are fast: the result vector has a single reference, so <code>result[i] &lt;- value</code> writes directly without triggering a copy. The subtlety is that functions create references too. When you pass <code>x</code> to a function, the function parameter and the caller’s variable both point to the same object; if the function modifies its copy, R silently allocates a new one. This means helper functions called inside tight loops can trigger copies you never intended. <code>tracemem()</code> is your diagnostic tool here.</p>
+<p>When only one name references an object, R modifies it in place, which is why pre-allocated loops are fast: the result vector has a single reference, so <code>result[i] &lt;- value</code> writes directly without triggering a copy. The subtlety is that functions create references too. When you pass <code>x</code> to a function, the function parameter and the caller’s variable both point to the same object; if the function modifies the vector, R silently allocates a copy. This means helper functions called inside tight loops can trigger copies you never intended. <code>tracemem()</code> is your diagnostic tool here.</p>
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
@@ -965,7 +914,7 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 </section>
 <section id="sec-data-table" class="level2" data-number="28.4">
 <h2 data-number="28.4" class="anchored" data-anchor-id="sec-data-table"><span class="header-section-number">28.4</span> data.table</h2>
-<p>You have vectorized your operations, pre-allocated your loops, and the code is still too slow. The bottleneck is the data frame engine itself. <code>dplyr</code> is readable and expressive, but on millions of rows its abstractions carry a cost: intermediate copies, grouped operations that could be fused, filters that scan more data than necessary.</p>
+<p>You have vectorized your operations, pre-allocated your loops, and the code is still too slow. Suppose the profile shows that the bottleneck is the data frame engine itself. <code>dplyr</code> is readable and expressive, but on millions of rows its abstractions carry a cost: intermediate copies, grouped operations that could be fused, filters that scan more data than necessary.</p>
 <p><code>data.table</code> strips away those abstractions:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(data.table)</span>
@@ -975,9 +924,9 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Filter, compute, group in one expression</span></span>
 <span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>dt[age <span class="sc">&gt;</span> <span class="dv">30</span>, .(<span class="at">mean_income =</span> <span class="fu">mean</span>(income)), by <span class="ot">=</span> region]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>dt[i, j, by]</code> syntax puts row filtering (<code>i</code>), column operations (<code>j</code>), and grouping (<code>by</code>) in a single expression, which lets data.table optimize the entire operation as a single pass. It modifies columns in place, avoiding the copy-on-modify overhead. It runs several of its internal operations on multiple threads, uses less memory than equivalent dplyr pipelines, and its <code>fread()</code> reads CSV files much faster than <code>read.csv()</code> and often faster than <code>readr::read_csv()</code>.</p>
-<p>The trade-off is a steeper learning curve; the <code>dt[i, j, by]</code> idiom reads differently from dplyr pipes. If you do not want to learn the syntax, <code>dtplyr</code> bridges the gap: write dplyr verbs, get data.table speed. It translates your pipeline behind the scenes.</p>
-<p>A quick comparison:</p>
+<p>The <code>dt[i, j, by]</code> syntax puts row filtering (<code>i</code>), column operations (<code>j</code>), and grouping (<code>by</code>) in a single expression, which lets data.table optimize the operation as a whole. With <code>:=</code> it modifies columns in place, avoiding the copy-on-modify overhead. It runs several of its internal operations on multiple threads, uses less memory than equivalent dplyr pipelines, and its <code>fread()</code> reads CSV files much faster than <code>read.csv()</code> and often faster than <code>readr::read_csv()</code>.</p>
+<p>The trade-off is a steeper learning curve; the <code>dt[i, j, by]</code> idiom reads differently from dplyr pipes. If you do not want to learn the syntax, <code>dtplyr</code> bridges the gap: write dplyr verbs, run them with data.table. It translates your pipeline behind the scenes.</p>
+<p>Here <code>sales</code> is a data frame with columns <code>year</code>, <code>region</code>, and <code>revenue</code>. A quick comparison:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># dplyr</span></span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
@@ -991,7 +940,7 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>dt <span class="ot">&lt;-</span> <span class="fu">as.data.table</span>(sales)</span>
 <span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>dt[year <span class="sc">==</span> <span class="dv">2024</span>, .(<span class="at">total =</span> <span class="fu">sum</span>(revenue)), by <span class="ot">=</span> region]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>On small data, the difference is negligible. On millions of rows with many groups, the gap opens up:</p>
+<p>On small data, the difference is negligible. On millions of rows, the gap opens up:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fl">5e6</span></span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>sales <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
@@ -1008,20 +957,19 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">check =</span> <span class="cn">FALSE</span></span>
 <span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>On this machine (data.table 1.18.4 on 16 threads, dplyr 1.2.1) the medians were 60 ms and 159 ms: data.table about 2.7 times faster on five million rows and 26 groups. The gap widens with more groups. Reach for data.table when your data has millions of rows, when you are grouping over many categories, or when the same pipeline runs repeatedly in a loop or a Shiny app. If your data fits comfortably in memory and dplyr finishes in seconds, switching buys you nothing but a syntax change. Both dplyr and data.table operate entirely in memory, loading the whole dataset into RAM before touching a single row.</p>
+<p>On this machine (data.table 1.18.4 on 16 threads, dplyr 1.2.1) the medians were 60 ms and 159 ms: data.table about 2.7 times faster on five million rows and 26 groups. The gap widens with more groups. Reach for data.table when your data has millions of rows, when you are grouping over many categories, or when the same pipeline runs repeatedly in a loop or a Shiny app. If your data fits comfortably in memory and dplyr finishes in seconds, switching buys you nothing but a syntax change. Here both dplyr and data.table start with the whole dataset in memory.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
 <li>Install <code>data.table</code> and convert <code>mtcars</code> to a data.table with <code>as.data.table()</code>. Compute the mean <code>mpg</code> grouped by <code>cyl</code> using the <code>dt[i, j, by]</code> syntax. Verify your result matches <code>mtcars |&gt; group_by(cyl) |&gt; summarise(mean(mpg))</code>.</li>
-<li>Use <code>fread()</code> to read a CSV file (any file you have, or write one with <code>fwrite(mtcars, "test.csv")</code> first). Compare its speed against <code>read.csv()</code> using <code>bench::mark()</code>.</li>
+<li>Use <code>fread()</code> to read a CSV file (any file you have, or write one with <code>fwrite(mtcars, "test.csv")</code> first). Compare its speed against <code>read.csv()</code> using <code>bench::mark()</code>. Set <code>data.table = FALSE</code> in <code>fread()</code> so both functions return a data frame.</li>
 </ol>
 </section>
 </section>
 <section id="sec-columnar-engines" class="level2" data-number="28.5">
 <h2 data-number="28.5" class="anchored" data-anchor-id="sec-columnar-engines"><span class="header-section-number">28.5</span> Columnar engines: Arrow and DuckDB</h2>
-<p>What happens when your data no longer fits in memory, or when it does fit but you want analytics that finish before your coffee cools?</p>
-<p>You have probably already hit the wall. A grouped <code>summarise()</code> on 50 million rows takes minutes and turns your laptop fan into a jet engine. <code>read.csv()</code> on a 10 GB file eats all available RAM and crashes the session without producing a single result. The data is not even big by industry standards; R just was not designed to hold it all at once and churn through it.</p>
-<p>The <code>arrow</code> package reads Parquet and Feather files and processes them with dplyr syntax. Operations are lazy: they build a query plan, then execute it in a single pass, loading only the columns and rows you actually need:</p>
+<p>A grouped <code>summarise()</code> on 50 million rows can take minutes and turn your laptop fan into a jet engine. <code>read.csv()</code> on a 10 GB file can eat all available RAM and crash the session without producing a single result. The data is not even big by industry standards; with <code>read.csv()</code> your machine still has to hold it all at once and churn through it.</p>
+<p>The <code>arrow</code> package reads Parquet and Feather files and processes them with dplyr syntax. Operations are lazy: they build a query plan, which Arrow executes when you call <code>collect()</code>, reading only the columns you need:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(arrow)</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -1035,13 +983,13 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(duckdb)</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>con <span class="ot">&lt;-</span> <span class="fu">dbConnect</span>(<span class="fu">duckdb</span>())</span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">duckdb_register</span>(con, <span class="st">"sales"</span>, sales_df)</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">duckdb_register</span>(con, <span class="st">"sales"</span>, sales)</span>
 <span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="fu">dbGetQuery</span>(con, <span class="st">"SELECT region, SUM(revenue) FROM sales GROUP BY region"</span>)</span>
 <span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="fu">dbDisconnect</span>(con)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>duckplyr removes the SQL: it is a drop-in replacement for dplyr that routes computation through DuckDB’s engine. In June 2025 duckplyr formally joined the tidyverse. Existing dplyr code runs unchanged; duckplyr intercepts the verbs, routes what it can through DuckDB, and falls back to dplyr for anything DuckDB does not support.</p>
-<p>The stack looks like this: Parquet files on disk, Arrow or DuckDB as the engine, dplyr verbs as the interface, results collected into R. Much of the speed comes from <em>query fusion</em>, combining several operations into a single pass over the data and eliminating the intermediate allocations.</p>
+<p>The stack looks like this: Parquet files on disk, Arrow or DuckDB as the engine, dplyr verbs as the interface, results collected into R. In the Arrow example, the filter passes batches of matching rows to the next step without building a second table of all the sales for 2024. An engine can also combine several operations in a single loop, a technique called <em>operator fusion</em>.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1054,11 +1002,11 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 </div>
 <div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Functional programming has had a name for query fusion since 1988, when Philip Wadler called it <em>deforestation</em>: <code>map f . map g</code> builds an intermediate list (a tree, in the general case), and rewriting it as <code>map (f . g)</code> traverses the data once without ever growing that tree. data.table, Arrow, and DuckDB apply the same rewrite to tables.</p>
+<p>Functional programming has had a name for a related transformation since 1988, when Philip Wadler called it <em>deforestation</em>: <code>map f . map g</code> builds an intermediate list (a tree, in the general case), and rewriting it as <code>map (f . g)</code> traverses the data once without ever growing that tree.</p>
 </div>
 </div>
 </div>
-<p>The dplyr verbs from <a href="ch14-data-transformation.html" class="quarto-xref"><span>Chapter 14</span></a> were designed as a functional interface: data frame in, data frame out, no mutation of the input. data.table, Arrow, DuckDB, and Polars are different engines, written in C, C++, and Rust, with different memory layouts and optimization strategies, and the same <code>filter()</code>, <code>mutate()</code>, and <code>summarise()</code> run on a local data frame, on a Parquet file through Arrow, and on a DuckDB table through duckplyr. The engines keep changing underneath an interface that has not.</p>
+<p>The dplyr verbs from <a href="ch14-data-transformation.html" class="quarto-xref"><span>Chapter 14</span></a> were designed as a functional interface: data frame in, data frame out, no mutation of the input. data.table, Arrow, DuckDB, and Polars are different engines, written in C, C++, and Rust, with different memory layouts and optimization strategies, and the same <code>filter()</code>, <code>mutate()</code>, and <code>summarise()</code> run on a local data frame, on a Parquet file through Arrow, and on a DuckDB table through duckplyr.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1097,8 +1045,8 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    return total;</span>
 <span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>Rcpp::sourceCpp("sum_cpp.cpp")</code> compiles and loads the function in one step. Two other routes exist: C through R’s own <code>.Call()</code> interface, which base R and many older packages use and which gives you full control at the cost of managing memory yourself, and Rust through extendr, whose compiler rejects the memory errors that C and C++ let through. <a href="ch31-connecting-to-other-languages.html" class="quarto-xref"><span>Chapter 31</span></a> walks through all three with complete examples.</p>
-<p>Compiled code pays off for loops where each iteration depends on the previous one, for recursive algorithms such as tree traversal and dynamic programming, for element-by-element work that no vectorized function covers, and for any hot loop the profiler has pointed at. It does not pay off when vectorization solves the problem, when the bottleneck is I/O (more C++ will not make your disk spin faster), or when the compiled version would be complex enough to harbor bugs the R version does not have.</p>
+<p><code>Rcpp::sourceCpp("sum_cpp.cpp")</code> compiles and loads the function in one step. Two other routes exist: C through R’s own <code>.Call()</code> interface, which base R and many older packages use and which gives you full control at the cost of managing memory yourself, and Rust through extendr, whose compiler rejects many of the memory errors that C and C++ let through. <a href="ch31-connecting-to-other-languages.html" class="quarto-xref"><span>Chapter 31</span></a> walks through all three with complete examples.</p>
+<p>Compiled code pays off for loops where each iteration depends on the previous one, for recursive algorithms such as tree traversal, for dynamic programming (reusing the answers to smaller problems), for element-by-element work that no vectorized function covers, and for other hot loops the profiler has pointed at. It does not pay off when vectorization solves the problem, when the bottleneck is I/O (more C++ will not make your disk spin faster), or when the compiled version would be complex enough to harbor bugs the R version does not have.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1109,7 +1057,7 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>The three routes sit at different points on a trade-off. Rcpp gives you the deepest ecosystem and the smoothest on-ramp, but nothing stops you from writing a buffer overrun that corrupts memory and crashes R ten minutes later. Rust catches those errors at compile time, but its R integration is younger and the community smaller, so you will find fewer examples and hit more rough edges. Raw C gives you total control and zero dependencies at the cost of managing every allocation yourself.</p>
+<p>Rcpp gives you the deepest ecosystem and the smoothest on-ramp, but nothing stops you from writing a buffer overrun that corrupts memory and crashes R ten minutes later. Safe Rust checks array bounds at compile time or at run time, but its R integration is younger and the community smaller, so you will find fewer examples and hit more rough edges. Raw C gives you total control and zero dependencies at the cost of managing every allocation yourself.</p>
 <p>Start with Rcpp. Consider Rust if you want compile-time safety guarantees. Consider raw C only if you need zero dependencies.</p>
 </div>
 </div>
@@ -1124,10 +1072,11 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <li>Algorithm: sometimes the problem is <span class="math inline">\(O(n^2)\)</span> and the fix is <span class="math inline">\(O(n \log n)\)</span>. Better algorithms beat faster languages.</li>
 <li>data.table or DuckDB: for large data, switch the engine.</li>
 <li>Compiled code (Rcpp, extendr, <code>.Call()</code>): for tight loops that cannot be vectorized.</li>
-<li>Parallelize: <code>future.apply</code>, <code>furrr</code>, <code>parallel</code>. Adds concurrency complexity; worth it when the bottleneck is embarrassingly parallel.</li>
+<li>Parallelize: <code>future.apply</code>, <code>furrr</code>, <code>parallel</code>. Adds concurrency complexity; worth it when the bottleneck is embarrassingly parallel, meaning the tasks can run independently.</li>
 </ol>
-<p>Profiling comes first because of a ceiling that Gene Amdahl worked out in 1967 for parallel machines. If 5% of your code takes 95% of the time, making the other 95% infinitely fast gains you 5%. The same limit applies to parallelization: if 10% of the work is sequential, no number of cores gets you past a 10x speedup. This is Amdahl’s law, and it is why you need to know which 5% to fix before choosing how to fix it.</p>
-<p>R has several frameworks for parallel execution; <code>future.apply</code> is the one to reach for. <code>future.apply::future_lapply()</code> works everywhere and swaps in for <code>lapply()</code> with minimal changes. It carries the usual caveat: parallelization only helps when the work is CPU-bound and divisible. If the bottleneck is reading from disk, more cores will not help. If iterations depend on each other, you cannot split them. And the overhead of spawning workers and collecting results means parallelization only pays off when each unit of work is substantial (milliseconds, not microseconds).</p>
+<p>Profiling comes first because of a ceiling that Gene Amdahl worked out in 1967 for parallel machines. If 5% of your code takes 95% of the time, making the other 95% infinitely fast saves you 5% of the time. The same limit applies to parallelization: if 10% of the work is sequential, no number of cores gets you past a 10x speedup. This is Amdahl’s law, and it is why you need to know which 5% to fix before choosing how to fix it.</p>
+<p>R has several frameworks for parallel execution; <code>future.apply</code> is the one to reach for. <code>future.apply::future_lapply()</code> works across platforms and swaps in for <code>lapply()</code> with minimal changes. It carries the usual caveat: parallelization helps when the work can be divided among workers. If the bottleneck is the speed of the disk, more cores will not help. If iterations depend on each other, you cannot split them. And the overhead of spawning workers and collecting results means parallelization only pays off when each worker has enough to do.</p>
+<p>Here each worker is a separate R session, and <code>Sys.sleep(0.1)</code> stands in for a calculation that takes a tenth of a second:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(future.apply)</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plan</span>(multisession, <span class="at">workers =</span> <span class="dv">4</span>)</span>
@@ -1139,7 +1088,7 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis()</code>: width is time. Th
 <span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  i<span class="sc">^</span><span class="dv">2</span></span>
 <span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>So here is where you stand: you can find bottlenecks, eliminate unnecessary copies, hand tight loops to compiled code, and split independent work across cores. But the optimization that matters most is still the one at the top of the list. Measure first, because the profiler catches what intuition misses.</p>
+<p>So here is where you stand: you can find bottlenecks, eliminate unnecessary copies, hand tight loops to compiled code, and split independent work across cores.</p>
 
 
 </section>

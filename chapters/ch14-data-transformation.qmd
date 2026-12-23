@@ -5,7 +5,7 @@
 source(here::here("_common.R"))
 ```
 
-Are Gentoo penguins heavier than Adelie penguins? The `penguins` data has the answer, but getting there means filtering rows, picking columns, computing a mean, and grouping by species. Every data analysis you will ever write is some arrangement of those same moves, and the question that shapes this chapter is: what is the smallest set of operations that covers all of them?
+Are Gentoo penguins heavier than Adelie penguins? The `penguins` data has the answer, but getting there means filtering rows, picking columns, computing a mean, and grouping by species. Much of data analysis is some arrangement of those same moves.
 
 
 ## The idea: verbs for data {#sec-verbs-for-data}
@@ -26,9 +26,9 @@ To answer the opening question you keep the rows that have a body mass, split th
 ::: {.callout-note collapse="true"}
 ## Codd's algebra
 
-These verbs did not come from nowhere. The 1970 paper that introduced the relational model (@sec-list-of-vectors) also defined a *relational algebra*\index{relational algebra}: a small set of operations on tables where every operation takes a table in and returns a table out, among them restriction (keep rows) and projection (keep columns). IBM resisted at first, because it had a competing database product called IMS. The composability was too useful, and by the 1980s relational databases had won.
+The 1970 paper that introduced the relational model (@sec-list-of-vectors) also defined a *relational algebra*\index{relational algebra}: a small set of operations on tables where every operation takes one or more tables in and returns a table out, among them restriction (keep rows) and projection (keep columns and remove duplicate rows). IBM resisted at first, perhaps because it had a competing database product called IMS. In 1973 IBM began testing Codd's ideas in a project called System R, and in 1983 it shipped its relational database DB2.
 
-dplyr is Codd's algebra with friendlier names. The same ideas appear in SQL, pandas, and data.table because the operations are the same; only the syntax differs. `arrange()` is the one exception: ordering has no relational equivalent, but you need it for display.
+dplyr is Codd's algebra with friendlier names. The same ideas appear in SQL, pandas, and data.table with much the same operations and different syntax. `arrange()` is one exception: ordering has no relational equivalent, but you need it for display.
 :::
 
 
@@ -65,9 +65,9 @@ When testing membership in a set, `%in%` is clearer than chaining `|`:
 filter(penguins, species %in% c("Adelie", "Chinstrap"))
 ```
 
-One detail worth knowing: `filter()` drops rows where the condition evaluates to `NA`. If `body_mass_g` is `NA` for a row, then `body_mass_g > 4000` is `NA`, and `filter()` excludes it. This is usually what you want, but if you need to keep `NA` rows, test for them explicitly: `filter(penguins, is.na(body_mass_g))`.
+`filter()` drops rows where the condition evaluates to `NA`. If `body_mass_g` is `NA` for a row, then `body_mass_g > 4000` is `NA`, and `filter()` excludes it. This is usually what you want, but if you need to keep `NA` rows, test for them explicitly: `filter(penguins, is.na(body_mass_g))`.
 
-`filter()` is the logical subsetting from @sec-logical-subsetting-df, `penguins[penguins$species == "Adelie", ]`, with the intent in the function name and a result the next verb can take as input. But keeping rows is only half the story; what about columns you don't need?
+`filter()` is the logical subsetting from @sec-logical-subsetting-df, `penguins[penguins$species == "Adelie", ]`, with the intent in the function name and a result the next verb can take as input.
 
 
 ### Exercises {.unnumbered}
@@ -126,7 +126,7 @@ This selects `species` and `body_mass_g`, renaming the latter to `mass`, and eve
 rename(penguins, mass = body_mass_g)
 ```
 
-To reorder columns (move `species` to the front, keep everything else), use `everything()`:
+To reorder columns (move `island` to the front, keep everything else), use `everything()`:
 
 ```{r}
 #| results: hide
@@ -162,7 +162,7 @@ mutate(
 
 `mass_lb` uses `mass_kg`, which was defined one line above. In a plain function call the second argument cannot see the first; `mutate()` evaluates its arguments in order, top to bottom, so each expression can use every column defined above it. Reverse the two lines and `mass_lb` fails, because `mass_kg` does not exist yet.
 
-Any function that works on vectors works inside `mutate()`: `log()`, `sqrt()`, `cumsum()`, `lag()`, `lead()`, `percent_rank()`. The conditional functions from @sec-vectorized-conditionals work here too:
+Any function that returns one value per row or a single value for the whole column works inside `mutate()`: `log()`, `sqrt()`, `cumsum()`, `lag()`, `lead()`, `percent_rank()`. The conditional functions from @sec-vectorized-conditionals work here too:
 
 ```{r}
 #| results: hide
@@ -179,12 +179,15 @@ For more than two categories, `case_when()` is the tool:
 mutate(
   penguins,
   size = case_when(
+    is.na(body_mass_g) ~ NA,
     body_mass_g > 5000 ~ "large",
     body_mass_g > 3500 ~ "medium",
     .default = "small"
   )
 )
 ```
+
+Without the first condition, both penguins with missing weights would fall through to `.default` and be classified as `"small"`.
 
 If you want to keep only the new columns and drop everything else, use `.keep = "none"`:
 
@@ -219,12 +222,12 @@ penguins_grouped <- group_by(penguins, species)
 summarise(penguins_grouped, mean_mass = mean(body_mass_g, na.rm = TRUE))
 ```
 
-The `summarise()` call is unchanged and now returns three rows, one per species. `group_by()`\index{group\_by()} did not touch the data; it attached metadata that tells subsequent verbs to operate per group, and `summarise()` ran `mean()` once inside each\index{split-apply-combine}. Print `penguins_grouped` and the only visible difference is a `Groups:` line in the header.
+The `summarise()` call has a different first argument and now returns three rows, one per species. `group_by()`\index{group\_by()} did not touch the data; it attached metadata that tells subsequent verbs to operate per group, and `summarise()` ran `mean()` once inside each\index{split-apply-combine}. Print `penguins_grouped` and the only visible difference is a `Groups:` line in the header.
 
 ::: {.callout-note collapse="true"}
 ## Grouping in other languages
 
-SQL spells this `GROUP BY`; Spark uses explicit partitioning; in functional programming the same idea appears as `foldByKey`, where a reduce operation runs per partition rather than globally. The underlying pattern, an aggregation function paired with a partitioning structure, is the same across all of them.
+SQL spells this `GROUP BY`; Apache Spark uses `groupBy()`. Spark also has `foldByKey()`, which combines values that share a key, such as a species name.
 :::
 
 You can group by multiple variables:
@@ -237,7 +240,7 @@ summarise(
 )
 ```
 
-`summarise()` prints a message this time: it removed the last grouping variable, `island`, and the result is still grouped by `species`. That leftover grouping is easy to forget about, and the Opinion at the end of this section says what to do with it.
+`summarise()` prints a message this time: it removed the last grouping variable, `island`, and the result is still grouped by `species`.
 
 `n()`\index{n()} counts the number of rows in each group; `n_distinct()` counts unique values:
 
@@ -290,9 +293,9 @@ Multiple columns break ties; sort by species alphabetically, then by mass descen
 arrange(penguins, species, desc(body_mass_g))
 ```
 
-Unlike the other verbs, `arrange()` ignores grouping by default. If you want to sort within groups, set `.by_group = TRUE`.
+`arrange()` ignores grouping by default. If you want to sort by the grouping columns first, set `.by_group = TRUE`.
 
-`arrange()` is pure display. No information is added or removed, only the order of rows changes. But a well-sorted table can reveal patterns that a jumbled one hides, and sometimes the five core verbs are not quite enough to expose them.
+No information is added or removed, only the order of rows changes.
 
 
 ## More verbs {#sec-more-verbs}
@@ -316,6 +319,8 @@ slice_head(penguins, n = 3)
 ```{r}
 slice_max(penguins, body_mass_g, n = 3)
 ```
+
+Two penguins tie for third place at 6,000 grams, and `slice_max()` keeps both by default. Set `with_ties = FALSE` to take just three.
 
 `pull()` extracts a single column as a vector, the pipe-friendly equivalent of `$`:
 
@@ -343,20 +348,20 @@ summarise(penguins, across(where(is.numeric), \(x) mean(x, na.rm = TRUE)))
 mutate(penguins, across(where(is.numeric), \(x) round(x, 1)))
 ```
 
-`across()` pairs naturally with `where()`, `starts_with()`, and the other selection helpers. @sec-iteration-without-loops generalizes the same idea (apply a function to each element of a collection) beyond data frames. But before you build elaborate pipelines out of these verbs, it is worth seeing what they look like without dplyr at all.
+`across()` pairs naturally with `where()`, `starts_with()`, and the other selection helpers. @sec-iteration-without-loops generalizes the same idea (apply a function to each element of a collection) beyond data frames.
 
 
 ### Exercises {.unnumbered}
 
 1. Use `distinct()` to find all unique values of `island`.
-2. Use `slice_max()` to find the 5 penguins with the longest flippers.
+2. Use `slice_max()` to find the 5 penguins with the longest flippers. How many rows do you get with and without ties?
 3. Use `across()` inside `summarise()` to compute the standard deviation (`sd()`) of every numeric column, grouped by species.
 
 
 
 ## The base R equivalents {#sec-base-r-equivalents}
 
-Everything dplyr does, base R can do too. The verbs are convenient wrappers, not new capabilities. So what exactly do you gain?
+Everything dplyr does, base R can do too. The verbs are convenient shorthand, not new capabilities.
 
 `filter()` is logical subsetting:
 
@@ -366,8 +371,11 @@ Everything dplyr does, base R can do too. The verbs are convenient wrappers, not
 filter(penguins, species == "Adelie", body_mass_g > 4000)
 
 # base R
-penguins[penguins$species == "Adelie" & penguins$body_mass_g > 4000, ]
+keep <- penguins$species == "Adelie" & penguins$body_mass_g > 4000
+penguins[which(keep), ]
 ```
+
+One Adelie penguin has no recorded weight. Without `which()`, the `NA` in `keep` would give us an extra row of missing values.
 
 `select()` is column indexing:
 
@@ -380,7 +388,7 @@ select(penguins, species, body_mass_g)
 penguins[, c("species", "body_mass_g")]
 ```
 
-`mutate()` is direct assignment:
+`mutate()` corresponds to direct assignment:
 
 ```{r}
 #| eval: false
@@ -404,7 +412,7 @@ summarise(group_by(penguins, species), mean_mass = mean(body_mass_g, na.rm = TRU
 aggregate(body_mass_g ~ species, data = penguins, FUN = mean, na.rm = TRUE)
 ```
 
-`arrange()` is `order()`:
+`arrange()` uses the same ordering as `order()`:
 
 ```{r}
 #| eval: false
@@ -422,26 +430,26 @@ Base R also has `subset()`, which combines filtering and column selection:
 subset(penguins, species == "Adelie", select = c(species, body_mass_g))
 ```
 
-`subset()` is clean and readable; for simple operations, it works well. Where dplyr pulls ahead is composability: every verb takes a data frame and returns one, so you can chain them. Base R's equivalents each return something slightly different: `aggregate()` renames your columns, `order()` gives you indices instead of a data frame. So you spend time wiring them together instead of thinking about your data.
+`subset()` is clean and readable; for simple operations, it works well. Where dplyr pulls ahead is composability: each of the five core verbs takes a data frame and returns one, so you can chain them. Base R's equivalents return different kinds of results: `aggregate()` gives you a data frame, `order()` gives you indices. So you spend time wiring them together instead of thinking about your data.
 
-dplyr and SQL\index{SQL} implement the same operations, which is why a dplyr call has a line-for-line SQL translation:
+When you work with a database table, the dbplyr package translates dplyr calls into SQL\index{SQL}:
 
 | dplyr | SQL |
 |---|---|
 | `filter(penguins, species == "Adelie")` | `SELECT * FROM penguins WHERE species = 'Adelie'` |
-| `group_by(species) |> summarise(n = n())` | `SELECT species, COUNT(*) AS n ... GROUP BY species` |
+| `summarise(group_by(penguins, species), n = n())` | `SELECT species, COUNT(*) AS n FROM penguins GROUP BY species` |
 
 Call `show_query()` on a database-backed tibble to see the translation directly.
 
 ::: {.callout-note collapse="true"}
 ## Verb composition is a monoid
 
-A dplyr pipeline is function composition: each verb transforms a data frame and passes it to the next, the same composition from lambda calculus, (g ∘ f)(x) = g(f(x)), applied to tables instead of numbers. This is the same monoid pattern from @sec-no-scalars: an associative operation (verb composition) with an identity element (a verb that returns the data frame unchanged). Compose any sequence of dplyr verbs and the result is still a data frame.
+A pipeline of these five verbs is function composition: each verb transforms a data frame and passes it to the next, the same composition from lambda calculus, (g ∘ f)(x) = g(f(x)), applied to tables instead of numbers. This is the same monoid pattern from @sec-atomic-vectors: an associative operation (verb composition) with an identity element (a verb that returns the data frame unchanged). Compose these verbs in any order that supplies each with the columns it needs and the result is still a data frame.
 :::
 
 ::: callout-tip
 ## Opinion
-Learn the base R equivalents. You will encounter them in other people's code, in Stack Overflow answers, in older packages. But write dplyr in your own work, because the verbs compose, the names communicate intent, and the argument order is consistent. When you read `filter(penguins, species == "Adelie")`, the operation is the function name. When you read `penguins[penguins$species == "Adelie", ]`, you have to parse the indexing to understand what's happening. That parsing cost, multiplied across every line of a script, is exactly the kind of friction Codd's algebra was designed to remove.
+Learn the base R equivalents. You will encounter them in other people's code, in Stack Overflow answers, in older packages. But write dplyr in your own work, because the verbs compose, the names communicate intent, and the argument order is consistent. When you read `filter(penguins, species == "Adelie")`, the operation is the function name. When you read `penguins[penguins$species == "Adelie", ]`, you have to parse the indexing to understand what's happening. That parsing cost, multiplied across every line of a script, is exactly the kind of friction dplyr removes.
 :::
 
 Now you have every verb you need to answer the question from the start of the chapter:
@@ -453,7 +461,7 @@ penguins |>
   summarise(mean_mass = mean(body_mass_g))
 ```
 
-Gentoo penguins average roughly 5,076 grams; Adelie average 3,701. The answer was always in the data. Getting to it required four verbs and five lines.
+Gentoo penguins average roughly 5,076 grams; Adelie average 3,701. Getting to it took three verbs and four lines.
 
 
 ### Exercises {.unnumbered}

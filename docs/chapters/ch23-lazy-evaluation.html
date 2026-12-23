@@ -650,8 +650,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>You write <code>filter(penguins, species == "Adelie")</code> and it works. But <code>species</code> isn’t a variable in your environment; it’s a column buried inside a data frame, invisible to ordinary evaluation rules. So how does R find it?</p>
-<p>The answer starts with what R does with every argument you pass to a function, and a two-line experiment shows it. The same habit is behind default arguments that refer to other arguments, functions that read your code before running it, and the tidyverse convention of writing column names as if they were variables. Full metaprogramming lives in <a href="ch26-metaprogramming.html" class="quarto-xref"><span>Chapter 26</span></a>; here, the goal is understanding the machinery well enough to use it, and well enough to know when it’s working against you.</p>
+<p>You write <code>filter(penguins, species == "Adelie")</code> and it works. But <code>species</code> isn’t a variable in your environment; it’s a column buried inside a data frame, invisible to ordinary evaluation rules.</p>
+<p>For functions written in R, arguments stay unevaluated until the function needs their values. The same habit is behind default arguments that refer to other arguments, functions that read your code before running it, and the tidyverse convention of writing column names as if they were variables. Full metaprogramming lives in <a href="ch26-metaprogramming.html" class="quarto-xref"><span>Chapter 26</span></a>.</p>
 <section id="sec-promises" class="level2" data-number="23.1">
 <h2 data-number="23.1" class="anchored" data-anchor-id="sec-promises"><span class="header-section-number">23.1</span> Promises</h2>
 <p>Give a function an argument that announces when it is evaluated:</p>
@@ -667,8 +667,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The function body started running before its argument had been evaluated. When you call <code>f(x + 1)</code>, R does not compute <code>x + 1</code> and pass the result. It bundles the expression <code>x + 1</code> together with the environment where that expression should be evaluated (your calling environment), and that bundle, a <em>promise</em>, travels into <code>f</code> unevaluated.</p>
-<p>The first time <code>f</code> actually touches the argument, R opens the promise: it takes the stored expression, evaluates it in the stored environment, and caches the result. If the argument is never used, the promise is never evaluated, and side effects inside it never happen. If the argument is used twice, the second access returns the cached value. One evaluation, at most. This sounds like a harmless optimization, but it changes what it means for a function to “receive” an argument.</p>
-<p>Promises are almost invisible from R code. Base R has no <code>is.promise()</code>, <code>str()</code> on an argument forces the promise it was asked to inspect, and the only way to build one by hand is <code>delayedAssign()</code>. The invisibility is deliberate: inspecting a promise’s value means evaluating it, which changes program behavior, so the abstraction holds only as long as you cannot look behind it.</p>
+<p>The first time <code>f</code> actually touches the argument, R opens the promise: it takes the stored expression, evaluates it in the stored environment, and caches the result. If the argument is never used, the promise is never evaluated, and side effects inside it never happen. If the argument is used twice, the second access returns the cached value. One evaluation, at most.</p>
+<p>When you pass arguments on with <code>...</code> (<a href="ch05-first-function.html#sec-arguments-defaults" class="quarto-xref"><span>Section 5.2</span></a>), they travel as promises too.</p>
+<p>Evaluating a promise is called <em>forcing</em> it. Promises are almost invisible from R code. Base R has no <code>is.promise()</code>, <code>str()</code> on an argument forces the promise it was asked to inspect, and you can build one by hand with <code>delayedAssign()</code>. Inspecting a promise’s value means evaluating it, which can change program behavior.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -681,29 +682,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Early programming languages split over when arguments should be evaluated. Fortran and C computed each argument before handing it to the function, which is <em>call-by-value</em>. Algol 60 tried the opposite, passing the raw expression and re-evaluating it every time the function touched it, <em>call-by-name</em>. If the expression had side effects, they fired on every access; if the expression was expensive, the cost multiplied by the number of times the function used it. The compromise came in 1976: pass the expression unevaluated, but cache the result after the first evaluation. In the terminology of lambda calculus this is <em>call-by-need</em>, and the technique became known as <em>lazy evaluation</em>. Haskell made laziness the default for everything when it launched in 1990. R inherited from S a narrower design in which function arguments are lazy and everything else is eager, which gives you expression capture without pervasive laziness.</p>
-<p>The Church-Rosser theorem guarantees that if a reduction terminates, every evaluation order reaches the same normal form; the orders differ only in whether they terminate at all. The Y combinator in <a href="ch22-recursion-and-fixed-points.html#sec-fixed-point-combinators" class="quarto-xref"><span>Section 22.8</span></a> is a case where call-by-need terminates and call-by-value does not.</p>
+<p>C computes each argument before handing it to the function, which is <em>call-by-value</em>. Fortran typically passes a reference to the argument.</p>
+<p>Algol 60 also allowed passing the raw expression and re-evaluating it every time the function touched it, <em>call-by-name</em>. If the expression had side effects, they fired on every access; if the expression was expensive, the cost multiplied by the number of times the function used it.</p>
+<p>In 1976, Peter Henderson and James Morris described a compromise: pass the expression unevaluated, but cache the result after the first evaluation. In the terminology of lambda calculus this is <em>call-by-need</em>, and the technique became known as <em>lazy evaluation</em>.</p>
+<p>The first Haskell report in 1990 made laziness the default. R inherited from S a narrower design in which function arguments are lazy and ordinary assignment is eager, which gives you expression capture without pervasive laziness.</p>
+<p>In the lambda calculus, an expression is in <em>normal form</em> when no further beta reduction is possible. If you reach normal form by two different routes, the Church–Rosser theorem guarantees that the results differ at most in the names of bound variables. Some orders of reduction never get there. The Y combinator in <a href="ch22-recursion-and-fixed-points.html#sec-fixed-point-combinators" class="quarto-xref"><span>Section 22.8</span></a> is a case where call-by-need terminates and call-by-value does not.</p>
 </div>
 </div>
 </div>
-<p>What does laziness buy you in practice? Default arguments that would be impossible under eager evaluation:</p>
+<p>A default argument can refer to another argument in the same call:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">y =</span> x <span class="sc">*</span> <span class="dv">2</span>) y</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">f</span>(<span class="dv">5</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The default for <code>y</code> is a promise containing the expression <code>x * 2</code>. When R needs <code>y</code>’s value, it evaluates <code>x * 2</code> inside the function body, where <code>x</code> is already bound to 5, yielding 10. Supply <code>y</code> explicitly and the default promise is never touched:</p>
+<p>The default for <code>y</code> is a promise containing the expression <code>x * 2</code>. When R needs <code>y</code>’s value, it evaluates <code>x * 2</code> inside the function body, where <code>x</code> is bound to a promise for 5, yielding 10. Supply <code>y</code> explicitly and R never needs the default:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">f</span>(<span class="dv">5</span>, <span class="dv">99</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 99</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Defaults can depend on computations that happen inside the function itself, which gets stranger:</p>
+<p>Defaults can depend on computations that happen inside the function itself:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">n =</span> <span class="fu">length</span>(x)) n</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">g</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">n =</span> <span class="fu">length</span>(x)) {</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> x[<span class="sc">!</span><span class="fu">is.na</span>(x)]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  n</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">g</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="cn">NA</span>))</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The default <code>n = length(x)</code> is an expression, not a precomputed value; R evaluates it when <code>n</code> is first accessed, by which time <code>x</code> is already bound. If R evaluated defaults at the moment of the call, before the function body had a chance to run, none of this would work. But what happens when laziness interacts with side effects?</p>
+<p>The default <code>n = length(x)</code> is an expression, not a precomputed value; R evaluates it when <code>n</code> is first accessed, by which time <code>g</code> has removed the missing value from <code>x</code>. If R evaluated defaults at the moment of the call, before the function body had a chance to run, it would count all four elements.</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -737,7 +744,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "I ignore my argument"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>No output from <code>print()</code>. The promise sat there, inert, and was eventually garbage-collected without ever running. That is evaluate-only-when-needed taken literally, and it means any side effect buried in an argument expression (printing, writing a file, raising an error) happens only if the function actually touches the argument.</p>
-<p>The same window before evaluation is what lets a function tell whether an argument was supplied at all:</p>
+<p>A function can tell whether an argument was supplied at all without evaluating it:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>report <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">missing</span>(x)) <span class="st">"not supplied"</span> <span class="cf">else</span> <span class="st">"supplied"</span></span>
@@ -747,9 +754,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="fu">report</span>(<span class="dv">42</span>)</span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "supplied"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>If every argument were evaluated before the function saw it, <code>report()</code> would have failed before its body ran. <code>missing()</code> reads the promise’s state without forcing it, and it stays reliable until the function assigns to the argument, after which it reports <code>FALSE</code>.</p>
+<p>Even <code>report(stop("this should error"))</code> returns <code>"supplied"</code>. <code>missing()</code> checks whether you supplied the argument without forcing it, and it stays reliable until the function assigns to the argument, after which it reports <code>FALSE</code>.</p>
 <p>The default <code>n = length(x)</code> you saw earlier is the same mechanism from the other side: a default is a stored expression, so it can depend on other arguments, on computations earlier in the function body, or on variables in the enclosing environment.</p>
-<p>The lazy evaluation trap from <a href="ch20-function-factories.html#sec-lazy-eval-trap" class="quarto-xref"><span>Section 20.2</span></a> is also a promise. A factory that never touches its argument hands the promise, still unevaluated, to the function it returns:</p>
+<p>The lazy evaluation trap from <a href="ch20-function-factories.html#sec-lazy-eval-trap" class="quarto-xref"><span>Section 20.2</span></a> also comes from leaving a promise unevaluated. A factory that never touches its argument hands the promise, still unevaluated, to the function it returns:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>make <span class="ot">&lt;-</span> <span class="cf">function</span>(i) <span class="cf">function</span>() i</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -769,7 +776,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>funs[[<span class="dv">1</span>]]()</span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>What is <code>force(x)</code> actually doing? Nothing clever. Its definition is just <code>x</code>, which accesses the argument and thereby triggers evaluation and caching. The name exists purely to communicate intent: “evaluate this now, don’t wait.” Which raises a broader question: if laziness can cause subtle bugs in closures, why does R use it at all?</p>
+<p>The definition of <code>force()</code> is just <code>x</code>, which accesses the argument and thereby triggers evaluation and caching. The name exists purely to communicate intent: “evaluate this now, don’t wait.”</p>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
@@ -780,7 +787,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-nse" class="level2" data-number="23.3">
 <h2 data-number="23.3" class="anchored" data-anchor-id="sec-nse"><span class="header-section-number">23.3</span> What is non-standard evaluation?</h2>
-<p>Because arguments travel as unevaluated promises, a function can look at the expression before R reduces it to a value. Ordinarily it does not. When you write <code>mean(c(1, 2, 3))</code>, R computes the vector <code>[1] 1 2 3</code> first, then passes it to <code>mean</code>, and <code>mean</code> never sees the expression <code>c(1, 2, 3)</code> at all.</p>
+<p>Because arguments travel as unevaluated promises, a function can look at the expression before R reduces it to a value. Ordinarily it does not. When you write <code>mean(c(1, 2, 3))</code>, R passes a promise to <code>mean</code>, which needs the vector <code>[1] 1 2 3</code> and so forces the promise.</p>
 <p>Now try <code>subset(df, x &gt; 3)</code>. If R evaluated <code>x &gt; 3</code> in your environment before passing it to <code>subset</code>, the call would fail: there is no <code>x</code> in your workspace. Instead, <code>subset</code> reaches into the promise, extracts the <em>expression</em> before evaluation, and decides for itself where that expression should run:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>, <span class="dv">50</span>))</span>
@@ -797,7 +804,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  x[row_mask <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(row_mask), , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
 <span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>substitute()</code> grabs the expression out of the promise. <code>eval()</code> evaluates it in an environment where the columns of <code>x</code> are visible as variables. That’s why <code>x &gt; 3</code> finds the column instead of failing with “object ‘x’ not found.”</p>
-<p>Intercepting the expression and choosing where to evaluate it is <em>non-standard evaluation</em>, NSE for short, in its simplest form. Standard evaluation, the <code>mean(c(1, 2, 3))</code> path, is what every other function gets. Side by side:</p>
+<p>Intercepting the expression and choosing where to evaluate it is <em>non-standard evaluation</em>, NSE for short, in its simplest form. Standard evaluation, the <code>mean(c(1, 2, 3))</code> path, evaluates the supplied expression in the calling environment. Side by side:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Standard evaluation: explicit, verbose</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>df[df<span class="sc">$</span>x <span class="sc">&gt;</span> <span class="dv">3</span>, ]</span>
@@ -805,7 +812,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Non-standard evaluation: concise, readable</span></span>
 <span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="fu">subset</span>(df, x <span class="sc">&gt;</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>NSE is the reason the tidyverse feels like a domain-specific language for data analysis. <code>filter(penguins, species == "Adelie")</code> reads almost like English because you write column names directly, without <code>$</code> or quotes. The cost is that the rules become less transparent: the meaning of <code>species</code> depends on which function you’re inside, not just on what’s in your environment. That tension between conciseness and predictability runs through everything that follows.</p>
+<p>NSE is the reason the tidyverse feels like a domain-specific language for data analysis. <code>filter(penguins, species == "Adelie")</code> reads almost like English because you write column names directly, without <code>$</code> or quotes. The cost is that the rules become less transparent: the meaning of <code>species</code> depends on which function you’re inside, not just on what’s in your environment.</p>
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
@@ -819,16 +826,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The call this chapter opened with does the same thing as <code>subset()</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">filter</span>(penguins, species <span class="sc">==</span> <span class="st">"Adelie"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(palmerpenguins)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">filter</span>(penguins, species <span class="sc">==</span> <span class="st">"Adelie"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>R looks for <code>species</code> first in <code>penguins</code>, then in your calling environment. The data <em>masks</em> the environment: if the data frame has a column called <code>species</code>, that column wins over any variable named <code>species</code> in your workspace. <em>Data masking</em> is the tidyverse’s name for NSE with that lookup order, and <code>aes(x = bill_length_mm)</code> in ggplot2 is the same principle: the expression is captured and evaluated against the data at plot time, with columns treated as ordinary variables.</p>
-<p>The benefit for interactive analysis is enormous. You type column names hundreds of times in a session; not having to write <code>penguins$species</code> or <code>penguins[["species"]]</code> each time keeps your code compact and readable, closer to how you think about the data than to how the computer stores it.</p>
+<p>You type column names hundreds of times in a session; not having to write <code>penguins$species</code> or <code>penguins[["species"]]</code> each time keeps your code compact and readable, closer to how you think about the data than to how the computer stores it.</p>
 <p>The cost appears the moment you try to program with data-masked functions. Suppose you want to write a function that filters by a column whose name is stored in a variable:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>col <span class="ot">&lt;-</span> <span class="st">"species"</span></span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">filter</span>(penguins, col <span class="sc">==</span> <span class="st">"Adelie"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>filter</code> looks for a column named <code>col</code> in <code>penguins</code>, doesn’t find one, then finds <code>col</code> in your environment (the string <code>"species"</code>), and compares that string to <code>"Adelie"</code>. No error, and zero rows.</p>
+<p>To look up the column whose name is stored in <code>col</code>, use <code>filter(penguins, .data[[col]] == "Adelie")</code>.</p>
 <p>To see the mechanism concretely, here is a simplified <code>filter()</code> you could write yourself in about ten lines:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>my_filter <span class="ot">&lt;-</span> <span class="cf">function</span>(.data, expr) {</span>
@@ -844,8 +853,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4 4 40</span></span>
 <span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 5 50</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>substitute(expr)</code> captures the caller’s expression (<code>x &gt; 3</code>) without evaluating it, exactly as a promise holds an unevaluated expression (<a href="#sec-promises" class="quarto-xref"><span>Section 23.1</span></a>). <code>list2env(.data, parent = parent.frame())</code> creates a new environment whose bindings are the columns of the data frame, with the caller’s environment as the parent so that variables not in the data frame are still found. <code>eval(e, envir = env)</code> forces the expression in that constructed environment, where <code>x</code> resolves to the column rather than to anything in the global environment. <code>dplyr::filter()</code> does the same, with more machinery for tidy evaluation, error handling, and grouped data frames layered on top.</p>
-<p>Data masking is optimized for the common case (interactive analysis) at the expense of the less common case (writing reusable functions). That’s the problem tidy evaluation exists to solve.</p>
+<p><code>substitute(expr)</code> captures the caller’s expression (<code>x &gt; 3</code>) without evaluating it, exactly as a promise holds an unevaluated expression (<a href="#sec-promises" class="quarto-xref"><span>Section 23.1</span></a>). <code>list2env(.data, parent = parent.frame())</code> creates a new environment whose bindings are the columns of the data frame, with the caller’s environment as the parent so that variables not in the data frame are still found. <code>eval(e, envir = env)</code> evaluates the expression in that constructed environment, where <code>x</code> resolves to the column rather than to anything in the global environment. <code>dplyr::filter()</code> uses the same lookup order, with more machinery for tidy evaluation, error handling, and grouped data frames layered on top.</p>
+<p>Data masking is optimized for the common case (interactive analysis) at the expense of the less common case (writing reusable functions).</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -856,7 +865,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-tidy-eval-basics" class="level2" data-number="23.5">
 <h2 data-number="23.5" class="anchored" data-anchor-id="sec-tidy-eval-basics"><span class="header-section-number">23.5</span> Tidy evaluation basics</h2>
-<p>Data masking works because <code>substitute()</code> captures the promise from the immediate caller. But when you wrap a data-masked function inside your own function, <code>substitute()</code> captures your wrapper’s argument name, not the expression the original caller wrote. Tidy evaluation exists to thread promises through that extra layer.</p>
+<p>In <code>my_filter()</code>, <code>substitute()</code> captures the expression from the immediate caller. But when you wrap <code>my_filter()</code> inside your own function and pass the argument straight through, <code>substitute()</code> captures your wrapper’s argument name, not the expression the original caller wrote. Tidy evaluation lets you pass the original expression and its environment through that extra layer.</p>
 <p>The embrace operator <code>{ }</code> (called “curly-curly”) solves the most common programming-with-NSE problem: passing a column name through your function to a dplyr verb without it getting lost along the way.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
@@ -870,8 +879,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">my_summary</span>(penguins, body_mass_g)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Without <code>{ }</code>, you’d have to teach your users a different syntax for your wrapper than they use for dplyr itself, which defeats the purpose of wrapping. With it, the wrapper is transparent.</p>
-<p>For tidy selection (used in <code>select()</code>, <code>across()</code>, and similar), <code>{ }</code> works the same way:</p>
+<p>Without a way to pass the expression on, you’d have to teach your users a different syntax for your wrapper than they use for dplyr itself, which defeats the purpose of wrapping. With it, the wrapper is transparent.</p>
+<p>For tidy selection (choosing columns in <code>select()</code>, <code>across()</code>, and similar functions), <code>{ }</code> works the same way:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>my_select <span class="ot">&lt;-</span> <span class="cf">function</span>(data, cols) {</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  data <span class="sc">|&gt;</span> <span class="fu">select</span>({{ cols }})</span>
@@ -881,7 +890,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">my_select</span>(penguins, <span class="fu">starts_with</span>(<span class="st">"bill"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The caller passes tidy-select expressions exactly as they would to <code>select()</code> directly. Your function just forwards them.</p>
-<p>When <code>{ }</code> isn’t enough, there are more tools. <code>.data[["col_name"]]</code> lets you use string column names inside data-masked functions. <code>!!</code> (bang-bang) and <code>enquo()</code> give finer control over quoting and unquoting. These are part of the full tidy evaluation framework in the rlang package, and they matter when you’re building complex programmatic interfaces. But they belong in <a href="ch26-metaprogramming.html" class="quarto-xref"><span>Chapter 26</span></a>, not here.</p>
+<p><code>.data[["col_name"]]</code> lets you use string column names inside data-masked functions. <code>enquo()</code> captures an expression without evaluating it (<em>quoting</em>) and keeps it together with its environment in a <em>quosure</em>. <code>!!</code> (bang-bang) inserts it into another expression (<em>unquoting</em>). These are part of the full tidy evaluation framework in the rlang package, and they matter when you’re building complex programmatic interfaces. More on these tools in <a href="ch26-metaprogramming.html" class="quarto-xref"><span>Chapter 26</span></a>.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -900,17 +909,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ol type="1">
 <li><p>Write a function <code>my_count(data, group_var)</code> that uses <code>{ }</code> to count rows per group. Test it with any data frame.</p></li>
 <li><p>Write a function <code>my_arrange(data, sort_var)</code> that arranges a data frame by a column passed by the caller. Use <code>{ }</code>.</p></li>
-<li><p>What happens if you forget <code>{ }</code> and write <code>summarise(data, mean = mean(var, na.rm = TRUE))</code> inside a wrapper function? What error do you get?</p></li>
+<li><p>What happens if you forget <code>{ }</code> and write <code>summarise(data, mean = mean(var, na.rm = TRUE))</code> inside a wrapper function? Try it in <code>my_summary()</code> and run <code>my_summary(penguins, body_mass_g)</code> with no <code>body_mass_g</code> in your workspace. What error do you get?</p></li>
 </ol>
 </section>
 </section>
 <section id="sec-nse-tradeoffs" class="level2" data-number="23.6">
 <h2 data-number="23.6" class="anchored" data-anchor-id="sec-nse-tradeoffs"><span class="header-section-number">23.6</span> The trade-offs of NSE</h2>
-<p>Promises enable NSE, NSE enables data masking, and <code>{ }</code> makes data masking programmable. Each link adds a layer of indirection, and each layer has a price.</p>
+<p>Promises enable NSE, NSE enables data masking, and <code>{ }</code> makes data masking programmable. Each link adds a layer of indirection.</p>
 <p><code>filter(df, x &gt; 5)</code> is concise and readable, but if a variable <code>x</code> exists in your environment <em>and</em> a column <code>x</code> exists in your data frame, the column wins without a message. When that’s wrong, nothing tells you.</p>
-<p>NSE is optimized for the console, where you type <code>select(df, name, age)</code> and it works. Writing a function that wraps <code>select</code> requires <code>{ }</code>, an extra concept that sits between you and the dplyr you already know. The interactive user pays nothing; the programmer pays, and the price scales with the complexity of the interface you’re building.</p>
-<p>“Object ‘species’ not found” could be a typo, missing data, or a masking scope problem. The error message is the same in all three cases.</p>
-<p>Base R has used NSE since S: <code>subset()</code>, <code>with()</code>, <code>transform()</code>, and the formula interface (<code>lm(y ~ x, data = df)</code>) all capture their arguments. The tidyverse applies the idea more systematically and more pervasively.</p>
+<p>NSE is optimized for the console, where you type <code>select(penguins, species, island)</code> and it works. Writing a function that wraps <code>select</code> often involves <code>{ }</code>, an extra concept that sits between you and the dplyr you already know. The interactive user pays nothing; the programmer pays, and the price scales with the complexity of the interface you’re building.</p>
+<p>“object ‘species’ not found” could be a typo, a missing column, or a masking scope problem. The error message can be the same in all three cases.</p>
+<p>In base R, <code>subset()</code>, <code>with()</code>, <code>transform()</code>, and the formula interface (<code>lm(y ~ x, data = df)</code>) all capture expressions. The formula interface goes back to S. The tidyverse applies the idea more systematically and more pervasively.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -921,7 +930,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>NSE is the right trade-off for data analysis. You type column names hundreds of times a day, and quoting each one would be painful. The cost falls on the programmer writing reusable functions, not on the analyst exploring data interactively, and that’s a reasonable place for the cost to land since most R users spend more time analyzing than abstracting. Accept the trade-off, learn <code>{ }</code> for when you cross the line into programming, and spend your energy on the next question: when you call <code>print(x)</code>, how does R decide which <code>print</code> to use?</p>
+<p>NSE is the right trade-off for data analysis. You type column names hundreds of times a day, and quoting each one would be painful. The cost falls on the programmer writing reusable functions, not on the analyst exploring data interactively, and that’s a reasonable place for the cost to land since most R users spend more time analyzing than abstracting. Accept the trade-off and learn <code>{ }</code> for when you cross the line into programming.</p>
 </div>
 </div>
 

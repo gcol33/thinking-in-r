@@ -19,7 +19,7 @@ f()
 f()
 ```
 
-Always 1. The counter never advances, because every call starts from scratch: every local variable is born and dies within a single invocation. You could call it a thousand times and nothing would accumulate. So how do you build a function that *remembers*? The answer runs through environments.
+Always 1. The counter never advances, because every call starts from scratch: its local variable `n` is born and dies within a single invocation. You could call it a thousand times and nothing would accumulate. So how do you build a function that *remembers*?
 
 
 ## Environments {#sec-environments}
@@ -36,21 +36,21 @@ ls()
 environment()
 ```
 
-`ls()` lists the names you have bound, and `environment()` tells you where. That place is an environment\index{environment}: a mapping from names to values. Every environment has a parent\index{parent environment}, and the parents form a chain: when R meets a name, it checks the current environment first and then walks up the chain until it finds a binding or reaches the empty environment at the top. `parent.env()` returns the parent of any environment you hand it.
+`ls()` lists the names you have bound, and `environment()` tells you where. That place is an environment\index{environment}: a mapping from names to values. Every environment except the empty one has a parent\index{parent environment}, and the parents form a chain: when R meets a name, it checks the current environment first and then walks up the chain until it finds a binding or reaches the empty environment at the top. `parent.env()` returns the parent of any other environment you hand it.
 
 ### The global environment {#sec-global-environment}
 
-The global environment\index{global environment} (`.GlobalEnv`, or equivalently `globalenv()`) is where your interactive work lives. Every time you type `x <- 42` at the console, you create a binding here, at the bottom of the search path. It is also the default enclosing environment for any function you define interactively, and that default status has consequences.
+The global environment\index{global environment} (`.GlobalEnv`, or equivalently `globalenv()`) is where your interactive work lives. Every time you type `x <- 42` at the console, you create a binding here, at the bottom of the search path. It is also the default enclosing environment for any function you define interactively.
 
 ```{r}
 identical(environment(), globalenv())
 ```
 
-Three properties make it special. It never gets garbage-collected; it persists for the entire R session. Its parent is not fixed: it shifts whenever you attach a new package with `library()`. And it is the only environment you routinely modify by hand, because functions create and destroy their own execution environments automatically (@sec-execution-environments), while the global environment simply accumulates bindings as you work.
+The global environment differs from other environments in three ways. It never gets garbage-collected; it persists for the entire R session. Its parent is not fixed: it shifts whenever you attach a new package with `library()`. And it is the only environment you routinely modify by hand, because functions create their own execution environments automatically (@sec-execution-environments), while the global environment simply accumulates bindings as you work.
 
 That accumulation lets you explore interactively, building data objects step by step. It also means any function defined in the global environment can see and silently depend on those objects. A function that works in your current session may break in a fresh one because it relied on a global variable you forgot to pass as an argument.
 
-Pass every dependency as an argument and the function becomes portable. But what happens when a name *isn't* passed as an argument?
+Pass every dependency as an argument and the function becomes portable.
 
 ### The search path
 
@@ -60,7 +60,7 @@ When you type `x` at the console, R checks the global environment first; if no m
 search()
 ```
 
-This is the *search path*\index{search path}. The global environment sits at the bottom, attached packages stack above it, and `package:base` lives near the top. That is why you can call `mean()` without writing `base::mean()`: R walks the chain, finds `mean` in the base package, and uses it. But the search path only governs lookups that start from the global environment. What governs lookups inside a function?
+This is the *search path*\index{search path}. The global environment sits at the bottom, attached packages stack above it, and `package:base` lives near the top. That is why you can call `mean()` without writing `base::mean()`: R walks the chain, finds `mean` in the base package, and uses it. A search that starts inside a function can follow the same path once it reaches the global environment.
 
 
 ### Exercises {.unnumbered}
@@ -81,13 +81,15 @@ g <- function() { x <- 20; f() }
 g()
 ```
 
-The result is 10, not 20. `f` was defined in the global environment, so it looks for `x` there, ignoring the `x <- 20` inside `g` where it was merely *called*.
+The result is 10, not 20. `f` was defined in the global environment, so it looks for `x` there, ignoring the `x <- 20` inside `g` where it was merely *called*. We call `x` a *free variable* in `f` because it is neither a parameter nor a local variable of `f`.
+
+The *call stack* records the calls still in progress, here `g()` and `f()`. The figure shows the environments of both calls, omitting the entries on the search path between `globalenv()` and `baseenv()`.
 
 ![The environment chain: `f` finds `x = 10` in the global environment where it was defined, not `x = 20` in `g`'s execution environment.](../images/environment_chain.png){#fig-env-chain width=100%}
 
-This is *lexical scoping*, the rule R took from Scheme (@sec-scheme): a function resolves names where it was defined, not where it was called. The alternative, *dynamic scoping*, searches the call stack instead, so the same function would return different results depending on who called it. S looked free variables up in the top-level workspace, and R's choice of the Scheme rule is what makes the rest of this chapter possible.
+This is *lexical scoping*, the rule R took from Scheme (@sec-scheme): a function resolves names where it was defined, not where it was called. The alternative, *dynamic scoping*, searches the call stack instead, so the same function would return different results depending on who called it. S looked free variables up in the top-level workspace.
 
-Lexical scoping settles where R looks. Two more details settle what it finds there. A local name hides the same name further up the chain:
+A local name hides the same name further up the chain:
 
 ```{r}
 x <- 10
@@ -99,9 +101,9 @@ f()
 x
 ```
 
-`f` returns its own `x` and the global `x` is untouched; this is *name masking*\index{name masking}. Lookup also cares whether you are calling a name or reading it: for `f(3)`, R searches for `f` and skips any binding that is not a function, which is why you can have a variable `c <- 10` and still call `c(1, 2, 3)`.
+`f` returns its own `x` and the global `x` is untouched; this is *name masking*\index{name masking}. Lookup also cares whether you are calling a name or reading it: for `f()`, R searches for `f` and skips any binding that is not a function, which is why you can have a variable `c <- 10` and still call `c(1, 2, 3)`.
 
-The other thing to know is *when* R looks. Names are resolved when the function *runs*, not when it is defined, so if a function uses a variable it does not define, the value can change between calls:
+Names are resolved when the function *runs*, not when it is defined, so if a function uses a variable it does not define, the value can change between calls:
 
 ```{r}
 multiplier <- 2
@@ -114,7 +116,7 @@ multiplier <- 10
 scale(5)
 ```
 
-`scale` never snapshots the value of `multiplier` at definition time; it reaches into the enclosing environment fresh on every call, which is *dynamic lookup*\index{dynamic lookup}. The function adapts automatically if `multiplier` changes. Occasionally useful. More often, a source of bugs: someone modifies a global variable, and a seemingly unrelated function starts returning different results, with nothing at the call site to explain why.
+`scale` never snapshots the value of `multiplier` at definition time; it reaches into the enclosing environment fresh on every call, which is *dynamic lookup*\index{dynamic lookup}. Occasionally useful. More often, a source of bugs: someone modifies a global variable, and a seemingly unrelated function starts returning different results, with nothing at the call site to explain why.
 
 
 ### Exercises {.unnumbered}
@@ -150,7 +152,7 @@ scale(5)
 
 ## Execution environments {#sec-execution-environments}
 
-Every time you call a function, R creates a new environment (the *execution environment*\index{execution environment}) with the function's arguments and local variables as bindings. That is why the counter at the top of this chapter never advances:
+Every time you call a function you wrote, R creates a new environment (the *execution environment*\index{execution environment}) with the function's arguments and local variables as bindings. That is why the counter at the top of this chapter never advances:
 
 ```{r}
 f <- function() {
@@ -164,7 +166,7 @@ f()
 f()
 ```
 
-Call it ten times, a hundred times; you always get 1, because each call gets its own execution environment with its own `n`, and the previous call's `n` vanishes the moment that call returns.
+Call it ten times, a hundred times; you always get 1, because each call gets its own execution environment with its own `n`, and the previous call's `n` is out of reach.
 
 The parent of this fresh execution environment is not the environment where the function was *called*; it is the environment where the function was *defined* (the enclosing environment\index{enclosing environment}). This is what makes scoping lexical: the parent chain is determined by the structure of the source code, not by which function happened to call which at runtime.
 
@@ -180,9 +182,7 @@ outer <- function() {
 outer()
 ```
 
-`inner` was defined inside `outer`, so its enclosing environment is `outer`'s execution environment, and when `inner` looks for `x`, it finds `"outer"`, not `"global"`. But `outer`'s execution environment is temporary. Normally, local variables live and die with the call: when the function returns, its execution environment gets garbage-collected and everything inside it disappears.
-
-Unless something keeps it alive. What if `outer` returned `inner` instead of calling it? What if a function escaped the environment where it was born, carrying a reference that prevented the garbage collector from reclaiming it?
+`inner` was defined inside `outer`, so its enclosing environment is `outer`'s execution environment, and when `inner` looks for `x`, it finds `"outer"`, not `"global"`. But `outer`'s execution environment is temporary. Normally, local variables live and die with the call: when the function returns, R can garbage-collect its execution environment if nothing still refers to it.
 
 
 ### Exercises {.unnumbered}
@@ -220,11 +220,11 @@ count()
 count()
 ```
 
-When you call `make_counter()`, R creates an execution environment with `n <- 0` and defines the inner function there, so that environment becomes the inner function's enclosing environment. When `make_counter` returns, its execution environment would normally be garbage-collected, but the returned function still points to it, so it survives. Each later call to `count()` gets its own fresh execution environment for local work, while the enclosing environment holding `n` is shared across all of them and lives as long as `count` does. That is how `count` remembers.
+When you call `make_counter()`, R creates an execution environment with `n <- 0` and defines the inner function there, so that environment becomes the inner function's enclosing environment. When `make_counter` returns, its execution environment would normally be garbage-collected, but the returned function still points to it, so it survives. Each later call to `count()` gets its own fresh execution environment for local work, while the enclosing environment holding `n` is shared across all of them and lives as long as `count` does.
 
-This is the closure\index{closure} from @sec-functions-returning-functions, where `make_adder` remembered a constant. The same captured environment can hold state that changes, and the `<<-` on the fourth line is what changes it.
+This is the closure\index{closure} from @sec-functions-returning-functions, where `add5` remembered a constant. The same captured environment can hold state that changes, and the `<<-` on the fourth line is what changes it.
 
-`<<-`\index{<<- (super-assignment)} is the super-assignment operator. Instead of creating a local binding, it searches parent environments for an existing binding named `n` and modifies it in place. With a plain `<-`, `n <- n + 1` would create a *local* `n` in the execution environment, shadowing the captured one, and the counter would always return 1, the same broken non-counter from the top of the chapter.
+`<<-`\index{<<- (super-assignment)} is the super-assignment operator. Instead of creating a local binding, it searches parent environments for the first binding named `n` and modifies it in place. With a plain `<-`, `n <- n + 1` would create a *local* `n` in the execution environment, shadowing the captured one, and the counter would always return 1, the same broken non-counter from the top of the chapter.
 
 Two counters are independent, because each call to `make_counter()` creates a separate execution environment with its own `n`:
 
@@ -237,20 +237,16 @@ a()
 b()
 ```
 
-`a` has counted to 3; `b` has counted to 1. They share no state.
-
 ::: {.callout-note collapse="true"}
 ## The lambda calculus connection
 
-In `make_adder(5)`, the returned function `\(x) x + n` uses `n` without defining it: `n` is a *free variable*, and a term with free variables is an *open term*. Applying `(λn. λx. x + n)` to 5 substitutes 5 for `n` and gives `λx. x + 5` (@sec-functions-returning-functions), a *closed term* in which every name is accounted for. A closure is the runtime version of that substitution: it *closes over* its free variables by keeping the environment that binds them, which is where the name comes from. R stops one step short of the substitution, though. The closure holds `n = 5` in an environment instead of writing it into the body, and `<<-` can change what the environment holds. Lambda calculus has substitution only; R's closures have substitution and a mutable cell.
+In `make_adder(5)`, the returned function `\(x) x + n` uses `n` without defining it: `n` is a *free variable*, and a term with free variables is an *open term*. Applying `(λn. λx. x + n)` to 5 substitutes 5 for `n` and gives `λx. x + 5` (@sec-functions-returning-functions), a *closed term* in which every name is accounted for. A closure is the runtime counterpart of that substitution: it *closes over* its free variables by keeping the environment that binds them, which is where the name comes from. The closure holds `n = 5` in an environment instead of writing it into the body, and `<<-` can change what the environment holds. Lambda calculus has substitution only; R's closures use an environment with mutable bindings.
 :::
-
-But the mechanism that keeps their environments alive is the same one that can leak state into the global environment when `<<-` is used carelessly.
 
 
 ### Exercises {.unnumbered}
 
-1. Create a counter with `make_counter`. Call it five times. Then inspect the captured `n` with `environment(count)$n`.
+1. Create a counter with `count <- make_counter()`. Call it five times. Then inspect the captured `n` with `environment(count)$n`.
 2. Modify `make_counter` to accept a starting value: `make_counter <- function(start = 0) { ... }`. Verify that `make_counter(10)` starts counting from 11.
 3. Write `make_countdown(n)` that counts *down* from `n`. Each call returns the next value. What happens when it reaches 0?
 
@@ -272,12 +268,12 @@ oops
 
 ::: callout-tip
 ## Opinion
-Use `<<-` inside closures, never in top-level scripts. If you find yourself using `<<-` to modify a global variable, you are writing a bug you haven't found yet. The legitimate use case is closures that encapsulate state: counters, caches, accumulators, where the modified variable lives in a private environment invisible to the outside world.
+Use `<<-` inside closures, never in top-level scripts. If you find yourself using `<<-` to modify a global variable, you are writing a bug you haven't found yet. The legitimate use case is closures that encapsulate state: counters, caches, accumulators, where the modified variable lives in a private environment.
 :::
 
-Inside a closure, `<<-` is safe precisely because the variable it modifies lives in the closure's private environment, not in the global environment. Nobody outside the closure can see it or change it (unless they deliberately reach into the environment with `environment(f)$n`, which is an explicit, conscious choice, not an accident).
+Inside `count`, `<<-` is safe precisely because `n` lives in the closure's private environment, not in the global environment. Nobody outside the closure can see it or change it (unless they deliberately reach into the environment with `environment(count)$n`, which is an explicit, conscious choice, not an accident).
 
-The safety costs something, though. Once a function uses `<<-`, each call can depend on every previous call, and a reader must track two things: what the body does, and what the enclosing environment carries over from earlier calls. That is what makes the counter work, since each call to `count()` updates `n` and the next call sees the new value. It is also what makes `<<-` bugs invisible from the call site: the one-character slip from `n <<- n + 1` to `n <- n + 1` produces no error and no warning, just a counter stuck at 1.
+Once a function uses `<<-`, though, each call can depend on every previous call, and a reader must track two things: what the body does, and what the enclosing environment carries over from earlier calls. That is what makes the counter work, since each call to `count()` updates `n` and the next call sees the new value. It is also what makes `<<-` bugs invisible from the call site: the one-character slip from `n <<- n + 1` to `n <- n + 1` produces no error and no warning, just a counter stuck at 1.
 
 ```{r}
 #| include: false
@@ -293,7 +289,7 @@ rm(oops, envir = globalenv())
 
 ## Closures as portable state {#sec-closures-portable-state}
 
-A closure bundles a function with its data: no global variables, no side effects visible from outside. Consider a function that must remember every value it has ever seen, a running mean that updates with each new observation:
+A closure bundles a function with its data without changing any global variables. Consider a function that must remember the sum and count of the values it has seen, a running mean that updates with each new observation:
 
 ```{r}
 make_running_mean <- function() {
@@ -312,9 +308,9 @@ avg(20)
 avg(6)
 ```
 
-A factory function creates an environment, returns an inner function that captures it, and `<<-` lets the inner function modify the captured state. The state lives in a private environment that travels with the function: no outside code can see or tamper with it, and it persists across calls.
+A factory function creates an environment, returns an inner function that captures it, and `<<-` lets the inner function modify the captured state. The state lives in a private environment that travels with the function: outside code has to reach into that environment to tamper with it, and it persists across calls.
 
-The global-variable approach does none of this:
+The global-variable approach leaves that state out in the open:
 
 ```r
 # Don't do this
@@ -328,7 +324,11 @@ running_mean <- function(x) {
 }
 ```
 
-This version pollutes the global environment with `total` and `count`, which any other code can read or modify; you cannot have two independent running means; and if you forget to reset them, your next analysis starts with stale state. The closure version has none of these problems, and the same shape carries well beyond counters. Function factories (@sec-function-factories) build parameterized families of functions, `make_adder` and `make_multiplier` and their cousins in ggplot2 themes and statistical tests. A closure can cache expensive results so they are computed only once, which is memoization. A callback in a Shiny application carries its context in a closure instead of in globals. And a list of closures sharing one private environment behaves like an object with methods and private fields:
+This version pollutes the global environment with `total` and `count`, which any other code can read or modify; you cannot have two independent running means with those same two variables; and if you forget to reset them, your next analysis starts with stale state. The closure version has none of these problems, and the same shape carries well beyond counters.
+
+Function factories (@sec-function-factories) build parameterized families of functions, `make_adder` and `make_multiplier` and their cousins in ggplot2 themes and statistical tests. A closure can cache expensive results so they are computed only once, which is memoization. In a web application built with the Shiny package, a *callback* (a function called later in response to an event) can carry its context in a closure instead of in globals.
+
+And a list of closures sharing one private environment behaves like an object with methods (the functions) and private fields (the variables they share):
 
 ```{r}
 make_bank_account <- function(balance = 0) {
@@ -351,7 +351,11 @@ acct$withdraw(30)
 acct$check()
 ```
 
-Three closures share a single environment containing one private variable, `balance`. From the outside, `acct` behaves like an object with methods; from the inside, it is functions closing over a shared environment. Scheme programmers have been trading the two readings since the early 1990s: Norman Adams is credited with "objects are a poor man's closures", Christian Queinnec's *Lisp in Small Pieces* has the reverse, and in 2003 Anton van Straaten folded both into a koan whose student is enlightened only once he accepts both at the same time. R6 objects work this way: each one is an environment, and its methods are closures that reach it through a variable named `self`.
+Three closures share a single environment containing one private variable, `balance`. From the outside, `acct` behaves like an object with methods; from the inside, it is functions closing over a shared environment.
+
+In a 2003 discussion about Scheme, Anton van Straaten credited Norman Adams with "objects are a poor man's closures" and Christian Queinnec's *Lisp in Small Pieces* with the reverse. He folded both into a koan whose student is enlightened only once he accepts both at the same time.
+
+Objects from the R6 package work this way: each one is an environment, and its methods are closures that reach it through a variable named `self`.
 
 
 ### Exercises {.unnumbered}
@@ -382,8 +386,6 @@ count()
 environment(count)$n
 ```
 
-Now `n` is 3, incremented by the call.
-
 For a richer view, `rlang::env_print()` shows the environment's contents, parent, and memory address:
 
 ```{r}
@@ -396,6 +398,6 @@ These tools are not for production code (reaching into a closure's environment b
 
 ### Exercises {.unnumbered}
 
-1. Create a running mean with `make_running_mean`. Feed it three values. Then inspect `environment(avg)$total` and `environment(avg)$count` to verify the internal state.
+1. Create a running mean with `avg <- make_running_mean()`. Feed it three values. Then inspect `environment(avg)$total` and `environment(avg)$count` to verify the internal state.
 2. Create two counters. Inspect their environments and confirm they have different `n` values after calling them different numbers of times.
-3. What does `environment(mean)` return? Why is it different from `environment(count)`?
+3. What does `environment(base::mean)` return? Why is it different from `environment(count)`? (Hint: a package's *namespace* is the environment where it defines its functions.)

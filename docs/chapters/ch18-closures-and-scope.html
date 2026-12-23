@@ -674,7 +674,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">f</span>()</span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Always 1. The counter never advances, because every call starts from scratch: every local variable is born and dies within a single invocation. You could call it a thousand times and nothing would accumulate. So how do you build a function that <em>remembers</em>? The answer runs through environments.</p>
+<p>Always 1. The counter never advances, because every call starts from scratch: its local variable <code>n</code> is born and dies within a single invocation. You could call it a thousand times and nothing would accumulate. So how do you build a function that <em>remembers</em>?</p>
 <section id="sec-environments" class="level2" data-number="18.1">
 <h2 data-number="18.1" class="anchored" data-anchor-id="sec-environments"><span class="header-section-number">18.1</span> Environments</h2>
 <p>Type two assignments at the console and ask R what it has:</p>
@@ -688,17 +688,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>()</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; &lt;environment: R_GlobalEnv&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>ls()</code> lists the names you have bound, and <code>environment()</code> tells you where. That place is an environment: a mapping from names to values. Every environment has a parent, and the parents form a chain: when R meets a name, it checks the current environment first and then walks up the chain until it finds a binding or reaches the empty environment at the top. <code>parent.env()</code> returns the parent of any environment you hand it.</p>
+<p><code>ls()</code> lists the names you have bound, and <code>environment()</code> tells you where. That place is an environment: a mapping from names to values. Every environment except the empty one has a parent, and the parents form a chain: when R meets a name, it checks the current environment first and then walks up the chain until it finds a binding or reaches the empty environment at the top. <code>parent.env()</code> returns the parent of any other environment you hand it.</p>
 <section id="sec-global-environment" class="level3" data-number="18.1.1">
 <h3 data-number="18.1.1" class="anchored" data-anchor-id="sec-global-environment"><span class="header-section-number">18.1.1</span> The global environment</h3>
-<p>The global environment (<code>.GlobalEnv</code>, or equivalently <code>globalenv()</code>) is where your interactive work lives. Every time you type <code>x &lt;- 42</code> at the console, you create a binding here, at the bottom of the search path. It is also the default enclosing environment for any function you define interactively, and that default status has consequences.</p>
+<p>The global environment (<code>.GlobalEnv</code>, or equivalently <code>globalenv()</code>) is where your interactive work lives. Every time you type <code>x &lt;- 42</code> at the console, you create a binding here, at the bottom of the search path. It is also the default enclosing environment for any function you define interactively.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">environment</span>(), <span class="fu">globalenv</span>())</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Three properties make it special. It never gets garbage-collected; it persists for the entire R session. Its parent is not fixed: it shifts whenever you attach a new package with <code>library()</code>. And it is the only environment you routinely modify by hand, because functions create and destroy their own execution environments automatically (<a href="#sec-execution-environments" class="quarto-xref"><span>Section 18.3</span></a>), while the global environment simply accumulates bindings as you work.</p>
+<p>The global environment differs from other environments in three ways. It never gets garbage-collected; it persists for the entire R session. Its parent is not fixed: it shifts whenever you attach a new package with <code>library()</code>. And it is the only environment you routinely modify by hand, because functions create their own execution environments automatically (<a href="#sec-execution-environments" class="quarto-xref"><span>Section 18.3</span></a>), while the global environment simply accumulates bindings as you work.</p>
 <p>That accumulation lets you explore interactively, building data objects step by step. It also means any function defined in the global environment can see and silently depend on those objects. A function that works in your current session may break in a fresh one because it relied on a global variable you forgot to pass as an argument.</p>
-<p>Pass every dependency as an argument and the function becomes portable. But what happens when a name <em>isn’t</em> passed as an argument?</p>
+<p>Pass every dependency as an argument and the function becomes portable.</p>
 </section>
 <section id="the-search-path" class="level3" data-number="18.1.2">
 <h3 data-number="18.1.2" class="anchored" data-anchor-id="the-search-path"><span class="header-section-number">18.1.2</span> The search path</h3>
@@ -709,7 +709,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [4] "package:grDevices" "package:utils"     "package:datasets" </span></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [7] "package:methods"   "Autoloads"         "package:base"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>This is the <em>search path</em>. The global environment sits at the bottom, attached packages stack above it, and <code>package:base</code> lives near the top. That is why you can call <code>mean()</code> without writing <code>base::mean()</code>: R walks the chain, finds <code>mean</code> in the base package, and uses it. But the search path only governs lookups that start from the global environment. What governs lookups inside a function?</p>
+<p>This is the <em>search path</em>. The global environment sits at the bottom, attached packages stack above it, and <code>package:base</code> lives near the top. That is why you can call <code>mean()</code> without writing <code>base::mean()</code>: R walks the chain, finds <code>mean</code> in the base package, and uses it. A search that starts inside a function can follow the same path once it reaches the global environment.</p>
 </section>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
@@ -730,7 +730,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">g</span>()</span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The result is 10, not 20. <code>f</code> was defined in the global environment, so it looks for <code>x</code> there, ignoring the <code>x &lt;- 20</code> inside <code>g</code> where it was merely <em>called</em>.</p>
+<p>The result is 10, not 20. <code>f</code> was defined in the global environment, so it looks for <code>x</code> there, ignoring the <code>x &lt;- 20</code> inside <code>g</code> where it was merely <em>called</em>. We call <code>x</code> a <em>free variable</em> in <code>f</code> because it is neither a parameter nor a local variable of <code>f</code>.</p>
+<p>The <em>call stack</em> records the calls still in progress, here <code>g()</code> and <code>f()</code>. The figure shows the environments of both calls, omitting the entries on the search path between <code>globalenv()</code> and <code>baseenv()</code>.</p>
 <div id="fig-env-chain" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-env-chain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -741,8 +742,8 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 </figcaption>
 </figure>
 </div>
-<p>This is <em>lexical scoping</em>, the rule R took from Scheme (<a href="ch02-family-tree.html#sec-scheme" class="quarto-xref"><span>Section 2.2</span></a>): a function resolves names where it was defined, not where it was called. The alternative, <em>dynamic scoping</em>, searches the call stack instead, so the same function would return different results depending on who called it. S looked free variables up in the top-level workspace, and R’s choice of the Scheme rule is what makes the rest of this chapter possible.</p>
-<p>Lexical scoping settles where R looks. Two more details settle what it finds there. A local name hides the same name further up the chain:</p>
+<p>This is <em>lexical scoping</em>, the rule R took from Scheme (<a href="ch02-family-tree.html#sec-scheme" class="quarto-xref"><span>Section 2.2</span></a>): a function resolves names where it was defined, not where it was called. The alternative, <em>dynamic scoping</em>, searches the call stack instead, so the same function would return different results depending on who called it. S looked free variables up in the top-level workspace.</p>
+<p>A local name hides the same name further up the chain:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">10</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
@@ -754,8 +755,8 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>x</span>
 <span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>f</code> returns its own <code>x</code> and the global <code>x</code> is untouched; this is <em>name masking</em>. Lookup also cares whether you are calling a name or reading it: for <code>f(3)</code>, R searches for <code>f</code> and skips any binding that is not a function, which is why you can have a variable <code>c &lt;- 10</code> and still call <code>c(1, 2, 3)</code>.</p>
-<p>The other thing to know is <em>when</em> R looks. Names are resolved when the function <em>runs</em>, not when it is defined, so if a function uses a variable it does not define, the value can change between calls:</p>
+<p><code>f</code> returns its own <code>x</code> and the global <code>x</code> is untouched; this is <em>name masking</em>. Lookup also cares whether you are calling a name or reading it: for <code>f()</code>, R searches for <code>f</code> and skips any binding that is not a function, which is why you can have a variable <code>c &lt;- 10</code> and still call <code>c(1, 2, 3)</code>.</p>
+<p>Names are resolved when the function <em>runs</em>, not when it is defined, so if a function uses a variable it does not define, the value can change between calls:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>multiplier <span class="ot">&lt;-</span> <span class="dv">2</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>scale <span class="ot">&lt;-</span> <span class="cf">function</span>(x) x <span class="sc">*</span> multiplier</span>
@@ -767,7 +768,7 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">scale</span>(<span class="dv">5</span>)</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 50</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>scale</code> never snapshots the value of <code>multiplier</code> at definition time; it reaches into the enclosing environment fresh on every call, which is <em>dynamic lookup</em>. The function adapts automatically if <code>multiplier</code> changes. Occasionally useful. More often, a source of bugs: someone modifies a global variable, and a seemingly unrelated function starts returning different results, with nothing at the call site to explain why.</p>
+<p><code>scale</code> never snapshots the value of <code>multiplier</code> at definition time; it reaches into the enclosing environment fresh on every call, which is <em>dynamic lookup</em>. Occasionally useful. More often, a source of bugs: someone modifies a global variable, and a seemingly unrelated function starts returning different results, with nothing at the call site to explain why.</p>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
@@ -794,7 +795,7 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 </section>
 <section id="sec-execution-environments" class="level2" data-number="18.3">
 <h2 data-number="18.3" class="anchored" data-anchor-id="sec-execution-environments"><span class="header-section-number">18.3</span> Execution environments</h2>
-<p>Every time you call a function, R creates a new environment (the <em>execution environment</em>) with the function’s arguments and local variables as bindings. That is why the counter at the top of this chapter never advances:</p>
+<p>Every time you call a function you wrote, R creates a new environment (the <em>execution environment</em>) with the function’s arguments and local variables as bindings. That is why the counter at the top of this chapter never advances:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="dv">0</span></span>
@@ -809,7 +810,7 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="fu">f</span>()</span>
 <span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Call it ten times, a hundred times; you always get 1, because each call gets its own execution environment with its own <code>n</code>, and the previous call’s <code>n</code> vanishes the moment that call returns.</p>
+<p>Call it ten times, a hundred times; you always get 1, because each call gets its own execution environment with its own <code>n</code>, and the previous call’s <code>n</code> is out of reach.</p>
 <p>The parent of this fresh execution environment is not the environment where the function was <em>called</em>; it is the environment where the function was <em>defined</em> (the enclosing environment). This is what makes scoping lexical: the parent chain is determined by the structure of the source code, not by which function happened to call which at runtime.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="st">"global"</span></span>
@@ -823,8 +824,7 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="fu">outer</span>()</span>
 <span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "outer"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>inner</code> was defined inside <code>outer</code>, so its enclosing environment is <code>outer</code>’s execution environment, and when <code>inner</code> looks for <code>x</code>, it finds <code>"outer"</code>, not <code>"global"</code>. But <code>outer</code>’s execution environment is temporary. Normally, local variables live and die with the call: when the function returns, its execution environment gets garbage-collected and everything inside it disappears.</p>
-<p>Unless something keeps it alive. What if <code>outer</code> returned <code>inner</code> instead of calling it? What if a function escaped the environment where it was born, carrying a reference that prevented the garbage collector from reclaiming it?</p>
+<p><code>inner</code> was defined inside <code>outer</code>, so its enclosing environment is <code>outer</code>’s execution environment, and when <code>inner</code> looks for <code>x</code>, it finds <code>"outer"</code>, not <code>"global"</code>. But <code>outer</code>’s execution environment is temporary. Normally, local variables live and die with the call: when the function returns, R can garbage-collect its execution environment if nothing still refers to it.</p>
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
@@ -860,9 +860,9 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>()</span>
 <span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>When you call <code>make_counter()</code>, R creates an execution environment with <code>n &lt;- 0</code> and defines the inner function there, so that environment becomes the inner function’s enclosing environment. When <code>make_counter</code> returns, its execution environment would normally be garbage-collected, but the returned function still points to it, so it survives. Each later call to <code>count()</code> gets its own fresh execution environment for local work, while the enclosing environment holding <code>n</code> is shared across all of them and lives as long as <code>count</code> does. That is how <code>count</code> remembers.</p>
-<p>This is the closure from <a href="ch07-functions-are-values.html#sec-functions-returning-functions" class="quarto-xref"><span>Section 7.4</span></a>, where <code>make_adder</code> remembered a constant. The same captured environment can hold state that changes, and the <code>&lt;&lt;-</code> on the fourth line is what changes it.</p>
-<p><code>&lt;&lt;-</code> is the super-assignment operator. Instead of creating a local binding, it searches parent environments for an existing binding named <code>n</code> and modifies it in place. With a plain <code>&lt;-</code>, <code>n &lt;- n + 1</code> would create a <em>local</em> <code>n</code> in the execution environment, shadowing the captured one, and the counter would always return 1, the same broken non-counter from the top of the chapter.</p>
+<p>When you call <code>make_counter()</code>, R creates an execution environment with <code>n &lt;- 0</code> and defines the inner function there, so that environment becomes the inner function’s enclosing environment. When <code>make_counter</code> returns, its execution environment would normally be garbage-collected, but the returned function still points to it, so it survives. Each later call to <code>count()</code> gets its own fresh execution environment for local work, while the enclosing environment holding <code>n</code> is shared across all of them and lives as long as <code>count</code> does.</p>
+<p>This is the closure from <a href="ch07-functions-are-values.html#sec-functions-returning-functions" class="quarto-xref"><span>Section 7.4</span></a>, where <code>add5</code> remembered a constant. The same captured environment can hold state that changes, and the <code>&lt;&lt;-</code> on the fourth line is what changes it.</p>
+<p><code>&lt;&lt;-</code> is the super-assignment operator. Instead of creating a local binding, it searches parent environments for the first binding named <code>n</code> and modifies it in place. With a plain <code>&lt;-</code>, <code>n &lt;- n + 1</code> would create a <em>local</em> <code>n</code> in the execution environment, shadowing the captured one, and the counter would always return 1, the same broken non-counter from the top of the chapter.</p>
 <p>Two counters are independent, because each call to <code>make_counter()</code> creates a separate execution environment with its own <code>n</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="fu">make_counter</span>()</span>
@@ -876,7 +876,6 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="fu">b</span>()</span>
 <span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>a</code> has counted to 3; <code>b</code> has counted to 1. They share no state.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -889,15 +888,14 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In <code>make_adder(5)</code>, the returned function <code>\(x) x + n</code> uses <code>n</code> without defining it: <code>n</code> is a <em>free variable</em>, and a term with free variables is an <em>open term</em>. Applying <code>(λn. λx. x + n)</code> to 5 substitutes 5 for <code>n</code> and gives <code>λx. x + 5</code> (<a href="ch07-functions-are-values.html#sec-functions-returning-functions" class="quarto-xref"><span>Section 7.4</span></a>), a <em>closed term</em> in which every name is accounted for. A closure is the runtime version of that substitution: it <em>closes over</em> its free variables by keeping the environment that binds them, which is where the name comes from. R stops one step short of the substitution, though. The closure holds <code>n = 5</code> in an environment instead of writing it into the body, and <code>&lt;&lt;-</code> can change what the environment holds. Lambda calculus has substitution only; R’s closures have substitution and a mutable cell.</p>
+<p>In <code>make_adder(5)</code>, the returned function <code>\(x) x + n</code> uses <code>n</code> without defining it: <code>n</code> is a <em>free variable</em>, and a term with free variables is an <em>open term</em>. Applying <code>(λn. λx. x + n)</code> to 5 substitutes 5 for <code>n</code> and gives <code>λx. x + 5</code> (<a href="ch07-functions-are-values.html#sec-functions-returning-functions" class="quarto-xref"><span>Section 7.4</span></a>), a <em>closed term</em> in which every name is accounted for. A closure is the runtime counterpart of that substitution: it <em>closes over</em> its free variables by keeping the environment that binds them, which is where the name comes from. The closure holds <code>n = 5</code> in an environment instead of writing it into the body, and <code>&lt;&lt;-</code> can change what the environment holds. Lambda calculus has substitution only; R’s closures use an environment with mutable bindings.</p>
 </div>
 </div>
 </div>
-<p>But the mechanism that keeps their environments alive is the same one that can leak state into the global environment when <code>&lt;&lt;-</code> is used carelessly.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
-<li>Create a counter with <code>make_counter</code>. Call it five times. Then inspect the captured <code>n</code> with <code>environment(count)$n</code>.</li>
+<li>Create a counter with <code>count &lt;- make_counter()</code>. Call it five times. Then inspect the captured <code>n</code> with <code>environment(count)$n</code>.</li>
 <li>Modify <code>make_counter</code> to accept a starting value: <code>make_counter &lt;- function(start = 0) { ... }</code>. Verify that <code>make_counter(10)</code> starts counting from 11.</li>
 <li>Write <code>make_countdown(n)</code> that counts <em>down</em> from <code>n</code>. Each call returns the next value. What happens when it reaches 0?</li>
 </ol>
@@ -927,11 +925,11 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Use <code>&lt;&lt;-</code> inside closures, never in top-level scripts. If you find yourself using <code>&lt;&lt;-</code> to modify a global variable, you are writing a bug you haven’t found yet. The legitimate use case is closures that encapsulate state: counters, caches, accumulators, where the modified variable lives in a private environment invisible to the outside world.</p>
+<p>Use <code>&lt;&lt;-</code> inside closures, never in top-level scripts. If you find yourself using <code>&lt;&lt;-</code> to modify a global variable, you are writing a bug you haven’t found yet. The legitimate use case is closures that encapsulate state: counters, caches, accumulators, where the modified variable lives in a private environment.</p>
 </div>
 </div>
-<p>Inside a closure, <code>&lt;&lt;-</code> is safe precisely because the variable it modifies lives in the closure’s private environment, not in the global environment. Nobody outside the closure can see it or change it (unless they deliberately reach into the environment with <code>environment(f)$n</code>, which is an explicit, conscious choice, not an accident).</p>
-<p>The safety costs something, though. Once a function uses <code>&lt;&lt;-</code>, each call can depend on every previous call, and a reader must track two things: what the body does, and what the enclosing environment carries over from earlier calls. That is what makes the counter work, since each call to <code>count()</code> updates <code>n</code> and the next call sees the new value. It is also what makes <code>&lt;&lt;-</code> bugs invisible from the call site: the one-character slip from <code>n &lt;&lt;- n + 1</code> to <code>n &lt;- n + 1</code> produces no error and no warning, just a counter stuck at 1.</p>
+<p>Inside <code>count</code>, <code>&lt;&lt;-</code> is safe precisely because <code>n</code> lives in the closure’s private environment, not in the global environment. Nobody outside the closure can see it or change it (unless they deliberately reach into the environment with <code>environment(count)$n</code>, which is an explicit, conscious choice, not an accident).</p>
+<p>Once a function uses <code>&lt;&lt;-</code>, though, each call can depend on every previous call, and a reader must track two things: what the body does, and what the enclosing environment carries over from earlier calls. That is what makes the counter work, since each call to <code>count()</code> updates <code>n</code> and the next call sees the new value. It is also what makes <code>&lt;&lt;-</code> bugs invisible from the call site: the one-character slip from <code>n &lt;&lt;- n + 1</code> to <code>n &lt;- n + 1</code> produces no error and no warning, just a counter stuck at 1.</p>
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">
@@ -942,7 +940,7 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 </section>
 <section id="sec-closures-portable-state" class="level2" data-number="18.6">
 <h2 data-number="18.6" class="anchored" data-anchor-id="sec-closures-portable-state"><span class="header-section-number">18.6</span> Closures as portable state</h2>
-<p>A closure bundles a function with its data: no global variables, no side effects visible from outside. Consider a function that must remember every value it has ever seen, a running mean that updates with each new observation:</p>
+<p>A closure bundles a function with its data without changing any global variables. Consider a function that must remember the sum and count of the values it has seen, a running mean that updates with each new observation:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>make_running_mean <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  total <span class="ot">&lt;-</span> <span class="dv">0</span></span>
@@ -962,8 +960,8 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a><span class="fu">avg</span>(<span class="dv">6</span>)</span>
 <span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 12</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>A factory function creates an environment, returns an inner function that captures it, and <code>&lt;&lt;-</code> lets the inner function modify the captured state. The state lives in a private environment that travels with the function: no outside code can see or tamper with it, and it persists across calls.</p>
-<p>The global-variable approach does none of this:</p>
+<p>A factory function creates an environment, returns an inner function that captures it, and <code>&lt;&lt;-</code> lets the inner function modify the captured state. The state lives in a private environment that travels with the function: outside code has to reach into that environment to tamper with it, and it persists across calls.</p>
+<p>The global-variable approach leaves that state out in the open:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Don't do this</span></span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>total <span class="ot">&lt;-</span> <span class="dv">0</span></span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>count <span class="ot">&lt;-</span> <span class="dv">0</span></span>
@@ -973,7 +971,9 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  count <span class="ot">&lt;&lt;-</span> count <span class="sc">+</span> <span class="dv">1</span></span>
 <span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  total <span class="sc">/</span> count</span>
 <span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This version pollutes the global environment with <code>total</code> and <code>count</code>, which any other code can read or modify; you cannot have two independent running means; and if you forget to reset them, your next analysis starts with stale state. The closure version has none of these problems, and the same shape carries well beyond counters. Function factories (<a href="ch20-function-factories.html" class="quarto-xref"><span>Chapter 20</span></a>) build parameterized families of functions, <code>make_adder</code> and <code>make_multiplier</code> and their cousins in ggplot2 themes and statistical tests. A closure can cache expensive results so they are computed only once, which is memoization. A callback in a Shiny application carries its context in a closure instead of in globals. And a list of closures sharing one private environment behaves like an object with methods and private fields:</p>
+<p>This version pollutes the global environment with <code>total</code> and <code>count</code>, which any other code can read or modify; you cannot have two independent running means with those same two variables; and if you forget to reset them, your next analysis starts with stale state. The closure version has none of these problems, and the same shape carries well beyond counters.</p>
+<p>Function factories (<a href="ch20-function-factories.html" class="quarto-xref"><span>Chapter 20</span></a>) build parameterized families of functions, <code>make_adder</code> and <code>make_multiplier</code> and their cousins in ggplot2 themes and statistical tests. A closure can cache expensive results so they are computed only once, which is memoization. In a web application built with the Shiny package, a <em>callback</em> (a function called later in response to an event) can carry its context in a closure instead of in globals.</p>
+<p>And a list of closures sharing one private environment behaves like an object with methods (the functions) and private fields (the variables they share):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>make_bank_account <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">balance =</span> <span class="dv">0</span>) {</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(</span>
@@ -995,7 +995,9 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>acct<span class="sc">$</span><span class="fu">check</span>()</span>
 <span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 120</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Three closures share a single environment containing one private variable, <code>balance</code>. From the outside, <code>acct</code> behaves like an object with methods; from the inside, it is functions closing over a shared environment. Scheme programmers have been trading the two readings since the early 1990s: Norman Adams is credited with “objects are a poor man’s closures”, Christian Queinnec’s <em>Lisp in Small Pieces</em> has the reverse, and in 2003 Anton van Straaten folded both into a koan whose student is enlightened only once he accepts both at the same time. R6 objects work this way: each one is an environment, and its methods are closures that reach it through a variable named <code>self</code>.</p>
+<p>Three closures share a single environment containing one private variable, <code>balance</code>. From the outside, <code>acct</code> behaves like an object with methods; from the inside, it is functions closing over a shared environment.</p>
+<p>In a 2003 discussion about Scheme, Anton van Straaten credited Norman Adams with “objects are a poor man’s closures” and Christian Queinnec’s <em>Lisp in Small Pieces</em> with the reverse. He folded both into a koan whose student is enlightened only once he accepts both at the same time.</p>
+<p>Objects from the R6 package work this way: each one is an environment, and its methods are closures that reach it through a variable named <code>self</code>.</p>
 <section id="exercises-5" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-5">Exercises</h3>
 <ol type="1">
@@ -1016,7 +1018,7 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
 <span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>(count)</span>
-<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; &lt;environment: 0x00000247d76c2a18&gt;</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; &lt;environment: 0x0000023420915620&gt;</span></span>
 <span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span>(<span class="fu">environment</span>(count))</span>
 <span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "n"</span></span>
 <span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>(count)<span class="sc">$</span>n</span>
@@ -1029,7 +1031,6 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="fu">environment</span>(count)<span class="sc">$</span>n</span>
 <span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Now <code>n</code> is 3, incremented by the call.</p>
 <p>For a richer view, <code>rlang::env_print()</code> shows the environment’s contents, parent, and memory address:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>rlang<span class="sc">::</span><span class="fu">env_print</span>(<span class="fu">environment</span>(count))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1038,9 +1039,9 @@ Figure&nbsp;18.1: The environment chain: <code>f</code> finds <code>x = 10</code
 <section id="exercises-6" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-6">Exercises</h3>
 <ol type="1">
-<li>Create a running mean with <code>make_running_mean</code>. Feed it three values. Then inspect <code>environment(avg)$total</code> and <code>environment(avg)$count</code> to verify the internal state.</li>
+<li>Create a running mean with <code>avg &lt;- make_running_mean()</code>. Feed it three values. Then inspect <code>environment(avg)$total</code> and <code>environment(avg)$count</code> to verify the internal state.</li>
 <li>Create two counters. Inspect their environments and confirm they have different <code>n</code> values after calling them different numbers of times.</li>
-<li>What does <code>environment(mean)</code> return? Why is it different from <code>environment(count)</code>?</li>
+<li>What does <code>environment(base::mean)</code> return? Why is it different from <code>environment(count)</code>? (Hint: a package’s <em>namespace</em> is the environment where it defines its functions.)</li>
 </ol>
 
 

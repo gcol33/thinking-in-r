@@ -5,9 +5,9 @@
 source(here::here("_common.R"))
 ```
 
-Try building a bar chart in base R, then a scatterplot, then a histogram. Each one calls a different function with different arguments, different parameter names, different assumptions about what your data looks like. You learn three APIs instead of one idea. ggplot2\index{ggplot2 (package)} gives you a grammar: a small vocabulary of composable pieces that describes *any* plot, and you assemble the pieces yourself. Once the grammar clicks, you stop asking "which function draws a heatmap?" and start asking "what mapping, what geometry, what coordinate system?"
+Try building a bar chart in base R, then a scatterplot, then a histogram. Each one calls a different function with different arguments, different parameter names, different assumptions about what your data looks like. ggplot2\index{ggplot2 (package)} gives you a grammar: a small vocabulary of composable pieces that describes *any* plot, and you assemble the pieces yourself. Once the grammar clicks, you stop asking "which function draws a heatmap?" and start asking "what mapping, what geometry, what coordinate system?"
 
-This chapter assumes your data is tidy (@sec-tidy-data) and that you can filter and summarise it with dplyr. The data is clean; now you look at it.
+This chapter assumes your data is tidy (@sec-tidy-data) and that you can filter and summarise it with dplyr.
 
 
 ## The grammar of graphics {#sec-grammar-of-graphics}
@@ -17,7 +17,7 @@ library(palmerpenguins)
 library(ggplot2)
 ```
 
-The simplest ggplot2 call needs three things:
+This ggplot2 call needs three things:
 
 ```{r}
 #| warning: false
@@ -25,14 +25,16 @@ ggplot(penguins, aes(x = bill_length_mm, y = body_mass_g)) +
   geom_point()
 ```
 
-`ggplot()` takes the data and sets up the coordinate system\index{coordinate system}, `aes()`\index{aes()} maps bill length to the x-axis and body mass to the y-axis, and `geom_point()`\index{geom\_point()} draws one point per row. The `+` adds the geom as a layer\index{layer}. Those three pieces, the data, an *aesthetic mapping*\index{aesthetic} and a *geom*\index{geom}, are enough for most plots. Four more refine them when the defaults fall short: a *stat*\index{stat} transforms the data before drawing (a histogram counts before it draws bars), *scales*\index{scale} decide how data values become colors, sizes and axis positions, *facets*\index{facet} split one plot into panels, and a *theme*\index{theme} styles everything that is not data. Each gets a section below.
+`ggplot()` takes the data and sets up the coordinate system\index{coordinate system}, `aes()`\index{aes()} maps bill length to the x-axis and body mass to the y-axis, and `geom_point()`\index{geom\_point()} draws one point per row with both measurements. The `+` adds the geom as a layer\index{layer}. Those three pieces, the data, an *aesthetic mapping*\index{aesthetic} and a *geom*\index{geom}, are enough for most plots.
 
-This way of describing a plot comes from a 1999 book, *The Grammar of Graphics*\index{grammar of graphics}, in which the statistician Leland Wilkinson argued that a plot is a mapping from data to visual properties, drawn by geometric objects in a coordinate system, and that "bar chart" or "scatterplot" are names for particular choices. Hadley Wickham turned the argument into software in 2005, and ggplot2 is the result: plots built by composing those independent components. But what happens when you want to encode a third variable?
+Four more refine them when the defaults fall short: a *stat*\index{stat} transforms the data before drawing (a histogram counts before it draws bars), *scales*\index{scale} decide how data values become colors, sizes and axis positions, *facets*\index{facet} split one plot into panels, and a *theme*\index{theme} styles everything that is not data.
+
+This way of describing a plot comes from a 1999 book, *The Grammar of Graphics*\index{grammar of graphics}, in which the statistician Leland Wilkinson argued that a plot is a mapping from data to visual properties, drawn by geometric objects in a coordinate system, and that "bar chart" or "scatterplot" are names for particular choices. Hadley Wickham turned the argument into software in 2005, and ggplot2 is the result: plots built by composing those independent components.
 
 
 ## Aesthetics: data to visuals {#sec-aesthetics}
 
-`aes()` creates a mapping from columns to visual properties. Add a third one:
+`aes()` creates a mapping from columns to visual properties. Add a third variable:
 
 ```{r}
 #| warning: false
@@ -42,15 +44,17 @@ ggplot(penguins, aes(x = bill_length_mm, y = body_mass_g, fill = species, shape 
   scale_shape_manual(values = c(21, 22, 24))
 ```
 
-Writing `fill = species` maps each species to a different fill color, and `shape = species` to a different point shape; ggplot2 builds the legend for you. The two `scale_` lines choose the palette and the point shapes, and scales get their own section (@sec-scales). The mappings you will use most are `x`, `y`, and `color` (or `fill`); `shape`, `size`, `alpha`, `linetype`, and `group` are there when you need them.
+Writing `fill = species` maps each species to a different fill color, and `shape = species` to a different point shape; ggplot2 builds the legend for you. The two `scale_` lines choose the palette and the point shapes, and scales get their own section (@sec-scales). The mappings you will use most are `x`, `y`, and `color` (or `fill`); `shape`, `size`, `alpha` (opacity), `linetype`, and `group` are there when you need them.
+
+For point shapes 21 to 25, `fill` colors the inside and `color` the outline. The default point shape takes its color from `color` and ignores `fill`.
 
 ::: {.callout-note collapse="true"}
 ## Bertin's visual variables
 
-The intellectual roots stretch back to Jacques Bertin's *Semiologie Graphique* (1967), which classified visual variables (position, size, shape, value, color, orientation, texture) and ranked their effectiveness for different data types. Wilkinson built on Bertin's foundation, and when ggplot2 maps a variable to `color` vs `size` vs `shape`, it is implementing Bertin's taxonomy: position is most effective for quantitative data, color for categorical.
+The intellectual roots stretch back to Jacques Bertin's *Sémiologie graphique* (1967), which classified visual variables (position, size, shape, value (lightness), color, orientation, texture) and described their uses for different data types. Wilkinson built on Bertin's foundation, and when ggplot2 maps a variable to `color` vs `size` vs `shape`, you can see Bertin's classification at work. Position works well for quantitative data like body mass, color for categories like species.
 :::
 
-There is one distinction that trips up everyone, usually within the first hour. Compare these two calls:
+Compare these two calls:
 
 ```{r}
 #| warning: false
@@ -75,7 +79,7 @@ In the first, `fill` sits inside `aes()`, so it varies with a column and gets a 
 If someone's plot has a legend they didn't ask for and every point is the same color, they put a constant inside `aes()`, and ggplot2 has dutifully mapped a variable with one value. If a column that exists comes back as "object not found", they put its name outside `aes()`, where R looks it up in the workspace instead of the data. Getting this one distinction right fixes roughly half of all ggplot2 questions on Stack Overflow.
 :::
 
-Aesthetics placed in `ggplot()` are inherited by every layer; aesthetics placed in a specific `geom_*()` apply only to that layer. Inheritance saves repeating the mapping in every layer, and it also means a misplaced aesthetic can quietly propagate to layers you didn't intend. So what shapes can those layers draw?
+Aesthetics placed in `ggplot()` are inherited by default; aesthetics placed in a specific `geom_*()` apply only to that layer. Inheritance saves repeating the mapping in every layer, and it also means a misplaced aesthetic can quietly propagate to layers you didn't intend.
 
 
 ### Exercises {.unnumbered}
@@ -87,7 +91,7 @@ Aesthetics placed in `ggplot()` are inherited by every layer; aesthetics placed 
 
 ## Geoms: shapes for data {#sec-geoms}
 
-Each geom draws the same mapped data as a different shape. `geom_point()` draws a scatterplot, the natural choice for two continuous variables:
+Each geom draws the data as a different shape. `geom_point()` draws a scatterplot, the natural choice for two continuous variables like flipper length and body mass:
 
 ```{r}
 #| warning: false
@@ -121,7 +125,7 @@ ggplot(penguins, aes(x = body_mass_g, fill = species, linetype = species)) +
   scale_fill_viridis_d()
 ```
 
-`geom_line()`\index{geom\_line()} connects points from left to right, the standard geom for time series and trends. Order matters: if the data isn't sorted by x, the lines will zigzag into nonsense.
+`geom_line()`\index{geom\_line()} connects points from left to right, the standard geom for time series and trends. It sorts by x within each group. `geom_path()` follows the order of the rows, so if you use it for an unsorted time series, the lines will zigzag into nonsense.
 
 `geom_col()` draws bars with heights taken directly from the data, while `geom_bar()`\index{geom\_bar()} counts rows for you. The difference is the stat: `geom_bar()` applies `stat = "count"` internally, so you only map `x`; `geom_col()` uses `stat = "identity"`, so you map both `x` and `y`.
 
@@ -150,7 +154,7 @@ Which geom fits which question:
 | How does a quantity change over time? | `geom_line()` | x ordered (time), y continuous |
 | How do counts or totals compare across categories? | `geom_bar()` (counts rows), `geom_col()` (uses a y value) | x categorical |
 
-Start from the question, pick the geom, then refine. Layers compose with `+`: the last plot above has two layers, points and a linear fit, and each `+` adds a component to the same plot object. But adding layers only changes the geometry. What about controlling *how* data values map to visual properties?
+Start from the question, pick the geom, then refine. Layers compose with `+`: the last plot above has two layers, points and a linear fit, and each `+` returns a new plot object with the component added.
 
 
 ### Exercises {.unnumbered}
@@ -162,7 +166,7 @@ Start from the question, pick the geom, then refine. Layers compose with `+`: th
 
 ## Scales: controlling the mapping {#sec-scales}
 
-Every aesthetic has a scale, whether you set one or not. When you write `aes(x = bill_length_mm)`, ggplot2 creates a default `scale_x_continuous()` behind the scenes, and you override it only when the default falls short: to change axis limits, transform the axis, or pick specific colors. Position scales control axes:
+Each mapped position, color, or size has a scale, whether you set one or not. When you write `aes(x = body_mass_g)`, ggplot2 creates a default `scale_x_continuous()` behind the scenes, and you override it only when the default falls short: to change axis limits, transform the axis, or format the labels. Position scales control axes:
 
 ```{r}
 #| warning: false
@@ -232,11 +236,11 @@ ggplot(penguins |> dplyr::filter(!is.na(sex)),
   facet_grid(sex ~ island)
 ```
 
-By default, all panels share the same axis scales. You can free them with `scales = "free_y"` or `scales = "free"`, but use this cautiously: free scales make comparison across panels harder, which is the whole point of small multiples in the first place.
+By default, all panels share the same axis scales. You can free them with `scales = "free_y"` or `scales = "free"`, but use this cautiously: free scales make comparison across panels harder, which is the whole point of small multiples in the first place. With `facet_grid()`, panels in the same column still share an x-axis and panels in the same row share a y-axis.
 
-When should you facet instead of coloring? Facet when the groups would overlap too much for color to separate them, or when you want each group's pattern to stand on its own without visual interference. Color works when groups are few, visually separable, and you want to see them in the same coordinate space.
+Facet when the groups would overlap too much for color to separate them, or when you want each group's pattern to stand on its own without visual interference. Color works when groups are few, visually separable, and you want to see them in the same coordinate space.
 
-Either way, one `facet_wrap()` call produces every panel with shared axes, where a loop or copy-paste would have built the same plot three times. But what about the visual details that have nothing to do with data?
+Either way, one `facet_wrap()` call produces every panel with shared axes, where a loop or copy-paste would have built the same plot three times.
 
 
 ### Exercises {.unnumbered}
@@ -270,7 +274,7 @@ ggplot(penguins, aes(x = bill_length_mm, y = body_mass_g, fill = species, shape 
   theme_minimal() +
   theme(
     legend.position = "bottom",
-    plot.title = element_text(face = "bold")
+    axis.title = element_text(face = "bold")
   )
 ```
 
@@ -318,18 +322,22 @@ penguins |>
   theme_minimal()
 ```
 
-The pipe feeds data into `ggplot()`, and after that `+` composes the layers. Each line adds one component, so you can read the full specification top to bottom. Most plots follow that shape: start with the data, pipe it through whatever filtering or summarising it needs, hand it to `ggplot()` with the aesthetic mappings, add geoms, then refine with scales, facets, labels, and a theme. Each step is independent: swap `geom_point()` for `geom_jitter()` and nothing else in the specification changes. `+` is doing more work than it looks like.
+The pipe feeds data into `ggplot()`, and after that `+` composes the layers. Each line adds one component, so you can read the full specification top to bottom. Most plots follow that shape: start with the data, pipe it through whatever filtering or summarising it needs, hand it to `ggplot()` with the aesthetic mappings, add geoms, then refine with scales, facets, labels, and a theme. Each step is independent: swap `geom_point()` for `geom_jitter()` and nothing else in the specification changes.
 
-Base R's `plot()`, `barplot()`, and `hist()` are self-contained functions, each with its own parameter names and its own assumptions about data shape. Adding a fitted line to a scatterplot means calling `abline()` after `plot()`, a second function that depends on the first having already drawn to the graphics device. There is no plot object to inspect or modify; the drawing has already happened. In ggplot2 each layer is an independent object, and combining two with `+` produces a new plot object you can store, modify, and pass around before anything touches the screen. The layers compose because they are values, not side effects, the same property that makes pipe chains work (@sec-pipes-and-composition).
+Base R's `plot()`, `barplot()`, and `hist()` are self-contained functions, each with its own parameter names and its own assumptions about data shape. Adding a fitted line to a scatterplot means calling `abline()` after `plot()`, a second function that depends on the first having already drawn to the graphics device. There is no plot object to inspect or modify; the drawing has already happened. In ggplot2 each layer is an independent object, and adding one to a plot with `+` produces a new plot object you can store, modify, and pass around before anything touches the screen. The result is a value you can pass to the next call, just as in a pipe chain (@sec-pipes-and-composition).
 
-When the plot object is finally drawn, ggplot2 runs it through a fixed sequence: the data, then the stat (this is where a histogram counts), then the scales (values become colors and axis positions), then the coordinate system (positions become pixels), then the geom draws. Each step takes a data structure and returns one, so the whole thing is function composition, `render ∘ coord ∘ scale ∘ stat`, and a `geom_*()` only decides what the last step draws.
+When the plot object is finally drawn, ggplot2 applies scale transformations before the stat runs. A histogram counts observations on the transformed scale. If you add `scale_x_log10()` to the example above, ggplot2 fits body mass against the logarithm of bill length.
+
+Mapping `species` to color divides the data into groups, so `geom_smooth()` fits a separate line for each species in each panel. After fitting the lines, ggplot2 works out the final axis ranges and assigns colors and line types. The coordinate system determines where the points and lines go in each panel, and the geoms draw them. Each step takes a data structure and returns one, so the whole thing is function composition.
 
 ::: {.callout-note collapse="true"}
 ## The lambda calculus connection
 
 `aes()` returns unevaluated expressions. When you write `aes(x = bill_length_mm)`, R does not look up `bill_length_mm` in your environment; it captures the expression and evaluates it later inside the data frame. The mapping is a description of a computation, the way a lambda expression describes a function without running it, and the capturing is the quoting mechanism of @sec-metaprogramming.
 
-`+` on layers is the same monoid as the pipe (@sec-pipes-and-composition): combining two layers gives a layer, the grouping does not matter, and the empty `ggplot()` is the identity. `Reduce()` folds over exactly this structure in @sec-reduce-and-accumulate.
+You can't add two layers directly with `+`. We can turn each addition into a function by writing `\(p) p + geom_point()` and `\(p) p + geom_smooth()`. Each function takes a plot and returns a plot. Functions from plots to plots form a monoid under composition (@sec-pipes-and-composition), with `\(p) p` as the identity.
+
+Start with `p <- ggplot(penguins, aes(bill_length_mm, body_mass_g))`. Then `` Reduce(`+`, list(geom_point(), geom_smooth()), init = p) `` adds the layers in order (@sec-reduce-and-accumulate).
 :::
 
 
@@ -337,7 +345,7 @@ When the plot object is finally drawn, ggplot2 runs it through a fixed sequence:
 
 1. Build a plot from scratch: filter `penguins` to only Adelie penguins, then create a scatterplot of flipper length vs body mass, colored by island. Add proper labels and a theme.
 2. Create a faceted histogram of `body_mass_g` by `species`, with `binwidth = 100`. Use `fill = species` and set `alpha = 0.7`.
-3. Start from the full example above and modify it: change the geom to `geom_density2d()`, remove the faceting, and switch to `theme_classic()`. What does the plot reveal?
+3. Start from the full example above and modify it: replace the `geom_point()` layer with `geom_density2d()`, remove the faceting and the reference to sex in the title, and switch to `theme_classic()`. What does the plot reveal?
 
 
 ## Common mistakes {#sec-common-mistakes}
@@ -363,9 +371,7 @@ Complex calculations inside `aes()` belong in `mutate()` (@sec-data-transformati
 
 Too many colors, too many geoms, too much data crammed into one frame. If a plot is hard to read, split it into facets or separate plots. A simpler plot almost always communicates better.
 
-Most ggplot2 errors come from structure: the data is in the wrong shape, the mapping is in the wrong place, or the wrong operator connects the layers. When a plot doesn't look right, check the data and the mappings before adjusting visual parameters.
-
-Once the plot is right, you need to get it out of R.
+Many ggplot2 errors come from structure: the data is in the wrong shape, the mapping is in the wrong place, or the wrong operator connects the layers. When a plot doesn't look right, check the data and the mappings before adjusting visual parameters.
 
 
 ## Saving plots {#sec-saving-plots}
@@ -377,7 +383,7 @@ Once the plot is right, you need to get it out of R.
 ggsave("penguins_scatter.png", width = 8, height = 5, dpi = 300)
 ```
 
-The file format is inferred from the extension: `.png`, `.pdf`, `.svg`, `.jpg`. For publication, PDF or SVG gives you vector graphics that scale cleanly at any size. For slides and web, PNG at 300 DPI is standard.
+The file format is inferred from the extension: `.png`, `.pdf`, `.svg`, `.jpg`. For publication, PDF or SVG gives you vector graphics that scale cleanly at any size. For slides and web, what matters is the size of the PNG in pixels. At 300 pixels per inch, the example above gives you 2400 by 1500 pixels.
 
 You can also pass a stored plot object explicitly:
 

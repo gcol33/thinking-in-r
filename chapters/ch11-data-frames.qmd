@@ -7,13 +7,15 @@ source(here::here("_common.R"))
 
 You have a hundred measurements of penguin body mass, another hundred of bill length, and a character vector of species names. Three vectors, all the same length, all describing the same 100 birds. You could keep them as separate objects, indexing carefully, hoping that nobody reorders one without reordering the others. Or you could store them together in a structure that enforces the constraint for you: every column the same length, every row one observation, accessible with the list operations from @sec-lists.
 
-That structure is the data frame\index{data frame}: a list in which every element is a vector of the same length. What does that one constraint buy you?
+That structure is the data frame\index{data frame}: a list in which every element is a vector of the same length.
 
 
 ## A list of equal-length vectors {#sec-list-of-vectors}
 
+In @sec-meet-penguins we used the version of `penguins` that comes with R. The `palmerpenguins` package includes units in the column names (`bill_length_mm` for `bill_len`). It supplies the data as a tibble, which we'll convert to a plain data frame:
+
 ```{r}
-library(palmerpenguins)
+penguins <- as.data.frame(palmerpenguins::penguins)
 ```
 
 Ask R what a data frame actually is:
@@ -39,15 +41,13 @@ You are building a list with two elements (`name` and `mass`), both of length 2.
 str(df)
 ```
 
-Two columns, two rows, and a class attribute on top of a list.
-
 ::: {.callout-note collapse="true"}
 ## Product types
 
-Type theory calls this a *product type*\index{product type}. A data frame with columns `name` (character) and `mass` (double) has type `character × double`: each row pairs one character value with one double value. Add a third column and the type grows: `character × double × integer`.
+In type theory, each row here has a *product type*\index{product type}. A row in a data frame with columns `name` (character) and `mass` (double) has type `character × double`: each row pairs one character value with one double value. Add a third column of integers and the type grows: `character × double × integer`.
 :::
 
-The equal-length constraint is doing more work than it appears. A plain list lets you pair a five-element vector with a three-element vector and says nothing about the mismatch:
+A plain list lets you pair a five-element vector with a three-element vector and says nothing about the mismatch:
 
 ```{r}
 str(list(a = 1:5, b = 1:3))
@@ -60,15 +60,17 @@ A data frame refuses:
 data.frame(a = 1:5, b = 1:3)
 ```
 
-The refusal is the guarantee. Row *i* across all columns describes the same observation, every subsetting operation preserves that alignment, and logical indexing, `merge()`, and `rbind()` can rely on it without checking. Allow one column to be longer than another and every function that touched the data would have to verify alignment on its own.
+`data.frame()` recycles the shorter vector if its length divides the longer one evenly (@sec-recycling). Try `data.frame(a = 1:6, b = 1:3)`.
+
+Row *i* across all columns describes the same observation, every subsetting operation preserves that alignment, and logical indexing, `merge()`, and `rbind()` can rely on it without checking. Allow one column to be longer than another and every function that touched the data would have to verify alignment on its own.
+
+If you sorted the masses before building the data frame, though, R would have no way of knowing which mass belonged to which bird.
 
 ::: {.callout-note collapse="true"}
 ## The relational model
 
-The same rule appears in the relational model\index{relational model} that Edgar Codd\index{Codd, Edgar} published in 1970: every tuple in a relation has the same attributes. SQL inherited it, pandas and Arrow enforce it today, and R's data frame sits in that lineage.
+The same rule appears in the relational model\index{relational model} that Edgar Codd\index{Codd, Edgar} published in 1970: every tuple (row) in a relation (table) has the same attributes (columns). SQL tables, pandas data frames and Apache Arrow tables share that rule with R's data frames.
 :::
-
-So what goes into those columns when you build one from scratch?
 
 
 ### Exercises {.unnumbered}
@@ -91,7 +93,7 @@ measurements <- data.frame(
 measurements
 ```
 
-Before R 4.0, `data.frame()` converted character vectors to factors by default (`stringsAsFactors = TRUE`), which meant that strings that looked like text silently became categorical variables with integer codes underneath. This caused confusion for over two decades.
+Before R 4.0, `data.frame()` converted character vectors to factors by default (`stringsAsFactors = TRUE`), which meant that strings that looked like text silently became categorical variables with integer codes underneath. Since R 4.0, `stringsAsFactors` defaults to `FALSE`.
 
 ::: callout-tip
 ## Opinion
@@ -100,7 +102,7 @@ If someone's tutorial still warns about `stringsAsFactors`, the tutorial is outd
 
 ### Row names {#sec-row-names}
 
-Some built-in datasets carry a feature you might not expect:
+Some built-in datasets store labels as row names:
 
 ```{r}
 head(mtcars, 3)
@@ -141,10 +143,10 @@ col <- "species"
 penguins[[col]][1:3]
 ```
 
-Single brackets, by contrast, return a one-column data frame (a sub-list), not a vector:
+Single brackets with one index return a one-column data frame (a sub-list), not a vector:
 
 ```{r}
-penguins["species"][1:3, ]
+head(penguins["species"], 3)
 ```
 
 Same rule as lists: `[` keeps the container, `[[` extracts the contents. But data frames are rectangular, which opens a second dimension.
@@ -160,7 +162,7 @@ penguins[1, ]
 First row, all columns, returned as a data frame. Now try the reverse:
 
 ```{r}
-penguins[, 1]
+head(penguins[, 1])
 ```
 
 All rows, first column, and the result is a vector rather than a data frame:
@@ -169,7 +171,7 @@ All rows, first column, and the result is a vector rather than a data frame:
 class(penguins[, 1])
 ```
 
-R drops the data frame structure whenever the result has a single column. To keep it, use `drop = FALSE`:
+With two indices, R drops the data frame structure whenever the result has a single column. To keep it, use `drop = FALSE`:
 
 ```{r}
 class(penguins[, 1, drop = FALSE])
@@ -193,7 +195,9 @@ nrow(heavy)
 head(heavy, 3)
 ```
 
-`penguins$body_mass_g > 5000` produces a logical vector, `TRUE` for heavy penguins and `FALSE` (or `NA`) for the rest, and placing it before the comma selects the matching rows. `dplyr::filter()` (@sec-data-transformation) does the same filtering without repeating the data frame name; base R makes you write it twice, once for the condition and once for the subset.
+`penguins$body_mass_g > 5000` produces a logical vector, `TRUE` for heavy penguins and `FALSE` (or `NA`) for the rest. An `NA` before the comma would give you a whole row of missing values. The second test rules those rows out because `NA & FALSE` is `FALSE`.
+
+`dplyr::filter()` (@sec-data-transformation) does the same filtering without repeating the data frame name and keeps only rows where the condition is `TRUE`.
 
 
 ### Exercises {.unnumbered}
@@ -221,7 +225,7 @@ penguins$mass_kg <- penguins$body_mass_g / 1000
 head(penguins$mass_kg)
 ```
 
-This adds (or overwrites) a column. The right-hand side must be a vector with the same number of rows, or a single value that gets recycled (@sec-recycling).
+This adds (or overwrites) a column. The right-hand side must be a vector with the same number of rows, or a shorter vector that can be recycled a whole number of times (@sec-recycling).
 
 For modifying multiple columns at once, base R provides `within()`:
 
@@ -233,7 +237,7 @@ df2 <- within(penguins, {
 head(df2[, c("mass_kg", "bill_ratio")])
 ```
 
-`within()` evaluates the expressions inside the data frame's environment, so you can refer to columns by name without the `df$` prefix, and the result is a new data frame. `dplyr::mutate()` (@sec-data-transformation) has almost entirely replaced `within()` in modern R. You will still see it in older scripts.
+`within()` evaluates the expressions in a temporary environment built from the data frame, so you can refer to columns by name without the `df$` prefix, and the result is a new data frame. `dplyr::mutate()` (@sec-data-transformation) often takes the place of `within()` in modern R. You will still see it in older scripts.
 
 ```{r}
 #| include: false
@@ -250,7 +254,7 @@ penguins$mass_kg <- NULL
 
 ## Combining data frames {#sec-combining-data-frames}
 
-`rbind()`\index{rbind()} stacks rows; the column names and types must match:
+`rbind()`\index{rbind()} stacks rows; the column names must match:
 
 ```{r}
 batch1 <- data.frame(species = "Adelie", mass = 3750)
@@ -258,7 +262,9 @@ batch2 <- data.frame(species = "Gentoo", mass = 5200)
 rbind(batch1, batch2)
 ```
 
-`cbind()`\index{cbind()} glues columns side by side; the row counts must match:
+If one batch has masses stored as text, `rbind()` converts the other batch's numbers to text without a warning.
+
+`cbind()`\index{cbind()} glues columns side by side; R can recycle a shorter column if its length divides the row count evenly:
 
 ```{r}
 ids <- data.frame(id = c("A1", "G1"))
@@ -266,7 +272,7 @@ masses <- data.frame(mass = c(3750, 5200))
 cbind(ids, masses)
 ```
 
-When they fail, the error messages mention dimensions rather than the real problem, which is almost always mismatched column names in `rbind()` or mismatched row counts in `cbind()`. Check `names()` and `nrow()` before combining, and you will save yourself a frustrating debugging session.
+Even with matching row counts, reversing the order of `masses` would give `A1` the mass of `G1`. Check `names()` and `nrow()` before combining, and you will save yourself a frustrating debugging session.
 
 
 
@@ -279,9 +285,9 @@ When they fail, the error messages mention dimensions rather than the real probl
 
 ## Tibbles {#sec-tibbles}
 
-Print a large data frame in R and thousands of rows flood the console. Subset a single column and you get a vector instead of a data frame. Mistype a column name and partial matching hands you a different column.
+Print a large data frame in R and thousands of rows flood the console. Subset a single column with `[, 1]` and you get a vector instead of a data frame. Mistype a column name after `$` and partial matching hands you a different column. Try `measurements$sp`. It works because `species` is the only name starting with `sp`.
 
-A tibble\index{tibble} is the tidyverse's answer to all three:
+A tibble\index{tibble} is the `tibble` package's answer to all three:
 
 ```{r}
 library(tibble)
@@ -292,7 +298,7 @@ tbl <- tibble(
 tbl
 ```
 
-The print shows the dimensions and the column types, and it stops at 10 rows whether or not you remembered `head()`. Subsetting with `[, 1]` returns a tibble, never a vector, so the `drop` gotcha is gone:
+The print shows the dimensions and the column types, and for more than 20 rows it stops at 10 by default whether or not you remembered `head()`. Subsetting with `[, 1]` returns a tibble, never a vector, so the `drop` gotcha is gone:
 
 ```{r}
 class(tbl[, 1])
@@ -307,10 +313,10 @@ tbl$sp
 
 ::: callout-tip
 ## Opinion
-Partial matching is autocomplete for bugs. You type `df$sp`, R guesses you meant `df$species`, and your code works until someone adds a column called `spine_count`. Then `df$sp` becomes ambiguous and silently returns `NULL`. A tibble catches this immediately.
+Partial matching is autocomplete for bugs. You type `measurements$sp`, R guesses you meant `measurements$species`, and your code works until someone adds a column called `spine_count`. Then `measurements$sp` becomes ambiguous and silently returns `NULL`. A tibble catches this immediately.
 :::
 
-A tibble is still a data frame, which means every function that accepts a data frame accepts a tibble:
+A tibble is still a data frame, though a function that expects a vector from `[, 1]` can fail on a tibble:
 
 ```{r}
 is.data.frame(tbl)
@@ -365,7 +371,7 @@ head(penguins, 3)
 summary(penguins)
 ```
 
-`summary()` shows min, max, quartiles, and mean for numeric columns, counts for factors, and NA counts at the bottom of each column. RStudio's `View()` gives you a spreadsheet instead, useful for browsing but it gets sluggish past a few thousand rows and does nothing outside interactive sessions.
+`summary()` shows min, max, quartiles, and mean for numeric columns, counts for factors, and NA counts for columns with missing values. RStudio's `View()` gives you a spreadsheet instead, useful for browsing in an interactive session.
 
 
 
@@ -378,9 +384,9 @@ summary(penguins)
 
 ## Putting it together {#sec-df-putting-together}
 
-A data frame is a list of equal-length vectors, and everything in this chapter followed from that. `$`, `[[`, and `[` are the list accessors from @sec-lists; the second index and the `drop` behaviour are what the rectangle adds on top.
+`$`, `[[`, and `[` are the list accessors from @sec-lists; the second index and the `drop` behaviour are what the rectangle adds on top.
 
-R stores a data frame column by column, each column one contiguous vector in memory. `mean(df$x)` reads one block from start to finish. `apply(df, 1, sum)` first converts the whole data frame to a matrix and then visits every column for every row. When there is a choice, work by column.
+R stores a data frame column by column, each column a separate vector in memory. `mean(measurements$mass_g)` reads one block from start to finish. `apply(mtcars, 1, sum)` first converts the whole data frame to a matrix and then visits every column for every row. When there is a choice, work by column.
 
 ::: {.callout-note collapse="true"}
 ## Column stores and row stores
@@ -389,5 +395,3 @@ Databases make the same choice. Analytical engines such as DuckDB, and the Parqu
 :::
 
 @sec-strings-factors-dates covers the column types you will meet most often: strings, factors, and dates.
-
-After that, `dplyr` (@sec-data-transformation) replaces `df[df$x > 5, ]` with verbs such as `filter()`, `mutate()`, and `summarize()`, and those verbs work because data frames are lists of vectors.

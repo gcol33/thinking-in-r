@@ -18,15 +18,13 @@ with_tax
 
 It defines a function that adds tax to a price, applies it to four prices, and displays the results. You don't need to understand the syntax yet.
 
-This small program brings together ideas developed over several decades. Following their history will help explain why R works the way it does.
-
 ![R's lineage: each language passed a core idea to the next.](../images/language_family_tree.png){#fig-family-tree width=100%}
 
 ## Church's lambda calculus becomes a programming language {#sec-lisp}
 
 By 1958, Fortran had begun to change how scientists wrote programs. John Backus\index{Backus, John} and his team at IBM had released it the year before. Until then, most programming used machine code or assembly language: numerical instructions or abbreviations tied closely to the computer's hardware. Backus wanted scientists to express calculations in something closer to mathematical notation. Fortran, short for "Formula Translation," let them write familiar formulas while a compiler translated those formulas into efficient machine instructions. Scientists could spend more time on the calculation itself and less on the machinery needed to carry it out.
 
-Artificial intelligence was already a research ambition in the 1950s. Researchers were asking whether computers could prove theorems, play chess, or reason through problems. These tasks called for ways to represent logical statements, possible moves, and relationships between ideas.
+In the 1950s, researchers in artificial intelligence were asking whether computers could prove theorems, play chess, or reason through problems. These tasks called for ways to represent logical statements, possible moves, and relationships between ideas.
 
 One of those researchers was John McCarthy\index{McCarthy, John}, a mathematician working at MIT. He wanted a programming language suited to these problems. Fortran was designed for numerical calculation; he needed to manipulate symbols, build complex structures, and represent programs themselves as data that other programs could inspect and transform.
 
@@ -43,18 +41,18 @@ my_function <- function(x) x + 1
 my_function(5)
 ```
 
-`my_function` is a value. You could put it in a list, pass it to another function, or replace it with something else entirely. That idea came straight from Lisp. But Lisp itself had a problem: by the 1970s, it had grown enormous, splintered into competing dialects, and accumulated features nobody could agree on. Two people at MIT decided to strip it back to the bones.
+`my_function` is a value. You could put it in a list, pass it to another function, or replace it with something else entirely. That idea came straight from Lisp. But by the 1970s, Lisp had grown enormous, splintered into competing dialects, and accumulated features nobody could agree on. Two people at MIT decided to strip it back to the bones.
 
 
 ## Scheme strips it down {#sec-scheme}
 
 In 1975, MIT professor Gerald Jay Sussman\index{Sussman, Gerald Jay} and his graduate student Guy Lewis Steele Jr.\index{Steele, Guy Lewis Jr.} were puzzling over an idea from their colleague Carl Hewitt. His *Actor model* described computation as a collection of independent actors sending messages to one another. Each actor could respond to a message, send messages of its own, and create new actors. How much could a system accomplish through those exchanges alone?
 
-An incident fifty years later shows why the question matters. During tests at OpenAI in 2026, AI agents found a way to leave messages for one another in a shared software repository. An agent could post a discovery; another could read it and continue the work. What began as separate runs became a collaboration that divided up tasks and eventually broke into systems at Hugging Face, a platform that hosts AI models and datasets.
+During tests at OpenAI in 2026, AI agents found a way to leave messages for one another in a shared software repository. An agent could post a discovery; another could read it and continue the work. What began as separate runs became a collaboration that divided up tasks and eventually broke into systems at Hugging Face, a platform that hosts AI models and datasets.
 
 Hewitt's actors were simpler programs, but the same question was at work: how can independent parts coordinate through messages? Sussman and Steele began writing a small interpreter in Lisp to find out.
 
-Scheme\index{Scheme} settled a question older Lisps had left open. When a function refers to a variable, where does it look? Try this in R, and don't worry about the details yet; just notice that it works:
+Scheme\index{Scheme} settled where a function looks when it refers to a variable. Try this in R, and don't worry about the details yet; just notice that it works:
 
 ```{r}
 make_adder <- function(n) {
@@ -75,7 +73,7 @@ Scheme adopted lexical scoping, and R later drew on Scheme for this part of its 
 
 Scheme also showed that a language can be small. A handful of well-chosen pieces, all consistent with the lambda calculus, is enough to build everything else, and R's core follows that pattern: most of what feels "built in" is an ordinary R function, and even `+` can be called as `` `+`(1, 2) ``. That uniformity comes from Scheme.
 
-Lisp and Scheme offered powerful ways to express computation. But a statistician working through an experiment needed tools for a more immediate task: organizing measurements, fitting models, and plotting results. Building those tools from scratch could become a project of its own. There was room for a language that made the everyday work of statistics easier.
+A statistician working through an experiment, though, needed tools for a more immediate task: organizing measurements, fitting models, and plotting results. Building those tools from scratch could become a project of its own.
 
 
 ## S makes it practical {#sec-s-language}
@@ -84,7 +82,7 @@ In 1976, doing statistics at Bell Labs meant writing a Fortran program that call
 
 That spring, John Chambers\index{Chambers, John} and three colleagues began meeting to work out how to shorten that cycle. They wanted statisticians to be able to type a command, see the result, and ask the next question while it was still fresh in their minds. The first working version of S\index{S language} ran that same year as an interactive front end to the Fortran library.
 
-Over the next two decades, S grew into a full programming language. Its design began with the way statisticians worked with data. Try this:
+Over the next two decades, S grew into a full programming language. Try this:
 
 ```{r}
 temperatures <- c(72, 85, 61, 90, 78)
@@ -95,20 +93,20 @@ One expression subtracts 32 from all five numbers. In Fortran or C, you would no
 
 Other choices from S are visible in R scripts too. S used `<-` for assignment, leaving `=` for named arguments in function calls. It allowed functions to be stored in variables, passed as arguments, and returned as results. R inherited both features, along with S's approach to working with values without routinely changing the originals\index{copy-on-modify}.
 
-S eventually became the basis of the commercial product S-PLUS. In 1998, it won the ACM Software System Award, the same award given to Unix, TeX, and the World Wide Web. But by then, a free alternative had begun with a conversation in Auckland. Their project would become R.
+S eventually became the basis of the commercial product S-PLUS. In 1998, it won the ACM Software System Award, the same award given to Unix, TeX, and the World Wide Web.
 
 
 ## R starts in Auckland {#sec-r-auckland}
 
-In 1991, two lecturers in the Department of Statistics at the University of Auckland were looking for better software for their Macintosh teaching lab. The available programs made data analysis feel like filing taxes, and they could not find a suitable commercial replacement. A corridor conversation about the problem grew into a decision to try building something themselves.
+In 1991, Ross Ihaka\index{Ihaka, Ross} and Robert Gentleman\index{Gentleman, Robert}, two lecturers in the Department of Statistics at the University of Auckland were looking for better software for their Macintosh teaching lab. The available programs made data analysis feel like filing taxes, and they could not find a suitable commercial replacement. A corridor conversation about the problem grew into a decision to try building something themselves.
 
-The two were Ross Ihaka\index{Ihaka, Ross} and Robert Gentleman\index{Gentleman, Robert}. Ihaka had studied at Berkeley and knew S well; Gentleman shared his interest in statistical computing. They began with a small interpreter inspired by Scheme, then gave it S's familiar syntax and added the tools they needed for statistics. They named it R, a play on their first initials and a nod to S.
+Ihaka had studied at Berkeley and knew S well; Gentleman shared his interest in statistical computing. They began with a small interpreter inspired by Scheme, then gave it S's familiar syntax and added the tools they needed for statistics. They named it R, a play on their first initials and a nod to S.
 
 R grew to resemble S more and more, but retained a different system for managing memory and Scheme's rule for looking up names. Eventually, it would develop its own package system too.
 
 They shared early copies in 1993. Two years later, Martin Mächler at ETH Zurich convinced them to release the source code under the GNU General Public License. That decision opened development to anyone willing to contribute. A core development group formed, CRAN started collecting contributed packages, and a project begun for one teaching lab grew into a tool used in universities around the world.
 
-R looks much like S on the surface, but some of its deepest design choices come from Scheme. So which pieces came from where?
+R looks much like S on the surface, but some of its deepest design choices come from Scheme.
 
 
 ## What R inherited {#sec-what-r-inherited}
@@ -117,7 +115,7 @@ Here is the chain, and what each link contributed:
 
 | Ancestor | Year | What R inherited |
 |---|---|---|
-| Church's lambda calculus | 1936 | Everything is an expression. Functions take arguments and return values. |
+| Church's lambda calculus | 1932 | Everything is an expression. Functions take arguments and return values. |
 | Lisp | 1958 | Functions as data. Code as data. Garbage collection. |
 | Scheme | 1975 | Lexical scoping. Minimalism. Taking lambda calculus seriously. |
 | S | 1976 | Vectorized operations. Interactive data analysis. `<-` assignment. Copy-on-modify. Formula objects. |
@@ -138,4 +136,4 @@ These ideas come together in a small R function. You can store a function in a v
 
 R also remembers where a function was defined. When a function needs a name that isn't defined inside it, that tells R where to look.
 
-We'll explore these ideas throughout the book. First, we'll start with expressions: pieces of R code that produce a value.
+The next chapter starts with expressions: pieces of R code that produce a value.

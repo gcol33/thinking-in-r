@@ -5,21 +5,21 @@
 source(here::here("_common.R"))
 ```
 
-By 1930, the dream was close. For three centuries, each generation of mathematicians had made precise what the previous one had assumed. First numbers, then inference, and finally proof itself. The goal was a mechanical method to settle any mathematical question: feed in a statement, follow the rules, get the answer.
+By 1930, mathematicians believed they were close to a mechanical method that could settle any mathematical question: feed in a statement, follow the rules, get the answer. Leibniz had imagined such a method in 1679. In 1872 Richard Dedekind built the real numbers out of the rational numbers alone, and between 1910 and 1913 Alfred North Whitehead and Bertrand Russell derived arithmetic from logic in *Principia Mathematica*, one formal step at a time, taking several hundred pages to reach 1 + 1 = 2.
 
-The greatest living mathematician had spent thirty years organizing this effort into a single program. He needed to show that every true statement had a proof, and that no proof ever led to a contradiction. Establish both, and any question could be settled by turning a crank.
+David Hilbert\index{Hilbert, David}, the greatest living mathematician, had spent thirty years organizing this effort into a single program. He needed to show that every true statement had a proof, and that no proof ever led to a contradiction. Establish both, and any question could be settled by turning a crank.
 
-He stood before a packed hall in Königsberg and declared it would be done. *Wir müssen wissen. Wir werden wissen.* We must know. We shall know. His name was David Hilbert\index{Hilbert, David}.
+He stood before a packed hall in Königsberg and declared it would be done. *Wir müssen wissen. Wir werden wissen.* We must know. We shall know.
 
-But could the machinery of proof deliver everything Hilbert hoped for? The following year, a twenty-five-year-old logician in Vienna, Kurt Gödel\index{Gödel, Kurt}, showed that even arithmetic contained truths its own rules could not prove.
+In 1931, a twenty-five-year-old logician in Vienna, Kurt Gödel\index{Gödel, Kurt}, showed that even arithmetic contained truths its own rules could not prove.
 
-He had found something the machinery could not touch. Take a consistent formal system whose rules can be mechanically checked and which is rich enough to express basic arithmetic. You can construct a sentence inside it which says, in effect, *I cannot be proved here*. If the system proved it, the system would contradict itself. So the sentence cannot be proved there, and what it says is true. The rules leave a truth beyond their reach.
+Take a consistent formal system whose rules can be mechanically checked and which is rich enough to express basic arithmetic. You can construct a sentence inside it which says, in effect, *I cannot be proved here*. If the system proved it, the system would contradict itself. So the sentence cannot be proved there, and what it says is true. The rules leave a truth beyond their reach.
 
-Add more rules, and the new system has a new such sentence; add more again, and so does that one. As long as the rules remain consistent and mechanically checkable, some true statements about arithmetic will remain beyond their reach. Kurt Gödel had found a boundary nobody knew existed.
+Add more rules, and the new system has a new such sentence; add more again, and so does that one. As long as the rules remain consistent and mechanically checkable, some true statements about arithmetic will remain beyond their reach.
 
-But the absence of a proof left a question open. Could a procedure tell us whether to keep searching or stop because no proof existed? To answer that, mathematicians first had to make precise what they meant by a *mechanical procedure*: a sequence of steps that could be followed without thought. What does it mean to compute?\index{computation}
+But could a procedure tell us whether to keep searching for a proof or stop because none existed? To answer that, mathematicians first had to make precise what they meant by a *mechanical procedure*: a sequence of steps that could be followed without thought. What does it mean to compute?\index{computation}
 
-In 1936, two mathematicians gave strikingly different answers. One imagined a machine: a paper tape, a reading head, a finite list of rules. The other described computation using functions, in a language with only three kinds of expression. Their approaches looked nothing alike, yet they turned out to have the same computational reach. Modern computing would inherit both.
+In 1936, two mathematicians gave strikingly different answers. One imagined a machine: a paper tape, a reading head, a finite list of rules. The other described computation using functions, in a language with only three kinds of expression. Their approaches looked nothing alike, yet they turned out to have the same computational reach.
 
 ***
 
@@ -66,7 +66,7 @@ It was the same number.
 
 ## Instructions and state {#sec-turing}
 
-Mr. Tape and Mr. State are a computing machine. In 1936, a young mathematician at Cambridge gave their method a precise form: read a symbol, update a state, move to the next. His name was Alan Turing\index{Turing, Alan}. He would help the Allies win the Second World War by breaking German Enigma messages, become known as a father of modern computing, and remain a hero to generations of programmers.
+Mr. Tape and Mr. State are a computing machine. In 1936, Alan Turing\index{Turing, Alan}, a young mathematician at Cambridge, gave their method a precise form: read a symbol, update a state, move to the next. He would help the Allies win the Second World War by breaking German Enigma messages, become known as a father of modern computing, and remain a hero to generations of programmers.
 
 A Turing machine\index{Turing machine} *does* things: it reads, writes, moves, changes. It has memory (the tape), and that memory changes over time. A program, in this view, is a sequence of instructions that progressively modify stored values until the answer emerges.
 
@@ -82,8 +82,6 @@ return total
 `total` starts at 0, becomes 3, becomes 8, becomes 10, becomes 18. Mr. Tape read the numbers; Mr. State held the running total, forgetting each previous value the moment the next one arrived. The variable *varies*; the answer lives in its final state.
 
 Turing's tape was an abstraction. ENIAC, built a decade later at the University of Pennsylvania, was not. It weighed thirty tons. To program it, you walked between cabinets and rewired plugboards by hand, instruction by instruction, switch by switch, the machine's "memory" a literal physical configuration of cables. Every popular language since has inherited that picture, even when they hid the cables. A variable is still a box. A program is still a sequence of things you do to what's inside it.
-
-So is that what computation *is*?
 
 ![Two models of computation: a Turing machine mutates state step by step; Church's lambda calculus reduces an expression to a value.](../images/turing_vs_church.svg){#fig-turing-vs-church width=75%}
 
@@ -101,9 +99,9 @@ sum([3, 5, 2, 8])
 = 18
 ```
 
-The first steps expand `sum`; the next carry out the additions, until only 18 is left. No running total is stored and updated. Each expression\index{expression} is replaced by another. Replacement instead of changing memory, and yet the same answer as Mr. Tape and Mr. State. Can replacement alone match their unlimited reading and rewriting power?
+The first steps expand `sum`; the next carry out the additions, until only 18 is left. No running total is stored and updated. Each expression\index{expression} is replaced by another. Replacement instead of changing memory, and yet the same answer as Mr. Tape and Mr. State.
 
-The second of the two 1936 answers came from Princeton, from a logician who would become Turing's doctoral advisor later that year. His name was Alonzo Church\index{Church, Alonzo}. His notation had no tape and no mutable memory. You wrote down an expression, something like `(λx. x + 1)(5)`, and simplified it: substitute `5` for `x`, and what remains is `5 + 1`, or `6`. The numbers and addition are familiar shorthand; underneath, the notation has just three ingredients. It has variables, it has functions (`λx. x + 1` means *take `x`, return `x + 1`*), and it has function application: writing one expression next to another to apply it. Church called it the *lambda calculus*\index{lambda calculus}. Even numbers and arithmetic can be built from those three ingredients.
+The second of the two 1936 answers came from Princeton, from Alonzo Church\index{Church, Alonzo}, a logician who would become Turing's doctoral advisor later that year. His notation had no tape and no mutable memory. You wrote down an expression, something like `(λx. x + 1)(5)`, and simplified it: substitute `5` for `x`, and what remains is `5 + 1`, or `6`. The numbers and addition are familiar shorthand; underneath, the notation has just three ingredients. It has variables, it has functions (`λx. x + 1` means *take `x`, return `x + 1`*), and it has function application: writing one expression next to another to apply it. Church called it the *lambda calculus*\index{lambda calculus}. Even numbers and arithmetic can be built from those three ingredients.
 
 Turing proved that this tiny grammar can compute exactly the same class of functions as his machine. Everything the machine can do, pure expression can do without a single mutable cell.
 
@@ -142,9 +140,9 @@ sum(scores > 70)
 
 One line. `scores > 70` produces a vector of `TRUE` and `FALSE` values; `sum()` treats these as 1 and 0 and adds them up. One expression produces a value, which becomes the input to another.
 
-Both give the answer 4. In the loop, you keep track of the count as it changes. In the expression, you combine operations that return values. The idea from 1936 is already here, in your first line of R.
+Both give the answer 4. In the loop, you keep track of the count as it changes. In the expression, you combine operations that return values.
 
-The same shape runs through the rest of the language. `if/else` produces a value, so you can assign its result directly:
+`if/else` also produces a value, so you can assign its result directly:
 
 ```r
 y <- if (x > 0) "positive" else "negative"
@@ -162,6 +160,6 @@ data |> filter(x > 5) |> summarize(mean(y))
 
 Read this as: take the data, keep the rows where `x > 5`, then calculate the mean of `y` for those rows.
 
-Each of these gets its own chapter (@sec-expressions-names, @sec-vectors, @sec-functions-are-values, @sec-pipes-and-composition). They share a way of thinking: expressions produce values, functions transform them, and functions can themselves be values. The shape is Mr. Fold's.
+Each of these gets its own chapter (@sec-expressions-names, @sec-vectors, @sec-functions-are-values, @sec-pipes-and-composition). Expressions produce values, functions transform them, and functions can themselves be values. The shape is Mr. Fold's.
 
-But how did Church's notation, devised before the first electronic computers, end up inside a language used by statisticians? @sec-family-tree follows the story through Lisp and Scheme to R, where those ideas met the statistical tradition of S.
+@sec-family-tree follows the story through Lisp and Scheme to R, where those ideas met the statistical tradition of S.

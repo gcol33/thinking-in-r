@@ -28,7 +28,7 @@ Each one has a length, and the length is 1. `42` is a numeric vector\index{vecto
 
 S (@sec-s-language), the language R descends from, was designed for statistical computing, where you often work with whole columns of data. You might have hundreds of temperature readings and want to convert them all from Celsius to Fahrenheit. Vectors let you write that calculation once and apply it to every reading. R inherited this design: arithmetic and comparisons work element by element along a vector.
 
-`x * 2` works the same whether `x` has one element or a million, because `x` is always a vector and R needs no special case for scalars. But how do you build them?
+`x * 2` works the same whether `x` has one element or a million, because `x` is always a vector and R needs no special case for scalars.
 
 
 ## Atomic vectors {#sec-atomic-vectors}
@@ -94,7 +94,7 @@ typeof(TRUE)
 
 These are the four atomic types you will use most often. `double`\index{double} stores numbers in floating-point form, including `42` by default. To write an `integer`\index{integer}, add an `L` suffix: `42L`. `character` stores text, and `logical` stores `TRUE` or `FALSE`. Two further types, `complex` and `raw`, are used for specialized work.
 
-Every element in an atomic vector must have the same type. What happens if you combine values of different types?
+Every element in an atomic vector must have the same type.
 
 
 ### Exercises {.unnumbered}
@@ -118,9 +118,9 @@ R converted the numbers to text. No warning, no error. This is called *coercion*
 c(TRUE, 1, "hello")
 ```
 
-`TRUE` became `"1"` (first promoted to the integer 1, then to the string `"1"`), and `1` became `"1"`.
+`TRUE` became `"TRUE"` and `1` became `"1"`: each value was converted directly to text.
 
-This hierarchy explains a trick from Chapter 1 that might have seemed like magic. `sum(scores > 70)` works because `scores > 70` produces a logical vector, and `sum()` coerces the logicals to numbers: `TRUE` becomes 1, `FALSE` becomes 0, so the count of passing values falls out automatically:
+`sum(scores > 70)` works because `scores > 70` produces a logical vector, and `sum()` coerces the logicals to numbers: `TRUE` becomes 1, `FALSE` becomes 0, so the count of passing values falls out automatically:
 
 ```{r}
 x <- c(65, 82, 71, 90, 55, 78)
@@ -192,14 +192,14 @@ Even `√` is not a primitive. Start with a rough guess and improve it over and 
 √x = iterate(λguess. (guess + x / guess) / 2, x)
 ```
 
-Apply the refinement function `λguess. (guess + x / guess) / 2` repeatedly and the result converges to `√x`. Square root reduces to division, addition, and repeated application of a lambda, which are themselves reducible further. At every level, the building blocks are functions applied to arguments.
+Apply the refinement function `λguess. (guess + x / guess) / 2` repeatedly and the result converges to `√x`. Square root reduces to division, addition, and repeated application of a lambda, which are themselves reducible further.
 
-In practice, R calls C's `sqrt()`, which on modern CPUs maps to a hardware instruction. The chip uses a lookup table for a rough estimate, then refines it with the same `(guess + x / guess) / 2` step, finishing in 10-20 clock cycles. The abstraction and the silicon converge on the same algorithm.
+In practice, R calls C's `sqrt()`, which on modern CPUs maps to a hardware instruction. The chip uses a lookup table for a rough estimate, then refines it with the same `(guess + x / guess) / 2` step, finishing in 10-20 clock cycles.
 :::
 
 ::: {.callout-note collapse="true"}
 ## Apply inside, preserve outside
-`sqrt` applied to a five-element vector returns a five-element vector; the function changes the contents, but the container keeps its shape. A structure that lets a function be mapped over it this way is called a *functor*. Vectors are functors, lists are functors (via `lapply`), and data frame columns are functors (via `mutate`). The word comes from category theory, but the idea is concrete: apply inside, preserve outside.
+`sqrt` applied to a five-element vector returns a five-element vector; the function changes the contents, but the container keeps its shape. A structure that lets a function be mapped over it this way is called a *functor*. Vectors are functors, lists are functors (via `lapply`), and data frame columns are functors (via `mutate`). The word comes from category theory.
 :::
 
 Every line of code in this chapter has run on the same substitution: names replaced by their values in `c(morning, afternoon)`, one function replaced by five applications in `sqrt(c(1, 4, 9, 16, 25))`, and in both cases an expression reduced to a value.
@@ -279,7 +279,7 @@ x[2] <- 99
 x
 ```
 
-The assignment updates the second element of `x`. If another name refers to the same vector, R copies it before making the change, so the other name retains the original values. This is copy-on-modify, introduced in @sec-names-binding. When R can safely modify a vector in place, it may avoid the copy. Next, we'll look at vectors with missing values.
+The assignment updates the second element of `x`. If another name refers to the same vector, R copies it before making the change, so the other name retains the original values. This is copy-on-modify, introduced in @sec-names-binding. When R can safely modify a vector in place, it may avoid the copy.
 
 
 ### Exercises {.unnumbered}
@@ -298,14 +298,14 @@ readings <- c(23.1, NA, 22.5, 24.0, NA, 23.8)
 readings
 ```
 
-`NA` is not zero, and it is not an empty string. It means "I don't know." And that uncertainty is contagious: any computation involving an unknown value produces an unknown result.
+`NA` is not zero, and it is not an empty string. It means "I don't know." Most computations involving an unknown value produce an unknown result.
 
 ```{r}
 sum(readings)
 mean(readings)
 ```
 
-R is being honest. If you don't know some of the values, you don't know the sum. If you want to ignore the missing values, you have to say so explicitly:
+If you don't know some of the values, you don't know the sum. If you want to ignore the missing values, you have to say so explicitly:
 
 ```{r}
 sum(readings, na.rm = TRUE)
@@ -342,10 +342,8 @@ In Haskell, the possibility of absence is built into the type system as `Maybe`.
 
 Rust adopted the same idea. Its equivalent of `Maybe` is called `Option`: a value is `Some(42)` or `None`, and `None.map(f)` returns `None`. The compiler rejects any code that forgets to check whether a value is present.
 
-R's approach is looser: nothing stops you from ignoring `NA`, and you will not find out until your results look wrong. The underlying rule is the same.
+R's approach is looser: nothing stops you from ignoring `NA`, and you will not find out until your results look wrong.
 :::
-
-What happens when we apply these operations to 344 measurements, some of which are missing?
 
 
 ### Exercises {.unnumbered}

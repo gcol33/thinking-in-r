@@ -7,11 +7,13 @@ source(here::here("_common.R"))
 
 You have written a function that computes a rate from two columns of a data frame. Someone passes it a data frame where one column is character instead of numeric. R does not crash; `mean()` on a character vector returns `NA` with a warning, and your function divides `NA` by a number and returns `NA`. The warning scrolls past in a long pipeline. The `NA` propagates through `mutate()`, `summarise()`, `left_join()`, and into a CSV that feeds a report. Three weeks later a collaborator asks why half the rates in the report are missing. You trace it back to a column that was read as character because one cell contained the string `"N/A"`.
 
-Every line of code between the bad input and the discovery was wasted work. The function that produced the `NA` could have stopped the pipeline in the first line, with a message that said exactly what went wrong. It didn't, because nobody wrote that check. This was the problem a young man faced in the 1980s while working at Électricité de France, where a wrong number in a pipeline could mean a miscalculated load on a reactor.
+Every line of code between the bad input and the discovery was wasted work. The function that produced the `NA` could have stopped the pipeline in the first line, with a message that said exactly what went wrong. It didn't, because nobody wrote that check.
 
-After nine years of watching functions accept garbage and hand it downstream, he left and decided to build a programming language where that could not happen. His name was Bertrand Meyer\index{Meyer, Bertrand}; the language he was building was called Eiffel\index{Eiffel (language)}, which was defined by one central idea he called *Design by Contract*\index{Design by Contract}. It was simple: every function states a precondition\index{precondition} (what must be true before it runs) and a postcondition\index{postcondition} (what it guarantees after it runs). It also states an invariant\index{invariant}: what stays true throughout. If a precondition fails, the caller broke the deal. If a postcondition fails, the function broke it. Either way, execution stops with a message that names the broken obligation.
+Bertrand Meyer\index{Meyer, Bertrand} spent nine years at Électricité de France, where he led a group responsible for programming tools and libraries. In 1985, when he and his colleagues started a software company, they wanted to build an editor. They couldn't find an object-oriented programming environment that suited them, so Meyer began designing a language of his own.
 
-R has no contract\index{contract} syntax. But `stop()` at the top of a function is a precondition, `stopifnot()`\index{stopifnot()} before the return value is a postcondition, and the validator in a constructor/validator/helper pattern (@sec-s3-classes-properly) is a class invariant. The tools are manual; the discipline is the same. State your assumptions, halt the moment one is violated, and make the error message say what went wrong.
+The language, Eiffel\index{Eiffel (language)}, was defined by one central idea he called *Design by Contract*\index{Design by Contract}. A function can state a precondition\index{precondition} (what must be true before it runs) and a postcondition\index{postcondition} (what it guarantees after it runs). A class can also state an invariant\index{invariant}, a condition that must hold once an object has been created and after each public operation on it. If a precondition fails, the caller broke the deal. If a postcondition fails, the function broke it. With checking enabled, either failure signals an error that identifies the broken obligation.
+
+R has no contract\index{contract} syntax. But `if` and `stop()` at the top of a function is a precondition, `stopifnot()`\index{stopifnot()} before the return value is a postcondition, and the validator in a constructor/validator/helper pattern (@sec-s3-classes-properly) is a class invariant. State your assumptions, halt the moment one is violated, and make the error message say what went wrong.
 
 
 ## The case for validation {#sec-case-for-validation}
@@ -45,16 +47,20 @@ add_tax("42", 0.2)
 
 Check inputs at the boundary, where data enters your function, not in the guts where it is consumed. The principle is short: *fail fast, fail loud, fail clear*\index{defensive programming}.
 
-R has no static types and no compile-time checks. Every precondition you want enforced must be enforced by code you write. That sounds like a burden, but it has an upside: every assumption is visible in the function body when you revisit it six months later. `if (!is.numeric(price)) stop(...)` is verbose, but it is also impossible to miss, and it forces the caller to deal with the problem before the bad value propagates through fifty lines of downstream code.
+R has no static type declarations for function arguments. Every precondition you want enforced must be enforced by code you write. Every assumption is visible in the function body when you revisit it six months later. `if (!is.numeric(price)) stop(...)` is verbose, but it is also impossible to miss, and it forces the caller to deal with the problem before the bad value propagates through fifty lines of downstream code.
 
 ::: {.callout-note collapse="true"}
 ## Two missing checks
-On 4 June 1996, 37 seconds into its first flight, the Ariane 5 rocket converted a 64-bit float holding its horizontal velocity into a 16-bit signed integer. Ariane 4 had flown for years with that conversion, and its velocities had always fit. Ariane 5 flew faster; the value overflowed, the guidance computer shut down, and the rocket and its payload, worth about 500 million euros, were destroyed. The conversion had been left unprotected on purpose, to keep the processor load down. A study of seven NASA spacecraft, published in 2004, found the same shape in a quieter setting: most safety-critical software changes after launch added handling for situations the original requirements had never mentioned. The requirements had rarely been wrong; they had been incomplete. When your function returns `NA` instead of stopping on bad input, it is in the same category.
+On 4 June 1996, about 30 seconds into its first flight, the Ariane 5 rocket tried to convert a 64-bit float calculated from its horizontal velocity into a 16-bit signed integer. Ariane 4 had flown for years with that conversion, and the engineers expected the value to fit. The conversion had been left unprotected on purpose, to keep the processor load down. Ariane 5 flew faster horizontally, the value overflowed, and both navigation computers shut down. The main computer interpreted diagnostic information as flight data and steered the rocket off course. The rocket and its payload, worth an estimated \$500 million, were destroyed.
+
+A study of seven NASA spacecraft, published in 2004, found the same shape in a quieter setting: changes to flight software after launch often added handling for situations the original requirements had never mentioned. When your function returns `NA` instead of stopping on bad input because nobody thought to require a check, it is in the same category.
 :::
 
 ::: {.callout-note collapse="true"}
 ## The type theory connection
-A `stop()`\index{assertion} that fires on wrong input is a runtime proof by contradiction: "if this value were numeric, execution would continue; it isn't, so we halt." The Curry-Howard correspondence formalizes this: types are propositions, programs are proofs, and a function with signature `A -> B` is a proof that "if A then B." Dependently typed languages (Idris, Agda) encode preconditions in the type system itself, making runtime `stop()` calls unnecessary. R sits at the opposite end of that spectrum. The question both approaches answer is the same: "what must hold for this computation to be sound?"
+In R you check a precondition like `is.numeric(price)` when the function runs.
+
+Under the Curry-Howard correspondence (@sec-programs-and-proofs), types are propositions, programs are proofs, and a function with signature `A -> B` is a proof that "if A then B." Dependently typed languages (Idris, Agda) encode preconditions in the type system itself, making runtime checks for those conditions unnecessary. For example, a function that returns the first element of a list can require a proof that the list is non-empty.
 :::
 
 
@@ -78,7 +84,7 @@ divide(10, 0)
 
 ```{r}
 safe_log <- function(x) {
-  if (any(x <= 0)) warning("non-positive values replaced with NA")
+  if (any(x <= 0, na.rm = TRUE)) warning("non-positive values replaced with NA")
   x[x <= 0] <- NA
   log(x)
 }
@@ -97,7 +103,7 @@ load_data <- function(path) {
 }
 ```
 
-The decision rule: if the result would be wrong, `stop()`. If the result is correct but surprising, `warning()`. If you are just providing status, `message()`. But where exactly is the line between "surprising" and "wrong"?
+The decision rule: if the result would be wrong, `stop()`. If the result is correct but surprising, `warning()`. If you are just providing status, `message()`.
 
 ::: callout-tip
 ## Opinion
@@ -107,7 +113,7 @@ Never use `warning()` when you should use `stop()`. A warning that scrolls past 
 
 ## Writing informative errors {#sec-informative-errors}
 
-The difference between a helpful error and a frustrating one is the difference between ten seconds of debugging and ten minutes. Most of the gap comes down to one thing: does the message tell you what was expected and what was received?
+A helpful error message tells you what was expected and what was received.
 
 ```{r}
 #| eval: false
@@ -124,9 +130,9 @@ stop(sprintf(
 ))
 ```
 
-Say what was *expected*, say what was *received*. The caller should be able to fix the problem without reading your source code.
+The caller should be able to fix the problem without reading your source code.
 
-`stopifnot()` is base R's assertion function, terse and good for internal checks where you trust the caller to interpret the output:
+An *assertion*\index{assertion} is a statement you expect to be true at a particular point in your code. `stopifnot()` is base R's assertion function, terse and good for internal checks where you trust the caller to interpret the output:
 
 ```{r}
 #| error: true
@@ -153,7 +159,7 @@ normalize <- function(x) {
 normalize("abc")
 ```
 
-Named `stopifnot()` gives you the conciseness of assertions with messages you control. For functions that other people will call, this is the minimum standard. But what happens when you have ten arguments to validate, each with its own type, range, and length constraint?
+Named `stopifnot()` gives you the conciseness of assertions with messages you control. For functions that other people will call, this is the minimum standard.
 
 
 ### Exercises {.unnumbered}
@@ -176,7 +182,7 @@ Named `stopifnot()` gives you the conciseness of assertions with messages you co
 
 ## Common validation patterns {#sec-validation-patterns}
 
-A function that expects a numeric scalar but receives a character vector of length three will fail somewhere. The question is where. This function checks everything it depends on before doing any work:
+A function that expects a numeric scalar but receives a character vector of length three will fail somewhere. This function checks its inputs before calculating the share of the total that comes from the `n` largest values:
 
 ```{r}
 #| error: true
@@ -184,13 +190,21 @@ top_n_share <- function(x, n) {
   if (is.null(x)) stop("x must not be NULL")
   if (!is.numeric(x)) stop(sprintf("x must be numeric, got %s", class(x)[1]))
   if (anyNA(x)) stop("x must not contain NA values")
-  if (length(n) != 1 || n < 1) stop("n must be a single positive number")
-  sum(sort(x, decreasing = TRUE)[seq_len(n)]) / sum(x)
+  if (any(x < 0)) stop("x must not contain negative values")
+  total <- sum(x)
+  if (!is.finite(total) || total == 0) stop("x must have a finite, positive sum")
+  if (!is.numeric(n) || length(n) != 1 || !is.finite(n) ||
+      n < 1 || n != floor(n) || n > length(x)) {
+    stop("n must be a single integer between 1 and length(x)")
+  }
+  sum(sort(x, decreasing = TRUE)[seq_len(n)]) / total
 }
 
 top_n_share(c(5, 3, 2), 2)
 top_n_share(c(5, NA, 2), 2)
 ```
+
+We compare `n` with `floor(n)`, which rounds down to the nearest integer, because `seq_len(1.5)` would quietly give us just one position.
 
 The same four kinds of check come up in almost every function: the type (`is.numeric()`, `is.character()`, `is.data.frame()`), the length (`length(x) == 1` for a scalar, `length(x) > 0` for a non-empty input), the range (`x > 0`, or `x >= 0 && x <= 1` for a probability), and the two absences, `is.null(x)` and `anyNA(x)`. A function that reads a file adds `file.exists(path)` before it opens anything:
 
@@ -199,7 +213,7 @@ The same four kinds of check come up in almost every function: the type (`is.num
 if (!file.exists(path)) stop(sprintf("file not found: %s", path))
 ```
 
-One more check comes up so often that base R has a function for it. When an argument is a string chosen from a fixed set of options, list the options in the signature and let `match.arg()` compare against them:
+When an argument is a string chosen from a fixed set of options, list the options in the function signature (the argument list and its defaults) and let `match.arg()` compare against them:
 
 ```{r}
 my_summary <- function(x, method = c("mean", "median", "trimmed")) {
@@ -221,18 +235,18 @@ my_summary(1:10, "tri")
 my_summary(1:10, "xyz")
 ```
 
-`match.arg()` did three things. With no `method` supplied it picked the first option, so `my_summary(1:10)` used `"mean"`. It accepted `"tri"` as a partial match for `"trimmed"`. And it rejected `"xyz"` with a message that lists the valid options, which is why it is preferred over a hand-written `%in%` check: the choices live in the function signature, where `?my_summary` shows them, and the error repeats them. But all of these patterns share a problem: writing them out by hand, over and over, for every function in a package.
+`match.arg()` did three things. With no `method` supplied it picked the first option, so `my_summary(1:10)` used `"mean"`. It accepted `"tri"` as a partial match for `"trimmed"`. And it rejected `"xyz"` with a message that lists the valid options, which is why it is preferred over a hand-written `%in%` check: the choices live in the function signature, where `args(my_summary)` shows them, and the error repeats them.
 
 
 ### Exercises {.unnumbered}
 
-1. Write a function `rescale()` that takes a numeric vector `x` and a `method` argument accepting `"minmax"` or `"zscore"`. Use `match.arg()` for validation. Test that partial matching works.
+1. Write a function `rescale()` that takes a numeric vector `x` and a `method` argument accepting `"minmax"` or `"zscore"`. For `"minmax"`, subtract the minimum and divide by the range (maximum minus minimum). For `"zscore"`, subtract the mean and divide by the standard deviation. Use `match.arg()` for validation. Test that partial matching works.
 
-2. Add validation to the following function using `stopifnot()` or `if`/`stop()`. Check that `data` is a data frame, `n` is a single positive integer, and `col` is a string that exists as a column name.
+2. Add validation to the following function using `stopifnot()` or `if`/`stop()`. Check that `data` is a data frame, `n` is a single positive integer no greater than the number of rows, and `col` is a string that exists as a column name.
 
     ```r
     top_rows <- function(data, col, n = 5) {
-      data[order(data[[col]], decreasing = TRUE), ][seq_len(n), ]
+      data[order(data[[col]], decreasing = TRUE)[seq_len(n)], , drop = FALSE]
     }
     ```
 
@@ -279,9 +293,9 @@ For package code with many validated arguments, `checkmate` pays for itself in r
 
 ## `tryCatch()` and error handling {#sec-trycatch}
 
-Everything so far has been about signalling your own errors. But sometimes the error comes from somewhere else: a file that doesn't exist, a web API that times out, a parsing function that chokes on malformed input. You need to *catch* those errors and decide what to do about them.
+Most of the discussion so far has been about signalling your own errors. But sometimes the error comes from somewhere else: a file that doesn't exist, a web API that times out, a parsing function that chokes on malformed input. You need to *catch* those errors and decide what to do about them.
 
-`tryCatch()`\index{tryCatch()} catches an error, warning, or message and runs a handler:
+`tryCatch()`\index{tryCatch()} catches an error, warning, or message and runs a *handler*, a function you supply:
 
 ```{r}
 result <- tryCatch(
@@ -292,7 +306,9 @@ result <- tryCatch(
 result
 ```
 
-Instead of crashing, `log("a")` returns `NA`. The error handler receives the condition object `e` and returns a fallback value. This is *recovery*: you know an error might happen, and you have a plan for it.
+Instead of crashing, `tryCatch()` returns `NA`. The error handler receives an object `e` describing the error and returns a fallback value. This is *recovery*: you know an error might happen, and you have a plan for it.
+
+Errors, warnings and messages are all *conditions*\index{condition}, and `tryCatch()` can take a handler for each. Even for a warning or a message, once a handler runs, R leaves the expression it was evaluating.
 
 `try()` is a simpler wrapper that returns the result on success, or an object of class `"try-error"` on failure:
 
@@ -303,7 +319,7 @@ class(result)
 
 `try()` is convenient for quick scripts, but `tryCatch()` lets you run a handler and catch warnings and messages, not just errors.
 
-For functional programming, `purrr::safely()` wraps a function to make it error-tolerant. It returns a list with `$result` and `$error`, designed for use with `map()` when applying a function that might fail on some elements:
+For functional programming, `purrr::safely()` wraps a function to make it error-tolerant. The wrapped function returns a list with `$result` and `$error`, designed for use with `map()` when applying a function that might fail on some elements:
 
 ```{r}
 safe_log <- purrr::safely(log)
@@ -311,16 +327,16 @@ safe_log(10)
 safe_log("a")
 ```
 
-`purrr::possibly()` is a variation: it returns a default value on failure instead of the `$result`/`$error` list. Errors, warnings and messages are all *conditions*\index{condition}, and `tryCatch()` can take a handler for each.
+`purrr::possibly()` is a variation: it returns a default value on failure instead of the `$result`/`$error` list.
 
 ::: {.callout-note collapse="true"}
 ## Let it crash
-In the mid-1980s a team at Ericsson was looking for a language to program telephone switches, machines expected to run for years without a restart. The language they built, Erlang, takes the opposite approach to this chapter: instead of validating inputs so that a process never fails, it lets processes crash and assigns a *supervisor* process to notice the crash and start a clean copy. Ericsson has claimed nine nines of availability, 99.9999999%, for one of its Erlang-based switches, though the figure comes from a customer's report on a single installation rather than a systematic measurement. `tryCatch()` is a mild version of the same idea: the error is expected, and there is a plan for it.
+In the mid-1980s a team at Ericsson was looking for a language to program telephone switches, machines expected to run for years without a restart. The language they built, Erlang, lets processes crash and assigns a *supervisor* process to notice the crash and start a clean copy. British Telecom reported nine nines of availability, 99.9999999%, in an initial trial of Ericsson's Erlang-based AXD 301 switch on a single network. `tryCatch()` is a mild version of the same idea: the error is expected, and there is a plan for it.
 :::
 
 ::: {.callout-note collapse="true"}
 ## Either and Result
-`tryCatch(expr, error = function(e) NA)` produces one of two shapes: the value of `expr`, or whatever the handler returns. Typed functional languages give that pair a name. Haskell's `Either` holds either an error or a result, Rust's `Result` does the same, and `purrr::safely()` is the R version: a list with a `$result` slot and an `$error` slot, exactly one of them filled.
+`tryCatch(expr, error = function(e) NA)` returns one of two values: the value of `expr`, or whatever the handler returns. Both can be `NA`. Haskell's `Either` holds either an error or a result, Rust's `Result` does the same, and `purrr::safely()` gives you a list with a `$result` and an `$error`. You can tell whether the call succeeded by checking whether `$error` is `NULL`.
 :::
 
 ::: callout-tip
@@ -333,7 +349,7 @@ Use `tryCatch()` when you have a recovery plan. Don't use it to silently swallow
 
 1. Write a function `safe_read` that takes a file path and returns the file contents (via `readLines()`), or `NULL` if the file doesn't exist. Use `tryCatch()`.
 
-2. Use `purrr::map()` and `purrr::possibly()` to apply `as.numeric()` to the list `list("1", "two", "3", "four")`. Use `NA` as the default.
+2. Use `purrr::map()` and `purrr::possibly()` to apply `as.numeric()` to the list `list("1", "two", "3", "four")`. Use `NA` as the default. Then change the default to `-1`. Why do you still get `NA`? Try adding the function `mean` as a fifth element.
 
 
 ## `rlang::abort()` and cli {#sec-rlang-abort}
@@ -342,11 +358,18 @@ Use `tryCatch()` when you have a recovery plan. Don't use it to silently swallow
 
 ```{r}
 #| eval: false
-rlang::abort(
-  message = "x must be positive",
-  class = "validation_error",
-  x = x
-)
+my_function <- function(x) {
+  if (x <= 0) {
+    rlang::abort(
+      message = "x must be positive",
+      class = "validation_error",
+      x = x
+    )
+  }
+  log(x)
+}
+
+x <- -1
 ```
 
 A caller can now catch `validation_error` specifically, while letting other errors propagate:
@@ -361,7 +384,7 @@ tryCatch(
 )
 ```
 
-The `cli` package takes this further. `cli::cli_abort()` produces structured, formatted error messages with bullets and inline markup:
+`cli::cli_abort()` produces structured, formatted error messages with bullets and inline markup:
 
 ```{r}
 #| eval: false
@@ -371,9 +394,9 @@ cli::cli_abort(c(
 ))
 ```
 
-The `"x"` prefix marks the main error; `"i"` marks informational context. `{.arg x}` and `{.cls ...}` are cli's inline formatting: they render the argument name and class with special styling in terminals that support it.
+The `"x"` prefix marks a failure; `"i"` marks informational context. `{.arg x}` and `{.cls ...}` are cli's inline formatting: they render the argument name and class with special styling in terminals that support it.
 
-If you have ever wondered why tidyverse error messages look so polished, with colored bullets and formatted argument names, `cli::cli_abort()` is the answer. You don't need cli-formatted errors in scripts, but knowing they exist helps you read the error messages that tidyverse packages produce.
+Tidyverse error messages get their colored bullets and formatted argument names from `cli::cli_abort()`. You don't need cli-formatted errors in scripts, but knowing they exist helps you read the error messages that tidyverse packages produce.
 
 `rlang` also provides `rlang::arg_match()`, a stricter alternative to `match.arg()`. It produces tidyverse-styled error messages and does *not* support partial matching, which makes it safer for package APIs where partial matching can cause subtle bugs.
 
@@ -386,7 +409,7 @@ If you have ever wondered why tidyverse error messages look so polished, with co
 
 ## Designing function interfaces {#sec-function-interface-design}
 
-Validation is downstream of design. A well-designed function is hard to misuse in the first place, which means much of your defensive code never needs to exist.
+A well-designed function is hard to misuse in the first place, which means much of your defensive code never needs to exist.
 
 Two ways of accepting a plot type:
 
@@ -403,15 +426,15 @@ my_plot <- function(data, type = "scatter") {
 }
 ```
 
-Both reject `"pie"`. The first version also tells the caller what the options are, in the signature and in the help page, before anything goes wrong. In the second the choices are hidden inside the body, and the caller has to read the source or trigger the error to discover them.
+Both reject `"pie"`. The first version also tells the caller what the options are, in the function signature, before anything goes wrong. In the second the choices are hidden inside the body, and the caller has to read the source to discover them.
 
-The same logic applies to defaults. If a function needs a file path to work, `path` gets no default; giving it `NULL` and checking for `NULL` inside the body is validation code that a required argument would have made unnecessary. Optional arguments get sensible defaults. The data argument goes first, so the function works in a pipe (`data |> my_func()`), and the modifiers come after.
+The same logic applies to defaults. If a function needs a file path to work, `path` gets no default; giving it `NULL` and checking for `NULL` inside the body is validation code that you can avoid when the caller omits the argument. An explicit `NULL` still needs a check. Optional arguments get sensible defaults. The data argument goes first, so the function works in a pipe (`data |> my_func()`), and the modifiers come after.
 
-Use `...` sparingly. If you use it, document what it accepts and where it gets forwarded, because a misspelled argument name disappears into `...` without an error, and a function that quietly drops `na.rm = TRUE` is one of R's most common sources of invisible bugs.
+Use `...` sparingly. If you use it, document what it accepts and where it gets forwarded, because a misspelled argument name disappears into `...` without an error, and a call like `mean(c(1, NA), na.mr = TRUE)` returns `NA` without a warning.
 
 An argument `x` that can be a vector, a data frame, or a formula is hard to validate and hard to document, because each accepted type needs its own branch. If you find yourself writing `if (is.data.frame(x)) ... else if (is.numeric(x)) ...`, consider splitting the function or using S3 dispatch.
 
-This connects to @sec-s3-and-s7: S7 properties with type declarations are validation built into the class definition. When you declare that a property must be a positive numeric scalar, invalid objects cannot exist. Validation at construction time, enforced by the type system, is the strongest form of defensive programming.
+This connects to @sec-s3-and-s7: S7 properties with type declarations are validation built into the class definition. The declared type of `mass` admits any double, including `-100`, so we needed a validator to check that the mass was positive. Validation at construction time, through types and validators, is the strongest form of defensive programming.
 
 ::: callout-tip
 ## Opinion

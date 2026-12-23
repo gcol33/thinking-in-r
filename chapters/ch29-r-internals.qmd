@@ -5,18 +5,16 @@
 source(here::here("_common.R"))
 ```
 
-What, exactly, is a vector?
+You have written thousands of vectors by now, filtered them, mapped functions over them, watched them copy themselves at surprising moments. But the object itself, the thing sitting in memory when you type `x <- c(1, 2, 3)`, has remained invisible. This chapter opens it up. We are going to look at the C structs that R allocates on the heap, the pointer arithmetic that makes vectorized operations fast, the reference counter that decides when copies happen, and the garbage collector that reclaims everything you abandon. None of this is necessary for writing good R, but it turns copy-on-modify, lazy evaluation, and lexical scoping from rules into consequences of one design.
 
-You have written thousands of them by now, filtered them, mapped functions over them, watched them copy themselves at surprising moments. But the object itself, the thing sitting in memory when you type `x <- c(1, 2, 3)`, has remained invisible. This chapter opens it up. We are going to look at the C structs that R allocates on the heap, the pointer arithmetic that makes vectorized operations fast, the reference counter that decides when copies happen, and the garbage collector that reclaims everything you abandon. None of this is necessary for writing good R, but it turns copy-on-modify, lazy evaluation, and lexical scoping from rules into consequences of one design.
-
-The vectorized operations come from S and the evaluation model from Scheme (@sec-family-tree told that story). What holds the two together in the C source is a single data structure.
+The vectorized operations come from S and lexical scoping from Scheme (@sec-family-tree told that story). What holds the two together in the C source is a single pointer type, `SEXP`.
 
 
 ## Stack and heap {#sec-stack-and-heap}
 
-When you write `x <- c(1, 2, 3)`, R allocates a block of memory, fills it with your three numbers, and stores a pointer to that block in the binding for `x`. When `x` goes out of scope and nothing else references it, R's garbage collector reclaims the block.
+When you write `x <- c(1, 2, 3)`, R allocates a block of memory, fills it with your three numbers, and stores a pointer to that block in the binding for `x`. A pointer holds a memory address. When `x` goes out of scope and nothing else references it, R's garbage collector reclaims the block.
 
-The block lives in the *heap*, the large region of memory where objects survive until something frees them: explicitly, in C, or when a garbage collector finds that nothing points to them any more, in R, Python, and Java. The other region is the *stack*: small, fast, and automatic. When you call a function, its bookkeeping (which function called which, where to return) goes on the stack and vanishes when the function returns. Every R object, without exception, lives on the heap; the stack holds only the record of who called whom.
+The block lives in the *heap*, the large region of memory where objects survive until something frees them: explicitly, in C, or when a garbage collector finds that they are no longer reachable, in R, Python, and Java. The other region is the *stack*: small, fast, and automatic. When you call a function, its bookkeeping (which function called which, where to return) goes on the stack and vanishes when the function returns. R objects live on the heap, so a vector you return from a function can outlive the call that created it.
 
 
 ## Every object is a SEXP {#sec-sexp}
@@ -28,9 +26,9 @@ x <- c(1.5, 2.5, 3.5)
 .Internal(inspect(x))
 ```
 
-Read the line left to right: a memory address, a type code (`14`) and its name (`REALSXP`), garbage-collector flags, a reference count (`REF(1)`), the length, and the three values. Every R object prints this way, because in R's C source every object is a `SEXP`\index{SEXP}: a pointer to a `SEXPREC`\index{SEXPREC} struct. The name stands for "S expression," inherited from Lisp.
+Read the line left to right: a memory address, a type code (`14`) and its name (`REALSXP`), garbage-collector flags, a reference count (`REF(n)`), the length, and the three values. In R's C source, a `SEXP`\index{SEXP} is a pointer to a `SEXPREC`\index{SEXPREC}, a C structure that groups several fields together. The name stands for "S expression," inherited from Lisp.
 
-The struct has two parts. The header is the same for every object: a type tag\index{type tag} (the SEXPTYPE, an integer saying whether this is an integer vector, a closure, an environment, and so on), the flags the garbage collector uses to track whether the object is reachable, the reference count\index{reference counting} that copy-on-modify consults, and a pointer to a pairlist\index{pairlist}\index{LISTSXP} of attributes (names, class, dim). The payload varies by type. For a numeric vector it is a contiguous block of C `double` values; for a closure it is three pointers (formals, body, environment); for an environment it is a frame of bindings plus a pointer to the parent. Every R object, from a single integer to a nested list of data frames, wears the same header; only the payload differs.
+The struct has two parts. The header is the same for every object: a type tag\index{type tag} (the SEXPTYPE, an integer saying whether this is an integer vector, a closure, an environment, and so on), the flags the garbage collector uses to track whether the object is reachable, the reference count\index{reference counting} that copy-on-modify consults, and a pointer to a pairlist\index{pairlist}\index{LISTSXP} of attributes (names, class, dim). The payload varies by type. For our vector it is a contiguous block of C `double` values; for a closure it is three pointers (formals, body, environment); for an environment it is a frame of bindings plus a pointer to the parent.
 
 ![The SEXPREC struct: a fixed-size header followed by a contiguous data array. `x + y` walks two arrays in lockstep with no pointer chasing.](../images/sexprec_layout.png){#fig-sexprec width=100%}
 
@@ -45,9 +43,9 @@ typeof(sum)
 typeof(mean)
 ```
 
-`typeof()`\index{TYPEOF()} returns the SEXPTYPE name as a string. The mapping between R concepts and SEXPTYPEs is direct:
+`typeof()`\index{TYPEOF()} returns R's name for the SEXPTYPE as a string. The mapping between R concepts and SEXPTYPEs is direct:
 
-| R concept          | SEXPTYPE   | C constant |
+| R concept          | R type     | C constant |
 |--------------------|------------|------------|
 | Integer vector     | `integer`  | `INTSXP`\index{INTSXP}   |
 | Double vector      | `double`   | `REALSXP`\index{REALSXP}  |
@@ -62,7 +60,7 @@ typeof(mean)
 | Language object    | `language` | `LANGSXP`  |
 | Symbol (name)      | `symbol`   | `SYMSXP`   |
 
-Some of these are familiar. `CLOSXP` is the closure, `ENVSXP` the environment, `PROMSXP` the promise. `LANGSXP` and `SYMSXP` are the calls and symbols you took apart in @sec-metaprogramming.
+`CLOSXP` is the closure, `ENVSXP` the environment, `PROMSXP` the promise. `LANGSXP` and `SYMSXP` are the calls and symbols you took apart in @sec-metaprogramming.
 
 `sum` and `mean` have different types. `sum` is a `builtin`, implemented directly in C, evaluating all its arguments before being called. `mean` is a `closure`, a regular R function with formals, a body, and an environment. The distinction matters at the C level but rarely at the R level.
 
@@ -94,7 +92,7 @@ y[1] <- 99
 ref(x, y)
 ```
 
-After modification, `y` points to a different address. R copied the vector when `y` was modified, because `x` still needed the original. The copy decision depends on how many names point to the same data, which raises the obvious question: how does R keep track?
+After modification, `y` points to a different address. R copied the vector when `y` was modified, because `x` still needed the original. The copy decision depends on how many references point to the same data.
 
 ### Exercises {.unnumbered}
 
@@ -104,10 +102,12 @@ After modification, `y` points to a different address. R copied the vector when 
 
 3. Create `a <- 1:1e6` and `b <- a`. Check with `lobstr::ref()` that they share the same address. Now do `b[1] <- 0L`. Do they still share? What does `lobstr::obj_size(a, b)` report?
 
+    Try `.Internal(inspect(a))`. The word `compact` means R can store the sequence using its starting value, step and length. Once you change the first element of `b`, R needs space for all million integers.
+
 
 ## Memory layout of vectors {#sec-memory-layout}
 
-A numeric vector in R is stored as a SEXPREC header followed by a contiguous block of C `double` values, and "contiguous" is the word that matters here: the doubles sit next to each other in memory, with no gaps or pointers between them, exactly like a C array or a NumPy array.
+A double vector like `x` is stored as a SEXPREC header followed by a contiguous block of C `double` values, and "contiguous" is the word that matters here: the doubles sit next to each other in memory, with no gaps or pointers between them, exactly like a C array or a contiguous NumPy array.
 
 ```c
 /* Simplified layout of a REALSXP (not actual R source) */
@@ -124,11 +124,11 @@ struct SEXPREC {
 };
 ```
 
-The contiguous layout is why vectorized operations are fast. When R computes `x + y`, the C code walks two arrays of doubles in lockstep, reading from sequential memory addresses; modern CPUs are optimized for exactly this access pattern, with hardware prefetchers loading the next cache line before you need it and SIMD instructions adding multiple doubles in a single clock cycle.
+The contiguous layout helps explain why vectorized operations are fast. When R computes `x + y`, the C code walks two arrays of doubles in lockstep, reading from sequential memory addresses; modern CPUs are optimized for exactly this access pattern, with hardware prefetchers loading the next cache line before you need it and SIMD (single instruction, multiple data) instructions that can add several pairs of doubles at once.
 
 An integer vector (`INTSXP`) has the same layout but with `int` instead of `double`. A logical vector (`LGLSXP`) also uses `int` (not `char`), which is why logicals take 4 bytes per element, not 1.
 
-Character vectors are a different beast entirely. A `STRSXP` is a vector of *pointers to* `CHARSXP` objects, where each `CHARSXP` holds an immutable C string. R interns (deduplicates) these strings globally\index{global string pool}, so two identical strings share the same `CHARSXP`:
+Character vectors are stored differently. A `STRSXP` is a vector of *pointers to* `CHARSXP` objects, where each `CHARSXP` holds an immutable C string. R interns (deduplicates) these strings globally\index{global string pool}, so two identical strings share the same `CHARSXP`:
 
 ```{r}
 a <- "hello"
@@ -137,9 +137,9 @@ b <- "hello"
 .Internal(inspect(b))
 ```
 
-The outer `STRSXP` addresses differ (they are separate character vectors), but the inner `CHARSXP` they point to is the same object. This interning saves memory when the same strings appear repeatedly, as in a factor or a character column with many repeated levels.
+The outer `STRSXP` addresses differ (they are separate character vectors), but the inner `CHARSXP` they point to is the same object. This interning saves memory when the same strings appear repeatedly, as in a character column with many repeated values.
 
-A list (`VECSXP`) is a vector of SEXP pointers. Each element can point to any R object of any type, which is why lists are heterogeneous: the list itself is an array of pointers, and the pointed-to objects can be anything. This pointer-based layout has consequences for tabular data. A data frame is a list of column vectors, each a contiguous array. Operations that scan down a column (summing, filtering, grouping) touch sequential memory and benefit from prefetching; operations that walk across a row jump between columns, touching addresses far apart. That is one reason column-wise operations in R are faster than row-wise ones.
+A list (`VECSXP`) is a vector of SEXPs. Each element can point to any R object of any type, which is why lists are heterogeneous. This pointer-based layout has consequences for tabular data. A data frame is a list of column vectors, typically stored as contiguous arrays. Operations that scan down a column (summing, filtering, grouping) touch sequential memory and benefit from prefetching; operations that walk across a row jump between columns, touching addresses far apart. That is one reason column-wise operations in R are faster than row-wise ones.
 
 ### Exercises {.unnumbered}
 
@@ -147,14 +147,14 @@ A list (`VECSXP`) is a vector of SEXP pointers. Each element can point to any R 
 
 2. Create two character vectors: `x <- rep("abcdef", 1000)` and `y <- paste0("abcdef", seq_len(1000))`. Compare their sizes with `obj_size()`. Why is `x` much smaller?
 
-3. Why does `object.size(data.frame(a = 1:1e6))` report less memory than `object.size(data.frame(a = as.double(1:1e6)))`?
+3. Why does `object.size(data.frame(a = 1:1e6))` report less memory than `object.size(data.frame(a = as.double(1:1e6)))`? Compare the same two data frames with `lobstr::obj_size()`.
 
 
 ## Reference counting and copy-on-modify {#sec-refcount}
 
-In @sec-space-complexity, you learned that R copies objects only when they are modified and shared. But how does R decide?
+In @sec-space-complexity, you learned that R copies shared vectors when they are modified.
 
-Every SEXPREC header contains a reference count: the number of names (bindings) currently pointing to this object. When you assign `y <- x`, R increments the reference count on the underlying object instead of copying it. When you modify `y`, R checks the count: if it is 1 (only `y` points to the object), R can modify in place; if it is greater than 1, R must copy first.
+Every SEXPREC header contains a reference count. Bindings count as references, and so do list elements that point to the object. When you assign `y <- x`, R increments the reference count on the underlying object instead of copying it. When you modify `y`, R checks the count: if it is 1 (only `y` points to the object), R can modify in place; if it is greater than 1, R must copy first.
 
 ```{r}
 x <- c(1, 2, 3)
@@ -173,10 +173,10 @@ After `y <- x`, the count goes up but the address stays the same. Both names sha
 ::: {.callout-note collapse="true"}
 ## Before reference counting
 
-Until R 4.0.0 (2020) the header carried a field called NAMED with three states: 0 for no references, 1 for one, and 2 for "more than one, or we have lost count". NAMED could never decrease, so once an object reached 2, R copied it on every modification for the rest of its life, even after the extra reference was gone. Luke Tierney's reference counter, which replaced it, tracks actual counts and lowers them when bindings disappear, which removed a whole class of unnecessary copies.
+Until R 4.0.0 (2020) R used a field called NAMED to decide when to copy. Once NAMED reached its maximum, R treated the object as shared for the rest of its life, even after the extra reference was gone. Luke Tierney's reference counter, which replaced it, can lower the count when bindings disappear, which removed a whole class of unnecessary copies.
 :::
 
-You can observe the practical effect. Modifying a vector inside a function that receives it as an argument triggers a copy, because the caller's binding and the function's parameter both point to the object (reference count of at least 2):
+Modifying a vector inside a function that receives it as an argument triggers a copy, because the caller's binding and the function's parameter both point to the object (reference count of at least 2):
 
 ```{r}
 f <- function(v) {
@@ -193,7 +193,7 @@ ref(x, y)
 
 ::: callout-tip
 ## Opinion
-Reference counting is why you should not worry too much about "R copies everything." R copies only when it must: when an object is shared and you modify it. Patterns that look wasteful, like passing large data frames into functions, are often free, because the function receives a pointer, not a copy. The copy happens only if the function modifies the data, which idiomatic functional code rarely does.
+Reference counting is why you should not worry too much about "R copies everything." R copies a shared vector when you modify it. Patterns that look wasteful, like passing large data frames into functions, are often free, because the function receives a pointer, not a copy. A copy happens only if the function modifies the data, which idiomatic functional code rarely does.
 :::
 
 ### Exercises {.unnumbered}
@@ -209,14 +209,16 @@ Reference counting is why you should not worry too much about "R copies everythi
    c[1] <- 0L       # copy now?
    ```
 
+   Before the last assignment, try `.Internal(inspect(c))`. R uses the maximum reference count, `REF(65535)`, to mark a compact sequence as read-only.
+
 2. Write a function that takes a vector, does *not* modify it, and returns its `obj_addr()`. Call it with a large vector. Is the address the same inside and outside the function?
 
 
 ## Garbage collection {#sec-gc}
 
-Objects get created; reference counts rise and fall; eventually some objects have no references at all. What happens to them?
+Objects get created; reference counts rise and fall; eventually some objects have no references at all.
 
-R uses a tracing garbage collector with a mark-and-sweep\index{mark-and-sweep} algorithm. When R runs low on memory, the collector pauses execution, traces all reachable objects by following pointers from the known roots (the global environment, the call stack, the symbol table), marks them, and sweeps away everything unmarked. If a SEXP has no path back to any root, it ceases to exist.
+R uses a tracing garbage collector with a mark-and-sweep\index{mark-and-sweep} algorithm. During a full collection, the collector pauses execution, traces all reachable objects by following pointers from the known roots (the global environment, the call stack, the symbol table), marks them, and sweeps away everything unmarked. If a SEXP cannot be reached from any root, it ceases to exist.
 
 The collector is *generational*\index{generational garbage collection}, dividing objects into three generations based on how long they have survived. New objects are generation 0; objects that survive one collection get promoted to generation 1, then to generation 2. The bet behind this design is that most objects die young (temporary vectors in a loop, intermediate results in a pipeline), so collecting generation 0 often and generation 2 rarely is efficient. Java's and .NET's collectors make the same bet.
 
@@ -226,9 +228,9 @@ You can trigger collection manually and see the results:
 gc()
 ```
 
-The output shows memory usage in Ncells (cons cells, used for pairlists and language objects) and Vcells (vector cells, used for vector data). The "used" column is current consumption; "max used" is the peak since the last `gc(reset = TRUE)`.
+The output shows memory usage in Ncells (cons cells, used for pairlists and language objects) and Vcells (vector cells of 8 bytes each, used for vector data). The "used" column is current consumption; "max used" is the peak since the last `gc(reset = TRUE)`.
 
-`gcinfo(TRUE)` tells R to print a message every time the garbage collector runs, which is noisy but revealing when you want to understand how much allocation a piece of code is doing:
+`gcinfo(TRUE)` tells R to print a message every time the garbage collector runs, which is noisy but revealing when you want to understand how often a piece of code triggers collection. If there is enough free space, you may get no message at all:
 
 ```{r}
 #| eval: false
@@ -237,15 +239,18 @@ x <- lapply(1:1000, function(i) rnorm(1000))
 gcinfo(FALSE)
 ```
 
-The collector has one consequence for anyone who writes C code that creates R objects. It can run at any allocation, and if a SEXP you have just created is not reachable from any root, it will be swept away while you are still using it. The `PROTECT()` macro adds an object to a protection stack; `UNPROTECT(n)` removes the last `n` entries. Forgetting a `PROTECT` is the most common bug in R's C extensions: a segfault that depends on the exact moment the collector happens to run, so it appears intermittently and rarely on the machine where the code was written.
+For anyone who writes C code that creates R objects, the collector can run at any allocation, and if a SEXP you have just created is not reachable from any root, it can be swept away while you are still using it. The `PROTECT()` macro adds an object to a protection stack; `UNPROTECT(n)` removes the last `n` entries. Forgetting a `PROTECT` can cause a particularly frustrating bug in R's C extensions: a segfault (a crash) that depends on the exact moment the collector happens to run, so it appears intermittently and may never appear on the machine where the code was written.
+
+Here `x` is a vector of doubles. Getting access to its elements with `REAL(x)` can itself allocate memory if `x` is a compact sequence.
 
 ```c
 /* Example: a C function callable from R via .Call() */
 SEXP add_one(SEXP x) {
-    SEXP result = PROTECT(allocVector(REALSXP, length(x)));
+    R_xlen_t n = XLENGTH(x);
+    SEXP result = PROTECT(allocVector(REALSXP, n));
     double *px = REAL(x);
     double *pr = REAL(result);
-    for (R_xlen_t i = 0; i < length(x); i++) {
+    for (R_xlen_t i = 0; i < n; i++) {
         pr[i] = px[i] + 1.0;
     }
     UNPROTECT(1);
@@ -253,20 +258,22 @@ SEXP add_one(SEXP x) {
 }
 ```
 
-The `PROTECT(allocVector(...))` call allocates a new vector *and* protects it in a single line. The `UNPROTECT(1)` at the end removes it from the protection stack just before returning. Between those two points, the GC knows not to collect `result`. Get the count wrong, and you get either a segfault or a stack overflow, which is exactly why higher-level interfaces like Rcpp exist.
+The `PROTECT(allocVector(...))` call allocates a new vector *and* protects it in a single line. The `UNPROTECT(1)` at the end removes it from the protection stack just before returning. Between those two points, the garbage collector (GC) knows not to collect `result`. Get the count wrong, and you can get a stack imbalance warning or even a segfault, which is exactly why higher-level interfaces like Rcpp exist.
 
 ### Exercises {.unnumbered}
 
 1. Run `gc()` and note the "used" Vcells. Then create `x <- rnorm(1e7)`, run `gc()` again, and note the change. Now `rm(x)` and `gc()` one more time. Did the Vcells return to roughly the original level?
 
-2. What does `gc(full = TRUE)` do differently from `gc()`?
+2. What does `gc(full = FALSE)` do differently from `gc()`?
 
-3. In the C function `add_one` above, what would happen if you removed the `PROTECT()` call? Would the bug appear every time, or only sometimes?
+3. In the C function `add_one` above, what would happen if you removed both `PROTECT()` and `UNPROTECT(1)`, leaving the allocation in place? Would the bug appear every time, or only sometimes?
 
 
 ## The evaluator {#sec-evaluator}
 
-When you type an expression at the console, R parses it into a tree (a LANGSXP) and walks that tree in a C function called `eval()`, in the file `eval.c`. Since R 3.4.0 a just-in-time compiler\index{byte compilation} translates closures into bytecode after their first couple of calls (`compiler::enableJIT(-1)` reports the current level, 3 by default), and a second interpreter in the same file runs that bytecode; the tree walk sketched below is what the console, the first calls of any function, and everything the compiler declines to handle go through.
+When you type `x + 1` at the console, R parses it into a tree (a LANGSXP) and walks that tree in a C function called `eval()`, in the file `eval.c`.
+
+Since R 3.4.0 a just-in-time compiler\index{byte compilation} has been enabled by default (`compiler::enableJIT(-1)` reports the current level, 3 by default). On the first or second call it can translate a closure's body into bytecode, instructions for a second interpreter in the same file. At level 3 R also compiles top-level loops.
 
 The core of `eval()` is a large switch statement on the SEXPTYPE of the expression:
 
@@ -276,8 +283,8 @@ SEXP eval(SEXP e, SEXP rho) {
     switch (TYPEOF(e)) {
     case SYMSXP:    /* symbol: look up in environment */
         return findVar(e, rho);
-    case LANGSXP:   /* function call: evaluate function and args, then apply */
-        return applyClosure(e, rho);
+    case LANGSXP:   /* function call */
+        return evaluateCall(e, rho);  /* builtin, special or closure */
     case PROMSXP:   /* promise: force it */
         return forcePromise(e);
     case REALSXP:
@@ -289,9 +296,11 @@ SEXP eval(SEXP e, SEXP rho) {
 }
 ```
 
-When the expression is a symbol (`SYMSXP`), the evaluator looks it up in the environment `rho` by walking the chain of parent environments. When it is a function call (`LANGSXP`), the evaluator finds the function, evaluates the arguments (wrapping them in promises for closures), and calls it. When it is a literal (a number, a string), it returns the value unchanged.
+When the expression is a symbol (`SYMSXP`), the evaluator looks it up in the environment `rho` by walking the chain of parent environments. When it is a function call (`LANGSXP`), the evaluator finds the function and handles the arguments according to its type. It evaluates them for builtins, leaves them to the function for specials, and wraps them in promises for closures. When it is a literal (a number, a string), it returns the value unchanged.
 
-This is why an R loop is slower than a compiled one: bytecode or not, every variable access is an environment lookup and every function call builds promises and matches arguments. Vectorized code avoids most of this by dropping into C for the inner loop, where none of these costs exist. The environments the evaluator searches through are data structures of their own: a frame of bindings (name-to-SEXP mappings) plus a pointer to a parent environment. Small frames, such as the execution environment of a function call, are plain lists; the global environment and package namespaces are hash tables (@sec-hash-tables). Lookup walks the chain: check the current frame, then the parent's, then the grandparent's, up to the global environment and then the search path of attached packages.
+This is why an R loop is slower than a compiled one: bytecode or not, looking up variables takes time and calling an R closure builds promises and matches arguments. Vectorized code avoids most of this by dropping into C for the inner loop, where none of these costs exist.
+
+The environments the evaluator searches through are data structures of their own: a frame of bindings (name-to-SEXP mappings) plus a pointer to a parent environment. The frames of function calls are usually pairlists; the global environment and most package namespaces are hash tables (@sec-hash-tables). Lookup walks the chain: check the current frame, then the parent's, then the grandparent's, until R finds the name or reaches the empty environment.
 
 
 ## Promises at C level {#sec-promise-internals}
@@ -306,11 +315,11 @@ f <- function(x) {
 f(1 + 1)
 ```
 
-`typeof(x)` reports `"double"`, never `"promise"`, because asking for the type of `x` uses `x`, and using a promise forces it. Any inspection from R evaluates the promise first, which is why `substitute()` exists as a separate door: it reads the stored expression without touching it.
+`typeof(x)` reports `"double"`, never `"promise"`, because asking for the type of `x` uses `x`, and using a promise forces it. `substitute()` gives you a separate door: it reads the stored expression without touching it.
 
-At the C level the promise (`PROMSXP`) is a struct with three fields: the expression (`PRCODE`), stored as a LANGSXP or SYMSXP; the environment to evaluate it in (`PRENV`); and the value (`PRVALUE`), initially the sentinel `R_UnboundValue`. When the evaluator meets a PROMSXP it checks `PRVALUE`. If it is still unbound, it evaluates `PRCODE` in `PRENV`, stores the result, and sets `PRENV` to `R_NilValue` so the environment can be collected. If a value is already there, it returns it. Evaluate once, cache forever.
+At the C level the promise (`PROMSXP`) is a struct with three fields: the expression (`PRCODE`), here the LANGSXP for `1 + 1`; the environment to evaluate it in (`PRENV`); and the value (`PRVALUE`), initially the marker `R_UnboundValue`. When the evaluator meets a PROMSXP it checks `PRVALUE`. If it is still unbound, it evaluates `PRCODE` in `PRENV`, stores the result, and sets `PRENV` to `R_NilValue` so the environment can be collected. If a value is already there, it returns it.
 
-The three fields explain behaviour from earlier chapters. A default argument can refer to another argument because `PRENV` is the function's execution environment, where the earlier parameters are already bound. `substitute()` can hand back the unevaluated expression because it reads `PRCODE` directly. And the lazy evaluation trap in function factories (@sec-lazy-eval-trap) happens because the promise stores the expression and the environment at call time and evaluates them later, after the environment has changed. Closures, the other abstraction those chapters relied on, have their own three-field struct.
+A default argument can refer to another argument because `PRENV` is the function's execution environment, where the parameters are already bound. `substitute()` can hand back the unevaluated expression because it reads `PRCODE` directly. And the lazy evaluation trap in function factories (@sec-lazy-eval-trap) happens because the promise stores the expression and the environment at call time and evaluates the expression later, after the environment has changed.
 
 
 ## Closures at C level {#sec-closure-internals}
@@ -327,22 +336,24 @@ body(add5)
 environment(add5)
 ```
 
-`formals()`, `body()`, and `environment()` read the three pointers of a `CLOSXP`: `FORMALS`, a pairlist of argument names and defaults; `BODY`, the parsed function body as a LANGSXP; and `CLOENV`, the environment the function was defined in. The environment of `add5` is the execution environment created when `adder(5)` was called, and it contains the binding `n = 5`. This is lexical scoping made concrete: the closure carries a pointer to the environment where it was born, and that environment stays alive as long as the closure exists, because the GC traces the pointer and keeps the environment reachable.
+`formals()`, `body()`, and `environment()` read the three pointers of a `CLOSXP`: `FORMALS`, a pairlist of argument names and defaults; `BODY`, here the parsed call `x + n`; and `CLOENV`, the environment the function was defined in. For a compiled closure `BODY` holds bytecode, though `body()` still shows the original expression.
 
-Every user-defined function in R is a CLOSXP. Even a bare `function(x) x + 1` carries all three fields. The distinction between "function" and "closure" that some languages make does not exist in R's implementation. But not all callable things in R are closures, and the mechanisms for reaching compiled code differ in important ways.
+The environment of `add5` is the execution environment created when `adder(5)` was called, and it contains the binding for `n`, a promise for `5`. This is lexical scoping made concrete: the closure carries a pointer to the environment where it was born, and that environment stays alive as long as the closure exists, because the GC traces the pointer and keeps the environment reachable.
+
+Every user-defined function in R is a CLOSXP. Even a bare `function(x) x + 1` carries all three fields. The distinction between "function" and "closure" that some languages make does not exist for functions you write with `function()` in R.
 
 ### Exercises {.unnumbered}
 
 1. Use `environment()`, `formals()`, and `body()` to inspect `stats::lm`. What environment does it carry?
 
-2. Create a function factory `make_power(exp)` that returns `function(x) x^exp`. Create `square <- make_power(2)` and `cube <- make_power(3)`. Use `ls(environment(square))` and `ls(environment(cube))` to confirm each closure has its own environment.
+2. Create a function factory `make_power(exp)` that returns `function(x) x^exp`. Create `square <- make_power(2)` and `cube <- make_power(3)`. Use `ls(environment(square))` and `ls(environment(cube))` to list the bindings, then `identical(environment(square), environment(cube))` to confirm each closure has its own environment.
 
 
 ## Three roads to C {#sec-three-roads}
 
-R provides three mechanisms for calling compiled code. They differ in age, safety, and flexibility.
+R provides several mechanisms for calling compiled code.
 
-The oldest road, `.Primitive()`\index{.Primitive()}, is also the most restrictive. Primitive functions are built into the R interpreter itself; you cannot write new ones, because they are defined in a table in `names.c` in the R source. Examples include `+`, `[`, `if`, `for`, `c()`, and `sum()`. Primitives skip normal argument matching (some evaluate arguments before the call, some do not), which is why they are fast but also why their behavior sometimes surprises you.
+The first road, `.Primitive()`\index{.Primitive()}, is the most restrictive. Primitive functions are built into the R interpreter itself; you cannot write new ones, because they are defined in a table in `names.c` in the R source. Examples include `+`, `[`, `if`, `for`, `c()`, and `sum()`. Many primitives skip normal argument matching (some evaluate arguments before the call, some do not), which helps explain why they are fast but also why their behavior sometimes surprises you.
 
 ```{r}
 sum
@@ -351,15 +362,15 @@ sum
 
 The `.Primitive("...")` form shows that these functions are entry points into the C code of the interpreter itself.
 
-The second road, `.Internal()`\index{.Internal()}, calls C functions that are registered in R's internal table but not exposed as primitives. They go through normal argument matching first, so many base R functions are thin R wrappers around `.Internal()` calls:
+The second road, `.Internal()`\index{.Internal()}, calls C functions that are registered in R's internal table but not exposed as primitives. Many base R functions are thin R wrappers around `.Internal()` calls:
 
 ```{r}
 body(paste)
 ```
 
-The R-level function handles argument matching, default values, and error messages. The `.Internal()` call does the actual work in C.
+The R-level function handles argument matching and default values. The `.Internal()` call does the actual work in C.
 
-The third road, `.Call()`, is the modern interface for extensions. It passes R objects (SEXPs) directly to a C or C++ function in a shared library (a `.so` or `.dll` file), where the C function receives SEXPs, manipulates them using R's C API, and returns a SEXP. This is what data.table, Rcpp-based packages, and the tidyverse use for performance-critical code. @sec-call-c covers it with complete working examples.
+The third road, `.Call()`, is the modern interface for extensions. It passes R objects (SEXPs) directly to a C or C++ function in a shared library (a `.so` or `.dll` file), where the C function receives SEXPs, manipulates them using R's C application programming interface (API), and returns a SEXP. This is what data.table, Rcpp-based packages, and the tidyverse use for performance-critical code. @sec-call-c covers it with complete working examples.
 
 ```c
 /* A .Call function signature */
@@ -369,9 +380,9 @@ SEXP my_function(SEXP x, SEXP y) {
 }
 ```
 
-From R, you call it as `.Call("my_function", x, y)` or, more commonly, through a wrapper function generated by Rcpp or the package's registration mechanism.
+From R, you call it as `.Call("my_function", x, y)` or, more commonly, through a wrapper function such as one generated by Rcpp.
 
-There is also `.C()` and `.Fortran()`, older interfaces that pass raw C arrays (not SEXPs). They are still used in some legacy packages, but `.Call()` is preferred for new code because it avoids unnecessary copying and gives full access to R object metadata.
+There are also `.C()` and `.Fortran()`, older interfaces that pass raw C arrays (not SEXPs). They are still used in some legacy packages, but `.Call()` is preferred for new code because it avoids unnecessary copying and gives full access to R object metadata.
 
 ### Exercises {.unnumbered}
 
@@ -384,9 +395,9 @@ There is also `.C()` and `.Fortran()`, older interfaces that pass raw C arrays (
 
 ## Reading R's source code {#sec-reading-source}
 
-R's source code is available at [https://svn.r-project.org/R/](https://svn.r-project.org/R/) and mirrored on GitHub at [https://github.com/wch/r-source](https://github.com/wch/r-source). The interpreter lives in `src/main/`: `eval.c` is the evaluator, `memory.c` handles allocation and garbage collection, `envir.c` the environment operations, `names.c` the table of primitive and internal functions, and `arithmetic.c` the vectorized arithmetic. The parser grammar, in yacc format, is `src/main/gram.y`; the public C API, with every SEXP macro, type constant, and accessor, is `src/include/Rinternals.h`; and the R-level code for base functions is under `src/library/base/R/`.
+R's source code is available at [https://svn.r-project.org/R/](https://svn.r-project.org/R/) and mirrored on GitHub at [https://github.com/wch/r-source](https://github.com/wch/r-source). The interpreter lives in `src/main/`: `eval.c` is the evaluator, `memory.c` handles allocation and garbage collection, `envir.c` the environment operations, `names.c` the table of primitive and internal functions, and `arithmetic.c` the vectorized arithmetic. The parser grammar, in the format used by the parser generator yacc, is `src/main/gram.y`; the public declarations for working with SEXPs are in `src/include/Rinternals.h`; and the R-level code for base functions is under `src/library/base/R/`. The structures themselves are defined in `src/include/Defn.h`.
 
-To find where something is implemented, search `names.c` for the function name. That file maps R names to C function pointers, so searching for `"cumsum"` shows you it is implemented by `do_cum` in `cum.c`. The type of a function tells you which table to look in:
+To find where something is implemented, search `names.c` for the function name. That file maps R names to C function pointers, so searching for `"cumsum"` shows you it is implemented by `do_cum` in `cum.c`. The type of a function tells you whether to start with that table or with the R code of a closure:
 
 ```{r}
 typeof(`if`)
@@ -394,33 +405,33 @@ typeof(`+`)
 typeof(mean)
 ```
 
-The distinction between `builtin` and `special` is about argument evaluation. Builtins evaluate all arguments before calling the C function (like normal function calls). Specials handle argument evaluation themselves, which is how `if` can avoid evaluating the branch not taken and `&&` can short-circuit.
+The distinction between `builtin` and `special` is about argument evaluation. Builtins evaluate all arguments before calling the C function. Specials handle argument evaluation themselves, which is how `if` can avoid evaluating the branch not taken and `&&` can short-circuit.
 
 
 ## Putting it together {#sec-internals-summary}
 
-When you type `x <- c(1, 2, 3)` at the console, here is everything that happens:
+When you type `x <- c(1, 2, 3)` at the console, here is what happens:
 
 1. The parser (gram.y) converts the text into a LANGSXP: a tree with `<-` at the root, `x` (a SYMSXP) on the left, and a call to `c` (another LANGSXP) on the right.
 
-2. The evaluator (eval.c) processes the LANGSXP. It sees `<-` (a SPECIALSXP), evaluates the right-hand side first. The call to `c` is a BUILTINSXP, so all arguments are evaluated (they are literals, so they evaluate to themselves), and the C function `do_c` builds a REALSXP: a SEXPREC with a header and three contiguous doubles.
+2. The evaluator (eval.c) processes the LANGSXP. It sees `<-` (a SPECIALSXP), and evaluates the right-hand side first. The function `c` is a BUILTINSXP, so all arguments are evaluated (they are literals, so they evaluate to themselves), and the C function `do_c` builds a REALSXP: a SEXPREC with a header and three contiguous doubles.
 
-3. The evaluator binds the name `x` to the new SEXP in the current environment's frame. The reference count is set to 1.
+3. The evaluator binds the name `x` to the new SEXP in the current environment's frame. With no other references, the reference count is 1.
 
 4. Later, if you write `y <- x`, the evaluator adds a new binding in the frame pointing to the same SEXP and increments the reference count to 2. No copy.
 
 5. If you then write `y[1] <- 99`, the evaluator sees that the reference count is 2, so it copies the REALSXP, modifies the copy, and points `y` at the copy. `x` still points at the original. Reference count on the original drops to 1; reference count on the copy is 1.
 
-6. If `x` goes out of scope or is removed with `rm()`, its reference count drops to 0. The next time the garbage collector runs (triggered when R needs more memory), it finds the original SEXP unreachable and reclaims its memory.
+6. If you remove `x` with `rm()` and nothing else refers to the vector, its reference count drops to 0. The next time the garbage collector checks its generation (triggered when R needs more memory), it finds the original SEXP unreachable and reclaims its memory.
 
-This is the full lifecycle: allocation, binding, sharing, copying when needed, and collection. Every R program is many of these cycles interleaved, and copy-on-modify, lexical scoping, and lazy evaluation are what the cycles look like from above. The next chapter goes the other way: instead of the C underneath `function()`, what `function()` alone can build.
+This is the full lifecycle: allocation, binding, sharing, copying when needed, and collection. The next chapter goes the other way: instead of the C underneath `function()`, what `function()` alone can build.
 
 ### Exercises {.unnumbered}
 
 1. Trace the lifecycle of `f <- function(x) x + 1` using the concepts from this chapter. What SEXPTYPE is created? What are its three fields? Where is it stored?
 
-2. Consider `df <- data.frame(a = 1:3, b = c("x", "y", "z"))`. How many SEXPs are involved? (Think about the data frame itself, each column, each string, the names attribute.)
+2. Consider `df <- data.frame(a = 1:3, b = c("x", "y", "z"))`. How many distinct addresses do you see in `.Internal(inspect(df))`? (Think about the data frame itself, each column, each string, the names attribute.)
 
-3. Look at the R source for a base function you use frequently (e.g., `rev`, `which`, `paste`). Find the `.Internal()` or `.Primitive()` call. Then search `names.c` in the R source mirror to find the corresponding C function name.
+3. Look at the R source for a base function you use frequently (e.g., `cumsum`, `which`, `paste`). Find the `.Internal()` or `.Primitive()` call. Then search `names.c` in the R source mirror to find the corresponding C function name.
 
-4. Ross Ihaka's 2010 paper "R: Lessons Learned, Directions for the Future" discusses design decisions he would change. Find it online and identify one regret related to the topics in this chapter.
+4. Ross Ihaka's 2010 paper "R: Lessons Learned, Directions for the Future" discusses design decisions he would change. Find it online and identify one proposed change related to the topics in this chapter.

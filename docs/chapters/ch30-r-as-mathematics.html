@@ -662,9 +662,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>Take R and remove everything except <code>function()</code> and the ability to call functions. No numbers. No booleans. No <code>if</code>. No <code>list()</code>. No <code>&lt;-</code> for naming recursive calls. From those two things alone, try to build integers, conditionals, pairs, lists, and recursion.</p>
-<p>Surprisingly, it works. Every one of those things can be reconstructed from <code>function()</code> alone. The <code>twice &lt;- function(x) x * 2</code> from <a href="ch05-first-function.html" class="quarto-xref"><span>Chapter 5</span></a>, the recursive descents in <a href="ch22-recursion-and-fixed-points.html" class="quarto-xref"><span>Chapter 22</span></a>, the closures that captured variables and carried them somewhere new, all of them are expressions in a formal system that predates computers by decades.</p>
-<p>This chapter runs the experiment.</p>
+<p>Take R and remove everything except <code>function()</code> and the ability to call functions. No numbers. No booleans. No <code>if</code>. No <code>list()</code>. No <code>&lt;-</code> for naming recursive calls. From those two things alone, try to build natural numbers, conditionals, pairs, lists, and recursion.</p>
+<p>Every one of those things can be reconstructed from <code>function()</code> alone. The <code>twice &lt;- function(x) x * 2</code> from <a href="ch05-first-function.html" class="quarto-xref"><span>Chapter 5</span></a>, the recursive descents in <a href="ch22-recursion-and-fixed-points.html" class="quarto-xref"><span>Chapter 22</span></a>, the closures that captured variables and carried them somewhere new, all of them can be expressed in a formal system that dates back to the 1930s.</p>
 <section id="sec-lambda-calculus" class="level2" data-number="30.1">
 <h2 data-number="30.1" class="anchored" data-anchor-id="sec-lambda-calculus"><span class="header-section-number">30.1</span> Lambda calculus in one page</h2>
 <p>Two expressions to start with:</p>
@@ -676,7 +675,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="cf">function</span>(x) <span class="cf">function</span>(y) x <span class="sc">+</span> y)(<span class="dv">3</span>)(<span class="dv">4</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 7</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The first builds a function and applies it in the same breath. The second builds a function that returns a function, applies it to 3, and applies the result to 4: a two-argument function rewritten as a chain of one-argument functions, the currying from <a href="ch05-first-function.html#sec-arguments-defaults" class="quarto-xref"><span>Section 5.2</span></a>. Both use exactly three things: a variable, <code>function()</code> to build an abstraction over it, and a call to apply one. Those three are the entire lambda calculus, the system Alonzo Church published in 1936 and that <a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a> introduced. Church wrote <code>λx. body</code> where R writes <code>function(x) body</code>, and <code>(f a)</code> where R writes <code>f(a)</code>:</p>
+<p>The first builds a function and applies it in the same breath. The second builds a function that returns a function, applies it to 3, and applies the result to 4: a two-argument function rewritten as a chain of one-argument functions, the currying from <a href="ch05-first-function.html#sec-arguments-defaults" class="quarto-xref"><span>Section 5.2</span></a>. Apart from numbers and addition, both use exactly three things: a variable, <code>function()</code> to build an abstraction over it, and a call to apply one. Those three are the entire lambda calculus, the system Alonzo Church introduced in 1932 and that we met in <a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a>. We write <code>λx. body</code> where R writes <code>function(x) body</code>, and <code>(f a)</code> where R writes <code>f(a)</code>:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -703,9 +702,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>No numbers, no booleans, no <code>if</code>, no loops, and Church showed that the three are enough to express any computation, the same class of functions Turing’s machine computes (<a href="ch09-complexity-and-algorithms.html#sec-computability" class="quarto-xref"><span>Section 9.6</span></a>).</p>
-<p>The translation works because of a decision about scoping. When the inner <code>function(y) x + y</code> runs, it looks up <code>x</code> in the environment where it was <em>created</em>, not where it was called, which is what the lambda calculus requires: a variable refers to the nearest enclosing abstraction that binds it. R has had that rule, and unrestricted anonymous functions, since its first release (<a href="ch02-family-tree.html#sec-what-r-inherited" class="quarto-xref"><span>Section 2.5</span></a>).</p>
-<p>So what can you build on that foundation, using nothing else?</p>
+<p>No numbers, no booleans, no <code>if</code>, no loops, and Turing showed that the three are enough to express any computation, the same class of functions Turing’s machine computes (<a href="ch09-complexity-and-algorithms.html#sec-computability" class="quarto-xref"><span>Section 9.6</span></a>).</p>
+<p>The translation works because of a decision about scoping. When the inner <code>function(y) x + y</code> runs, it looks up <code>x</code> in the environment where it was <em>created</em>, not where it was called, which is what the lambda calculus requires: a variable refers to the nearest enclosing abstraction that binds it. R inherited that rule from Scheme (<a href="ch02-family-tree.html#sec-what-r-inherited" class="quarto-xref"><span>Section 2.5</span></a>).</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -728,7 +726,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ch_false</span>(<span class="st">"yes"</span>)(<span class="st">"no"</span>)</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "no"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>ch_true</code> takes <code>a</code>, returns a function that takes <code>b</code> and ignores it, and hands back <code>a</code>. <code>ch_false</code> ignores the first argument and returns the second. That is Church’s answer: a boolean is a function that <em>chooses</em>. Give it two things and <code>TRUE</code> picks the first, <code>FALSE</code> the second, which is already <code>if/else</code>. Call a Church boolean with the “then” branch and the “else” branch and it selects one, with no dispatch mechanism, no keyword, and no syntax.</p>
+<p><code>ch_true</code> takes <code>a</code>, returns a function that takes <code>b</code> and ignores it, and hands back <code>a</code>. <code>ch_false</code> ignores the first argument and returns the second. That is Church’s answer: a boolean is a function that <em>chooses</em>. Give it two things and <code>TRUE</code> picks the first, <code>FALSE</code> the second, which is already <code>if/else</code>. Call a Church boolean with the “then” branch and the “else” branch and it selects one, with no dispatch mechanism, no keyword, and no special syntax.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>ch_if <span class="ot">&lt;-</span> <span class="cf">function</span>(cond) <span class="cf">function</span>(then_val) <span class="cf">function</span>(else_val) {</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cond</span>(then_val)(else_val)</span>
@@ -746,7 +744,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>ch_or  <span class="ot">&lt;-</span> <span class="cf">function</span>(p) <span class="cf">function</span>(q) <span class="fu">p</span>(p)(q)</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>ch_not <span class="ot">&lt;-</span> <span class="cf">function</span>(p) <span class="cf">function</span>(a) <span class="cf">function</span>(b) <span class="fu">p</span>(b)(a)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Watch <code>ch_and(p)(q)</code>: if <code>p</code> is true, it picks its first argument, which is <code>q</code> (so the result depends on whether <code>q</code> is also true); if <code>p</code> is false, it picks its second argument, which is <code>p</code> itself (false). The logic lives in the selection behaviour of the booleans themselves.</p>
+<p>Watch <code>ch_and(p)(q)</code>: if <code>p</code> is true, it picks its first argument, which is <code>q</code> (so the result depends on whether <code>q</code> is also true); if <code>p</code> is false, it picks its second argument, which is <code>p</code> itself (false).</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># TRUE AND FALSE -&gt; FALSE</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ch_and</span>(ch_true)(ch_false)(<span class="st">"yes"</span>)(<span class="st">"no"</span>)</span>
@@ -770,7 +768,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Church booleans make a quiet point about R: <code>if/else</code> is redundant. Conditional logic can be built from functions alone, because R’s built-in <code>if</code> is syntactic sugar for something that <code>function()</code> can already do. A language whose core primitive is powerful enough to subsume its own control flow has a different character from one that added lambdas later.</p>
+<p>Church booleans show that R’s <code>if/else</code> is redundant. Conditional logic can be built from functions alone, even though R implements <code>if</code> as a primitive. A language whose core primitive is powerful enough to subsume its own control flow has a different character from one that added lambdas later.</p>
 </div>
 </div>
 <section id="exercises-1" class="level3 unnumbered">
@@ -784,7 +782,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-church-numerals" class="level2" data-number="30.3">
 <h2 data-number="30.3" class="anchored" data-anchor-id="sec-church-numerals"><span class="header-section-number">30.3</span> Church numerals</h2>
-<p>Numbers are harder to believe. Here are four of them:</p>
+<p>Here are the first four Church numerals:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>zero  <span class="ot">&lt;-</span> <span class="cf">function</span>(f) <span class="cf">function</span>(x) x</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>one   <span class="ot">&lt;-</span> <span class="cf">function</span>(f) <span class="cf">function</span>(x) <span class="fu">f</span>(x)</span>
@@ -796,7 +794,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">three</span>(<span class="cf">function</span>(x) x <span class="sc">+</span> <span class="dv">1</span>)(<span class="dv">0</span>)</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Three applications of “add one” to zero gives three. That is the conversion from Church numeral to R integer:</p>
+<p>Three applications of “add one” to zero give three. That is the conversion from Church numeral to R number:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>to_int <span class="ot">&lt;-</span> <span class="cf">function</span>(n) <span class="fu">n</span>(<span class="cf">function</span>(x) x <span class="sc">+</span> <span class="dv">1</span>)(<span class="dv">0</span>)</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -850,8 +848,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="fu">to_int</span>(<span class="fu">power</span>(three)(two))   <span class="co"># 3^2 = 9</span></span>
 <span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 9</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>power(m)(n)</code> applies <code>m</code>, itself a function-repeater, <code>n</code> times: two applied three times is <code>2^3</code>. The operation that felt most abstract has the shortest definition, because applying a repeater repeatedly is what exponentiation means. Building numbers up is only half the story, though. Can we ask whether a numeral is zero?</p>
-<p>The test is short:</p>
+<p><code>power(m)(n)</code> applies <code>m</code>, itself a function-repeater, <code>n</code> times: two applied three times is <code>2^3</code>. The operation that felt most abstract has the shortest definition, because applying a repeater repeatedly is what exponentiation means.</p>
+<p>Testing whether a numeral is zero is short:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>is_zero <span class="ot">&lt;-</span> <span class="cf">function</span>(n) <span class="fu">n</span>(<span class="cf">function</span>(x) ch_false)(ch_true)</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -861,7 +859,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "no"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>zero</code> ignores <code>f</code> and returns <code>x</code>, so it returns <code>ch_true</code>. Any nonzero numeral applies <code>f</code> at least once, and since <code>f</code> always returns <code>ch_false</code>, a single application replaces <code>ch_true</code> with <code>ch_false</code>.</p>
-<p>We can also convert R integers to Church numerals. A <code>for</code> loop that reassigns one variable would fall into the trap from <a href="ch20-function-factories.html#sec-lazy-eval-trap" class="quarto-xref"><span>Section 20.2</span></a>, because <code>succ(n)</code> keeps <code>n</code> as a promise and forces it only later, by which time the variable holds the numeral that contains it. Recursion gives each <code>succ</code> its own <code>n</code>:</p>
+<p>We can also convert non-negative integers to Church numerals. A <code>for</code> loop that reassigns one variable would fall into the trap from <a href="ch20-function-factories.html#sec-lazy-eval-trap" class="quarto-xref"><span>Section 20.2</span></a>, because <code>succ(n)</code> keeps <code>n</code> as a promise and forces it only later, by which time the variable holds the numeral that contains it. Recursion gives each <code>succ</code> its own <code>n</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>from_int <span class="ot">&lt;-</span> <span class="cf">function</span>(n) <span class="cf">if</span> (n <span class="sc">==</span> <span class="dv">0</span>) zero <span class="cf">else</span> <span class="fu">succ</span>(<span class="fu">from_int</span>(n <span class="sc">-</span> <span class="dv">1</span>))</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -887,7 +885,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>fst  <span class="ot">&lt;-</span> <span class="cf">function</span>(p) <span class="fu">p</span>(<span class="cf">function</span>(a) <span class="cf">function</span>(b) a)</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>snd  <span class="ot">&lt;-</span> <span class="cf">function</span>(p) <span class="fu">p</span>(<span class="cf">function</span>(a) <span class="cf">function</span>(b) b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>pair(a)(b)</code> stores <code>a</code> and <code>b</code> inside a closure, and <code>fst</code> and <code>snd</code> extract them by passing the appropriate selector (which, if you look closely, is just <code>ch_true</code> and <code>ch_false</code> again):</p>
+<p><code>pair(a)(b)</code> stores <code>a</code> and <code>b</code> inside a closure, and <code>fst</code> and <code>snd</code> extract them by passing the appropriate selector (the selectors, if you look closely, are just <code>ch_true</code> and <code>ch_false</code> again):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">pair</span>(<span class="st">"hello"</span>)(<span class="st">"world"</span>)</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">fst</span>(p)</span>
@@ -895,7 +893,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="fu">snd</span>(p)</span>
 <span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "world"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>From pairs, you can build linked lists. A list is either empty (nil) or a pair of a head and a tail:</p>
+<p>From pairs, you can build linked lists. A list is either empty (nil) or a pair consisting of the first element (the head) and the rest of the list (the tail):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>nil     <span class="ot">&lt;-</span> <span class="cf">function</span>(f) <span class="cf">function</span>(x) x   <span class="co"># same shape as zero</span></span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>is_nil  <span class="ot">&lt;-</span> <span class="cf">function</span>(l) <span class="fu">l</span>(<span class="cf">function</span>(h) <span class="cf">function</span>(t) <span class="cf">function</span>(x) ch_false)(ch_true)</span>
@@ -903,7 +901,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>head_of <span class="ot">&lt;-</span> <span class="cf">function</span>(l) <span class="fu">fst</span>(l)</span>
 <span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>tail_of <span class="ot">&lt;-</span> <span class="cf">function</span>(l) <span class="fu">snd</span>(l)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>is_nil</code> passes a selector that ignores both arguments and returns <code>ch_false</code>, then passes <code>ch_true</code> as the default. If <code>l</code> is <code>nil</code>, it behaves like <code>zero</code>: it ignores the selector and returns the default. If <code>l</code> is a <code>cons</code> cell, which is a pair, the selector runs on head and tail, ignores both, and returns <code>ch_false</code>. The structure of the data does the dispatching.</p>
+<p><code>is_nil</code> passes a selector that ignores both arguments and returns <code>function(x) ch_false</code>, then passes <code>ch_true</code> as the default. If <code>l</code> is <code>nil</code>, it behaves like <code>zero</code>: it ignores the selector and returns the default. If <code>l</code> is a <code>cons</code> cell, which is a pair, the selector runs on head and tail, ignores both, and returns a function that ignores the default and returns <code>ch_false</code>. The structure of the data does the dispatching.</p>
 <p>Build a list and walk it:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>my_list <span class="ot">&lt;-</span> <span class="fu">cons</span>(<span class="st">"a"</span>)(<span class="fu">cons</span>(<span class="st">"b"</span>)(<span class="fu">cons</span>(<span class="st">"c"</span>)(nil)))</span>
@@ -915,7 +913,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="fu">head_of</span>(<span class="fu">tail_of</span>(<span class="fu">tail_of</span>(my_list)))</span>
 <span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "c"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Three nested function calls, and you have a linked list. No vectors, no <code>list()</code>, no memory allocation beyond closures. But one thing is still missing: none of these structures can refer to themselves.</p>
+<p>Three nested calls to <code>cons</code>, and you have a linked list. No vector of elements, no <code>list()</code>. But we still need a way to walk the list recursively without giving the function a name.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -927,7 +925,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-z-combinator" class="level2" data-number="30.5">
 <h2 data-number="30.5" class="anchored" data-anchor-id="sec-z-combinator"><span class="header-section-number">30.5</span> The Z combinator</h2>
-<p>A recursive function refers to itself by name, but the lambda calculus has no names and no <code>&lt;-</code>. <a href="ch22-recursion-and-fixed-points.html#sec-fixed-point-combinators" class="quarto-xref"><span>Section 22.8</span></a> built the way around that: a template that takes the function to recurse on as an argument, and a <em>fixed-point combinator</em> that feeds the template to itself. The Y combinator there ran in R only because R hands arguments over as promises. The Z combinator makes the delay explicit by wrapping each self-application in a function of one argument, so it runs in strict languages too, and it is the version this chapter uses:</p>
+<p>A recursive function usually refers to itself by name, but the lambda calculus has no <code>&lt;-</code>. <a href="ch22-recursion-and-fixed-points.html#sec-fixed-point-combinators" class="quarto-xref"><span>Section 22.8</span></a> built the way around that: a template that takes the function to recurse on as an argument, and a <em>fixed-point combinator</em> that supplies that argument. The Y combinator there ran in R only because R hands arguments over as promises. The Z combinator makes the delay explicit by wrapping each self-application in a function of one argument, so it runs in strict languages too, where arguments are evaluated before the call:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="cf">function</span>(f) {</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  (<span class="cf">function</span>(x) <span class="fu">f</span>(<span class="cf">function</span>(v) <span class="fu">x</span>(x)(v)))(</span>
@@ -936,7 +934,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>Z(f)</code> builds a function <code>x</code> that, when called, applies <code>f</code> to a delayed version of the recursive call. <code>function(v) x(x)(v)</code> means “do not call <code>x(x)</code> yet; wait until <code>v</code> is provided.”</p>
-<p>Use it to define factorial without ever naming the function:</p>
+<p>Use it to define factorial without ever naming the function in its own body:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>fact <span class="ot">&lt;-</span> <span class="fu">Z</span>(<span class="cf">function</span>(self) <span class="cf">function</span>(n) {</span>
 <span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (n <span class="sc">==</span> <span class="dv">0</span>) <span class="dv">1</span> <span class="cf">else</span> n <span class="sc">*</span> <span class="fu">self</span>(n <span class="sc">-</span> <span class="dv">1</span>)</span>
@@ -947,7 +945,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="fu">fact</span>(<span class="dv">10</span>)</span>
 <span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3628800</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>self</code> is not a name the function gives itself. It is a parameter, injected by <code>Z</code>. The function never refers to <code>fact</code>; it only refers to <code>self</code>, which <code>Z</code> arranges to be the function itself.</p>
+<p><code>self</code> is not a name the function gives itself. It is a parameter, injected by <code>Z</code>. The function never refers to <code>fact</code>; it only refers to <code>self</code>, which <code>Z</code> arranges to behave like the function itself.</p>
 <p>Fibonacci:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>fib <span class="ot">&lt;-</span> <span class="fu">Z</span>(<span class="cf">function</span>(self) <span class="cf">function</span>(n) {</span>
@@ -957,7 +955,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">10</span>, fib)</span>
 <span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  [1]  0  1  1  2  3  5  8 13 21 34 55</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>A recursive list-sum, using nothing but Church-encoded lists and the Z combinator:</p>
+<p>A recursive list-sum, using R numbers, Church-encoded lists and the Z combinator:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>church_sum <span class="ot">&lt;-</span> <span class="fu">Z</span>(<span class="cf">function</span>(self) <span class="cf">function</span>(lst) {</span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">is_nil</span>(lst)(<span class="dv">0</span>)(<span class="fu">head_of</span>(lst) <span class="sc">+</span> <span class="fu">self</span>(<span class="fu">tail_of</span>(lst)))</span>
@@ -980,7 +978,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>A language that evaluates every argument before the call would compute both branches, and the recursive one would run on the empty list, forever. The fix is the same one that turns Y into Z: wrap each branch in a function that takes a dummy argument, let the boolean choose a wrapper, and call the winner.</p>
+<p>A language that evaluates every argument before the call would compute both branches, so even on the empty list it would try to sum the tail. The fix is the same one that turns Y into Z: wrap each branch in a function that takes a dummy argument, let the boolean choose a wrapper, and call the winner.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>church_sum_strict <span class="ot">&lt;-</span> <span class="fu">Z</span>(<span class="cf">function</span>(self) <span class="cf">function</span>(lst) {</span>
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">is_nil</span>(lst)(</span>
@@ -997,7 +995,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>No <code>for</code>, no <code>while</code>, no <code>Recall()</code>, no named recursion. Just <code>function()</code>, application, and the Z combinator.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1016,7 +1013,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ol type="1">
 <li>Define a recursive <code>length</code> function using <code>Z</code> that counts the elements of a Church list (without converting to R types).</li>
 <li>Use <code>Z</code> to write a recursive <code>map</code> over Church lists.</li>
-<li>The Y combinator from <a href="ch22-recursion-and-fixed-points.html#sec-fixed-point-combinators" class="quarto-xref"><span>Section 22.8</span></a> also runs in R. Rewrite <code>church_sum</code> with <code>Y</code> in place of <code>Z</code>. Then change <code>Z</code> so that it forces the self-application before calling <code>f</code> (<code>function(x) { y &lt;- x(x); f(y) }</code>) and try again. Which version loops forever, and why?</li>
+<li>The Y combinator from <a href="ch22-recursion-and-fixed-points.html#sec-fixed-point-combinators" class="quarto-xref"><span>Section 22.8</span></a> also runs in R. Rewrite <code>church_sum</code> with <code>Y</code> in place of <code>Z</code>. Then change <code>Z</code> so that it forces the self-application before calling <code>f</code> (<code>function(x) { y &lt;- x(x); f(y) }</code>) and rebuild <code>church_sum</code> with the modified <code>Z</code>. Which version hits R’s nesting limit, and why?</li>
 </ol>
 </section>
 </section>
@@ -1030,13 +1027,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Pairs and lists: <code>pair</code>, <code>fst</code>, <code>snd</code>, <code>cons</code>, <code>nil</code></li>
 <li>Recursion: the Z combinator</li>
 </ul>
-<p>No R integers, no R booleans, no <code>if</code>, no <code>list()</code>, no named recursive functions. Every one of those features reconstructed from <code>function()</code> alone.</p>
-<p>This is Church’s result from 1936. When <a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a> said that R descends from Church’s model of computation, this is what that means concretely: <code>function()</code> is a universal computational primitive, and everything else is convenience built on top. The requirements are specific: first-class functions, closures, and anonymous functions with no restriction on their bodies. R has all three from Scheme. A language that restricts any of them (Python’s one-expression <code>lambda</code>, C’s function pointers without closures) can run only part of this chapter.</p>
-<p>The connection between R and mathematics extends further, into the type system itself.</p>
+<p>No R integers, no R booleans, no <code>if</code>, no <code>list()</code>, no named recursive functions.</p>
+<p>In 1936 Church proposed that anything we can calculate mechanically can be expressed in the lambda calculus. When <a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a> said that R descends from Church’s model of computation, this is what that means concretely: <code>function()</code> and function application together are enough to express any computation. The requirements are specific: first-class functions, closures, and anonymous functions that can return other functions. R has all three from Scheme. Python’s one-expression <code>lambda</code> is enough for Church numerals too. A C function pointer alone carries no environment.</p>
 </section>
 <section id="sec-curry-howard" class="level2" data-number="30.7">
 <h2 data-number="30.7" class="anchored" data-anchor-id="sec-curry-howard"><span class="header-section-number">30.7</span> Types as propositions</h2>
-<p>In <a href="ch05-first-function.html" class="quarto-xref"><span>Chapter 5</span></a> a logician noticed that the rules for combining function types looked like the rules for combining propositions. Decades later, in 1969, William Howard wrote the correspondence out in full for constructive logic and typed lambda calculus:</p>
+<p>In <a href="ch05-first-function.html" class="quarto-xref"><span>Chapter 5</span></a> Haskell Curry noticed that the rules for combining function types looked like the rules for combining propositions. Decades later, in 1969, William Howard wrote the correspondence out in full for constructive logic and typed lambda calculus:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -1075,13 +1071,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>When you write a function with signature <code>A -&gt; B</code>, you are constructing a proof that if you have an <code>A</code>, you can produce a <code>B</code>. A function <code>integer -&gt; character</code> proves that integers can be converted to characters. If no function of type <code>A -&gt; B</code> can be written, the proposition “A implies B” has no proof.</p>
-<p>R’s type system is too loose to enforce this correspondence strictly (every R function can error, which is like a proof that cheats). Haskell, Agda, and Coq take it seriously enough to use programs as machine-checked proofs of theorems. But the connection is there in R: every function you write is, in a formal sense, a small proof.</p>
-<p>Under this reading, named the Curry-Howard correspondence for the two people who saw it, a type is a proposition about which values are possible and a function is evidence that a transformation exists. What happens when you start looking at the <em>structure</em> of those propositions and transformations?</p>
+<p>In this system, when you write a function with signature <code>A -&gt; B</code> that returns a result for every input, you are constructing a proof that if you have an <code>A</code>, you can produce a <code>B</code>. A function <code>integer -&gt; character</code> proves that given an integer, you can produce a string, even if it is always the same string. If no function of type <code>A -&gt; B</code> can be written, the proposition “A implies B” has no proof.</p>
+<p>R’s type system is too loose to enforce this correspondence strictly (an R function can error, which is like a proof that cheats). Haskell too allows functions that never return. Agda and Coq take it seriously enough to use programs as machine-checked proofs of theorems.</p>
+<p>Under this reading, named the Curry-Howard correspondence for the two people who saw it, a type is a proposition about which values are possible and a function is evidence that a transformation exists.</p>
 </section>
 <section id="sec-category-connections" class="level2" data-number="30.8">
 <h2 data-number="30.8" class="anchored" data-anchor-id="sec-category-connections"><span class="header-section-number">30.8</span> Functors, monoids, and friends</h2>
-<p>Two of the patterns in this book already carry names from category theory: the functor from <a href="ch19-iteration-without-loops.html#sec-purrr-map" class="quarto-xref"><span>Section 19.3</span></a> and the monoid from <a href="ch04-vectors.html#sec-no-scalars" class="quarto-xref"><span>Section 4.1</span></a>. This section adds the laws that make them trustworthy, and a third pattern that connects them.</p>
+<p>Two of the patterns in this book already carry names from category theory: the functor from <a href="ch19-iteration-without-loops.html#sec-purrr-map" class="quarto-xref"><span>Section 19.3</span></a> and the monoid from <a href="ch04-vectors.html#sec-atomic-vectors" class="quarto-xref"><span>Section 4.2</span></a>.</p>
 <p>Run <code>lapply()</code> over a list:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">9</span>, <span class="dv">16</span>)</span>
@@ -1112,22 +1108,22 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>A function that mapped elements but scrambled their relationships would break pipelines; chains of <code>lapply()</code> work reliably because both laws hold.</p>
-<p>A monoid is a set with an associative operation and an identity element: addition with 0, string concatenation with <code>""</code>. <code>Reduce()</code> (<a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a>) is the operation that collapses one:</p>
+<p>A function that mapped elements but scrambled their relationships would break pipelines; chains of <code>lapply()</code> with pure functions work reliably because both laws hold.</p>
+<p>A monoid is a set with an associative operation and an identity element: addition with 0, string concatenation with <code>""</code>. <code>Reduce()</code> (<a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a>) can collapse a vector of values using either operation:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Reduce</span>(paste0, <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>))</span>
 <span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "abc"</span></span>
 <span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="fu">Reduce</span>(<span class="st">`</span><span class="at">+</span><span class="st">`</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>)</span>
 <span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>It needs associativity so that the result does not depend on how the intermediate steps are grouped, and an identity element for the empty case. Subtraction fails the first requirement:</p>
+<p>Associativity means the result does not depend on how the intermediate steps are grouped. For the empty case, <code>Reduce()</code> returns <code>NULL</code> unless you supply an initial value with <code>init</code>. Subtraction fails the associativity test:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="dv">5</span> <span class="sc">-</span> <span class="dv">3</span>) <span class="sc">-</span> <span class="dv">1</span></span>
 <span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
 <span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="dv">5</span> <span class="sc">-</span> (<span class="dv">3</span> <span class="sc">-</span> <span class="dv">1</span>)</span>
 <span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Different answers. The operations that fold cleanly are the monoids, and when <code>Reduce()</code> surprises you, check whether the operation is one; if it is not, the folding direction matters (<a href="ch21-reduce-and-accumulate.html#sec-right-fold" class="quarto-xref"><span>Section 21.3</span></a>).</p>
+<p>Different answers. When <code>Reduce()</code> surprises you, check whether the operation is associative. If it is not, the folding direction can matter (<a href="ch21-reduce-and-accumulate.html#sec-right-fold" class="quarto-xref"><span>Section 21.3</span></a>).</p>
 <p>The third pattern connects two functors. <code>as.list()</code> turns an atomic vector into a list. Map a function before or after the conversion:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">9</span>)</span>
@@ -1141,13 +1137,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(a, b)</span>
 <span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The order does not matter. A conversion between containers that commutes with mapping in this way is a <em>natural transformation</em>, and the commuting itself is the naturality condition: <code>as.list()</code> changes the container without disturbing the relationship between the function and the data inside.</p>
-<p><code>pivot_longer()</code> and <code>pivot_wider()</code> (<a href="ch16-tidy-data.html#sec-pivot-longer" class="quarto-xref"><span>Section 16.2</span></a>) go further: they are invertible, which makes them natural <em>isomorphisms</em>. Reversibility is a stronger property than naturality alone; it means no information is lost in the reshaping. You can pivot long and then pivot wide and arrive back where you started, because the transformation preserves everything.</p>
-<p>None of this requires learning category theory. But these patterns keep showing up because they reflect mathematical structure, and R’s functional design makes them visible.</p>
+<p>The order does not matter. A conversion between containers that commutes with mapping in this way for every element-wise function is a <em>natural transformation</em>, and the commuting itself is the naturality condition: <code>as.list()</code> changes the container without disturbing the relationship between the function and the data inside.</p>
+<p><code>pivot_longer()</code> and <code>pivot_wider()</code> (<a href="ch16-tidy-data.html#sec-pivot-longer" class="quarto-xref"><span>Section 16.2</span></a>) can go further. For a fixed table layout with one value per row and column key, reshaping commutes with mapping over the values and is invertible, making the two pivots natural <em>isomorphisms</em>. Reversibility is a stronger property than naturality alone; it means no information is lost in the reshaping. You can pivot long and then pivot wide and arrive back where you started, provided you keep the keys and their order. If several readings share a key, say the same site and year, and we use <code>values_fn = mean</code> in <code>pivot_wider()</code>, the individual readings are lost.</p>
+<p>None of this requires learning category theory.</p>
 <section id="exercises-5" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-5">Exercises</h3>
 <ol type="1">
-<li><code>paste0</code> with <code>Reduce</code>: <code>Reduce(paste0, c("a", "b", "c"))</code> gives <code>"abc"</code>. What is the identity element for <code>paste0</code> as a monoid? Verify by adding it as the <code>init</code> argument: <code>Reduce(paste0, character(0), accumulate = FALSE)</code>.</li>
+<li><code>paste0</code> with <code>Reduce</code>: <code>Reduce(paste0, c("a", "b", "c"))</code> gives <code>"abc"</code>. What is the identity element for <code>paste0</code> as a monoid? Try <code>Reduce(paste0, character(0))</code>, then supply the identity as the <code>init</code> argument. What changes?</li>
 <li>Why is subtraction not a monoid? (Hint: check associativity.) What does this imply about using <code>Reduce</code> with <code>-</code>?</li>
 <li><code>lapply(list(1:3, 4:6, 7:9), rev)</code> applies <code>rev</code> inside each list element. Verify both functor laws (identity and composition) for this example.</li>
 </ol>
@@ -1155,8 +1151,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-practical-math" class="level2" data-number="30.9">
 <h2 data-number="30.9" class="anchored" data-anchor-id="sec-practical-math"><span class="header-section-number">30.9</span> Practical mathematics in R</h2>
-<p>Church encodings prove R can do mathematics from nothing. But can it do mathematics that matters? Symbolic algebra, arbitrary precision, number theory: each requires capabilities that most R users never discover, because the packages that provide them sit outside the usual statistical workflow.</p>
-<p>The <code>Ryacas</code> package connects R to the Yacas computer algebra system, which works with expressions rather than numbers:</p>
+<p>Symbolic algebra, arbitrary-precision arithmetic and number theory are all available in R, through packages that sit outside the usual statistical workflow.</p>
+<p>The <code>Ryacas</code> package connects R to the Yacas computer algebra system, which works with expressions as well as numbers:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(Ryacas)</span>
 <span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -1169,7 +1165,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Simplification</span></span>
 <span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a><span class="fu">yac_str</span>(<span class="st">"Simplify((x^2-1)/(x-1))"</span>)  <span class="co"># "x+1"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Where R’s floating-point arithmetic gives you <code>0.1 + 0.2 != 0.3</code> (<a href="ch06-numerical-computing.html#sec-floating-point-traps" class="quarto-xref"><span>Section 6.2</span></a>), symbolic computation works with exact representations. There is no rounding because there are no decimals; expressions stay symbolic until you ask for a numerical result.</p>
+<p>Where R’s floating-point arithmetic gives you <code>0.1 + 0.2 != 0.3</code> (<a href="ch06-numerical-computing.html#sec-floating-point-traps" class="quarto-xref"><span>Section 6.2</span></a>), symbolic computation works with exact representations. Fractions such as <code>1/3</code> stay exact because expressions stay symbolic until you ask for a numerical result.</p>
 <p>The <code>gmp</code> package provides big integers and big rationals:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gmp)</span>
@@ -1180,7 +1176,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Big rationals: 1/3 stays 1/3, no floating-point error</span></span>
 <span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a><span class="fu">as.bigq</span>(<span class="dv">1</span>, <span class="dv">3</span>) <span class="sc">+</span> <span class="fu">as.bigq</span>(<span class="dv">1</span>, <span class="dv">6</span>)  <span class="co"># 1/2, exactly</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>numbers</code> package has prime factorization, GCD, modular arithmetic, and related tools:</p>
+<p>The <code>numbers</code> package has prime factorization, greatest common divisors (GCD), modular arithmetic, and related tools:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(numbers)</span>
 <span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -1213,25 +1209,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-still-moving" class="level2" data-number="30.10">
 <h2 data-number="30.10" class="anchored" data-anchor-id="sec-still-moving"><span class="header-section-number">30.10</span> The language is still moving</h2>
-<p>Base R is still absorbing functional idioms, and each addition shrinks the gap between what the language offers and what the lambda calculus requires.</p>
 <p>R 4.1 (2021) introduced two changes. The first was <code>\(x) x + 1</code> as shorthand for <code>function(x) x + 1</code>. Church wrote λ; R now writes <code>\</code>, and the one-character form makes anonymous functions cheap enough to use anywhere: inside <code>lapply()</code>, inside <code>Reduce()</code>, as arguments to <code>Map()</code>. Before R 4.1, the eight letters of <code>function</code> were a tax on every lambda expression.</p>
-<p>The second was the native pipe <code>|&gt;</code>. Before R 4.1 the pipe came from the magrittr package (<code>%&gt;%</code>), a function that rewrote the call. The native pipe is syntax: <code>x |&gt; f()</code> is parsed as <code>f(x)</code> before evaluation begins. Function composition is now part of R’s grammar.</p>
-<p>R 4.4 (2024) added <code>%||%</code>, which rlang had provided for years. <code>x %||% y</code> returns <code>x</code> unless <code>x</code> is <code>NULL</code>, in which case it returns <code>y</code>: a default combinator, the null-coalescing operator of C#, Swift, and Kotlin, and a shorter spelling of <code>if (is.null(x)) y else x</code>.</p>
-<p>Anonymous functions, composition, and null handling, three operations every functional language has, moved into R’s core syntax between 2021 and 2024. The language is still compressing toward its functional core.</p>
+<p>The second was the native pipe <code>|&gt;</code>. Before R 4.1 the pipe came from the magrittr package (<code>%&gt;%</code>), a function that rewrote the call. The native pipe is syntax: <code>x |&gt; f()</code> is parsed as <code>f(x)</code> before evaluation begins. Chaining function calls is now part of R’s grammar.</p>
+<p>R 4.4 (2024) added <code>%||%</code>, which rlang had provided for years. <code>x %||% y</code> returns <code>x</code> unless <code>x</code> is <code>NULL</code>, in which case it returns <code>y</code>: a null-coalescing operator like those in C#, Swift, and Kotlin, and a shorter spelling of <code>if (is.null(x)) y else x</code>.</p>
+<p>Between 2021 and 2024, base R gained shorthand for anonymous functions, the native pipe, and an ordinary function for null handling.</p>
 </section>
 <section id="sec-math-history" class="level2" data-number="30.11">
 <h2 data-number="30.11" class="anchored" data-anchor-id="sec-math-history"><span class="header-section-number">30.11</span> The historical thread</h2>
-<p>Each idea in this chapter passed through specific hands. The chain is worth tracing because each link solved a problem that the previous link could not.</p>
-<p>Could you reduce all of reasoning to calculation? In 1679 the man who had just co-invented calculus, Gottfried Wilhelm Leibniz, imagined a <em>calculus ratiocinator</em>, a formal system that would make thinking mechanical. The dream was premature by two centuries. By the 1870s mathematicians had spent decades making their own foundations rigorous, formalizing limits, infinity, and the number line, and a mathematician in Jena saw that logic could be next. Gottlob Frege’s <em>Begriffsschrift</em> (1879) introduced quantifiers, variables, and functions as logical primitives, the first formal notation for logic itself. Modern mathematical logic begins there. Church’s system of the 1930s kept three constructs, variable, abstraction, and application, and the Church numerals and Church booleans in this chapter are his demonstration that everything else can be built from them.</p>
-<p>That was the theory. The question was whether anyone could make it run. McCarthy answered it in 1960 with LISP (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>), the first programming language where <code>(lambda (x) (+ x 1))</code> was a direct encoding of Church’s <code>λx. x + 1</code>. But LISP had dynamic scoping, which meant closures did not work the way the theory said they should. Steele and Sussman fixed that in 1975 with Scheme: lexical scoping, first-class closures, and the “Lambda the Ultimate” papers that showed lambda expressions could replace <code>goto</code>, assignment, and most control structures.</p>
-<p>In the 1970s, a statistician at Bell Labs who wanted to run a regression still had to write a Fortran program, compile it, and wait. S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>) let them type an expression and see the result, with functions and expressions at its core and a computational style borrowed from Fortran. When Ihaka and Gentleman reimplemented S in Auckland in 1993, they gave it Scheme’s lexical scoping in place of S’s rules (<a href="ch02-family-tree.html#sec-what-r-inherited" class="quarto-xref"><span>Section 2.5</span></a>). That choice is why closures work in R, why function factories work, and why every Church encoding in this chapter runs without modification.</p>
-<p>So the experiment worked. Church showed it was possible, McCarthy made it run, and Ihaka and Gentleman, by choosing Scheme’s scoping rules, made it run in R without anyone asking them to.</p>
+<p>In 1679 the man who had just co-invented calculus, Gottfried Wilhelm Leibniz, imagined a <em>calculus ratiocinator</em>, a formal system that would make thinking mechanical. The dream was premature by two centuries. By the 1870s mathematicians had spent decades making their own foundations rigorous, formalizing limits, infinity, and the number line, and Gottlob Frege, a mathematician in Jena, saw that logic could be next. His <em>Begriffsschrift</em> (1879) gave logicians a way to combine quantifiers such as “for every” and “there exists” in a single statement. Modern mathematical logic begins there. The pure lambda calculus in Church’s system of the 1930s has three constructs, variable, abstraction, and application, and the Church numerals and Church booleans in this chapter demonstrate how arithmetic and conditional logic can be built from them.</p>
+<p>In 1960 McCarthy published his account of LISP (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>), where <code>(lambda (x) (+ x 1))</code> was a direct encoding of Church’s <code>λx. x + 1</code>. But early LISP had dynamic scoping, which meant closures did not work the way the theory said they should. Steele and Sussman gave Scheme lexical scoping and first-class closures in 1975. Their 1976 paper <em>Lambda: The Ultimate Imperative</em> showed how lambda expressions could replace <code>goto</code> and simple assignments.</p>
+<p>In the 1970s, a statistician at Bell Labs who wanted to run a regression still had to write a Fortran program, compile it, and wait. S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>) let them type an expression and see the result, with functions and expressions at its core and a computational style borrowed from Fortran. When Ihaka and Gentleman announced R in 1993, the language they had built in Auckland had S’s syntax and Scheme’s lexical scoping in place of S’s rules (<a href="ch02-family-tree.html#sec-what-r-inherited" class="quarto-xref"><span>Section 2.5</span></a>). That choice is why closures work in R, why function factories work, and why every Church encoding in this chapter runs without modification.</p>
+<p>Church showed it was possible, John McCarthy and Steve Russell made it run, and Ihaka and Gentleman, by choosing Scheme’s scoping rules, made it run in R without anyone asking them to.</p>
 </section>
 <section id="references-and-sources" class="level2" data-number="30.12">
 <h2 data-number="30.12" class="anchored" data-anchor-id="references-and-sources"><span class="header-section-number">30.12</span> References and sources</h2>
 <p><strong>Lambda calculus in R:</strong></p>
 <ul>
-<li>Alonzo Church, “An Unsolvable Problem of Elementary Number Theory” (1936). The paper that started it all.</li>
+<li>Alonzo Church, “An Unsolvable Problem of Elementary Number Theory” (1936). Church’s proposal for defining effective calculability.</li>
 <li>Hindley &amp; Seldin, <em>Lambda-Calculus and Combinators: An Introduction</em> (2008). Accessible textbook covering Church encoding, beta reduction, fixed points.</li>
 <li>Michaelson, <em>An Introduction to Functional Programming Through Lambda Calculus</em> (2011). Gentle path from lambda calculus to practical FP.</li>
 <li>Benjamin Pierce, <em>Types and Programming Languages</em> (2002), chapters 5-9. Church booleans, numerals, pairs, recursion via fixed-point combinators.</li>
@@ -1257,12 +1251,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li>Leibniz (1679): the dream of a calculus of reasoning.</li>
 <li>Frege (1879): formal logic, <em>Begriffsschrift</em>.</li>
-<li>Church (1936): lambda calculus.</li>
+<li>Church (1932): “A Set of Postulates for the Foundation of Logic” introduced the lambda calculus.</li>
 <li>Curry (1934 onward): combinatory logic, Curry-Howard correspondence.</li>
-<li>McCarthy (1960): LISP, first practical lambda calculus.</li>
-<li>Steele &amp; Sussman (1975): Scheme, “Lambda the Ultimate” papers.</li>
+<li>McCarthy (1960): “Recursive Functions of Symbolic Expressions and Their Computation by Machine, Part I.”</li>
+<li>Sussman &amp; Steele (1975): <em>Scheme: An Interpreter for Extended Lambda Calculus</em>. Steele &amp; Sussman (1976): <em>Lambda: The Ultimate Imperative</em>.</li>
 <li>Chambers (1976 onward): S language.</li>
-<li>Ihaka &amp; Gentleman (1993): R, S reimplemented with Scheme’s scoping.</li>
+<li>Ihaka &amp; Gentleman (1993): first public announcement of R.</li>
 </ul>
 
 

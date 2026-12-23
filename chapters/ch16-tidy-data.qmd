@@ -5,14 +5,12 @@
 source(here::here("_common.R"))
 ```
 
-You have a data frame with population figures for three countries, and the years are column names: `pop_2020`, `pop_2021`, `pop_2022`. You want to plot population over time, so you try mapping `year` to the x-axis. There is no `year` column. The years are there, but they live in the column headers, where no verb can reach them. Every dplyr verb from @sec-data-transformation, every ggplot2 aesthetic you will write, every model formula you will fit assumes that each variable lives in its own column. When it doesn't, nothing works. Getting data into that shape takes more of a working analyst's time than any model or plot, and this chapter treats it as the real work.
-
-You already have the pieces: data frames, verbs, pipes. What you're missing is the target shape those tools expect.
+You have a data frame with population figures for three countries, and the years are column names: `pop_2020`, `pop_2021`, `pop_2022`. You want to plot population over time, so you try mapping `year` to the x-axis. There is no `year` column. The years are there, but they live in the column headers. Try grouping the rows by year and dplyr can't find `year` either. The dplyr verbs from @sec-data-transformation, ggplot2, and model formulas are easiest to use when each variable lives in its own column. Getting data into that shape takes more of a working analyst's time than any model or plot.
 
 
 ## What tidy means {#sec-what-tidy-means}
 
-Here is the population table from the opening, with years spread across the column names:
+Here is the population table from the opening, with years spread across the column names (illustrative figures in thousands):
 
 ```{r}
 pop_wide <- data.frame(
@@ -24,7 +22,7 @@ pop_wide <- data.frame(
 pop_wide
 ```
 
-What is the variable here? Year. But `year` doesn't appear as a column; it's buried inside the names `pop_2020`, `pop_2021`, `pop_2022`, three columns where there should be one. The same nine values can be arranged with `year` as a column of its own:
+`year` doesn't appear as a column; it's buried inside the names `pop_2020`, `pop_2021`, `pop_2022`, three columns where there should be one. The same nine values can be arranged with `year` as a column of its own:
 
 ```{r}
 pop_tidy <- data.frame(
@@ -35,7 +33,9 @@ pop_tidy <- data.frame(
 pop_tidy
 ```
 
-Now you can filter by year, group by country, plot year on the x-axis. Every dplyr verb and every ggplot2 aesthetic works because each variable occupies its own column and each observation its own row.
+Now you can filter by year, group by country, plot year on the x-axis. This works because each variable occupies its own column and each observation its own row.
+
+Here the *observational unit* is a country in a particular year. If you also wanted to record each country's capital, you could keep that in a separate table with one row per country.
 
 Hadley Wickham's 2014 paper "Tidy data"\index{tidy data} turns that into three rules:
 
@@ -43,22 +43,20 @@ Hadley Wickham's 2014 paper "Tidy data"\index{tidy data} turns that into three r
 2. Each observation is a row\index{tidy data!one observation per row}.
 3. Each type of observational unit is a table.
 
-They sound obvious, and most real-world data still breaks at least one of them. Recognizing which rule is broken (let alone fixing it) takes practice.
+They sound obvious, and most real-world data still breaks at least one of them.
 
 ![Wide\index{wide format} and long\index{long format} formats contain the same information.](../images/wide_vs_long.png){#fig-wide-vs-long width=100%}
 
 ::: {.callout-note collapse="true"}
 ## Codd's normal forms
 
-The three rules are a simplified version of something database designers have used since the 1970s, when Edgar Codd defined a set of normal forms to remove redundancy from relational tables (@sec-list-of-vectors). The structural problem R programmers wrestle with today is the one Codd solved before R existed.
+The three rules are a simplified version of something database designers have used since the 1970s, when Edgar Codd defined a set of normal forms to remove redundancy from relational tables (@sec-list-of-vectors).
 :::
-
-But who wants to rearrange nine values by hand?
 
 
 ### Exercises {.unnumbered}
 
-1. Look at this table. Which tidy-data rule does it break?
+1. Look at this table. If one observation is one student's score in one subject, which tidy-data rules does it break?
 
 ```{r}
 #| eval: false
@@ -90,15 +88,15 @@ pop_wide |>
   )
 ```
 
-The nine population values are all still there, one per row instead of three per row. `pivot_longer()` and `pivot_wider()` are inverses: apply one and then the other and you are back where you started, up to column order. A pair of reversible transformations like this is called an *isomorphism*, two structures holding the same information in different arrangements, so neither wide nor long is "more correct."
+The nine population values are all still there, one per row instead of three per row. For this table, `pivot_longer()` and `pivot_wider()` are inverses: apply one and then the other and you are back where you started, up to column order. A pair of reversible transformations like this is called an *isomorphism*, two structures holding the same information in different arrangements, so neither wide nor long is "more correct."
 
-What changes when you pivot is the *alignment* between the data's shape and your next tool's expectations. A report reader wants wide, because scanning countries across years in a single row is easier than scrolling. A `ggplot()` call wants long, because each aesthetic maps to one column and each observation occupies one row. Grouped summaries need the grouping variable to be a column, not a set of column names baked into the header. Choosing a format is choosing which tool you are about to hand the data to, and pivoting is the translation between those expectations.
+What changes when you pivot is the *alignment* between the data's shape and your next tool's expectations. A report reader wants wide, because scanning countries across years in a single row is easier than scrolling. A `ggplot()` call to plot population over time wants long, because you can map `year` to one axis and `population` to the other. Grouped summaries need the grouping variable to be a column, not a set of column names baked into the header.
 
-The hard part is deciding *what* to reshape. Given a table with merged cells, hierarchical headers, and embedded metadata, the tidy structure depends on a judgment about what counts as a variable, an observation, and a value. Wickham's paper defines those three terms precisely so that the judgment can be made: once you answer "is year a variable or a value?", the reshaping follows mechanically.
+The hard part is deciding *what* to reshape. Given a table with merged cells, hierarchical headers, and embedded metadata, the tidy structure depends on a judgment about what counts as a variable, an observation, and a value. As Wickham points out, the answer depends on the question. To compare each student's math and English scores, you might keep them as separate variables. In the exercise above, `math` and `english` are values of `subject`.
 
 The call above names three things. `cols` says which columns to pivot, as a range with `:` or a helper like `starts_with()` or `where(is.numeric)`; `names_to` names the new column made from the old column names; `values_to` names the new column made from the cell values.
 
-The column names still carry the `pop_` prefix, and `year` is character, not integer. Two more arguments fix that:
+The values in `year` still carry the `pop_` prefix, and `year` is character, not integer. Two more arguments fix that:
 
 ```{r}
 pop_wide |>
@@ -113,7 +111,7 @@ pop_wide |>
 
 `names_prefix` strips the leading text; `names_transform` applies a function to the extracted names, here converting character years to integers.
 
-For more structured column names, `names_sep` and `names_pattern` split each name into several new columns: `bill_length_mm` and `bill_depth_mm` can be split on `_` into the measurement and the unit. The tidyr pivoting vignette covers these cases. But what about the opposite direction, when your data is *too* long?
+For more structured column names, `names_sep` or `names_pattern` split each name into several new columns: `bill_length_mm` and `bill_depth_mm` can be split on `_` into the measurement and the unit once you strip the `bill_` prefix. The tidyr pivoting vignette covers these cases.
 
 
 ### Exercises {.unnumbered}
@@ -133,7 +131,7 @@ quarterly <- data.frame(
 
 2. Modify your pivot to strip the `Q` prefix from the quarter column and convert it to an integer.
 
-3. What happens if you set `values_to` to the name of an existing column? Try it.
+3. What happens if you set `values_to` to the name of an existing column? Try it. Use `"city"` first, then `"Q1"`.
 
 
 ## `pivot_wider()`: rows to columns {#sec-pivot-wider}
@@ -159,7 +157,7 @@ measurements |>
   )
 ```
 
-`names_from` says which column's values become the new column names, and `values_from` says which column fills the new cells.
+`names_from` says which column's values become the new column names, and `values_from` says which column fills the new cells. By default, the remaining columns identify the rows of the new table.
 
 When some combinations don't exist in the data, `pivot_wider()` fills those cells with `NA`. The `values_fill` argument lets you choose a different default:
 
@@ -178,6 +176,8 @@ incomplete |>
   )
 ```
 
+If nobody measured the humidity at site B, leave it as `NA`. A zero here would look like a measurement.
+
 ::: callout-tip
 ## Opinion
 If you reach for `pivot_wider()` during analysis, pause and ask whether your downstream tool really needs wide data. Usually it doesn't. `pivot_wider()` is most useful for building display tables and for feeding data into functions that expect matrix-like input. The fact that wide format *looks* tidier to human eyes doesn't mean it *is* tidier for your code.
@@ -186,9 +186,9 @@ If you reach for `pivot_wider()` during analysis, pause and ask whether your dow
 
 ### Exercises {.unnumbered}
 
-1. Start with `pop_tidy` (the tidy population table from @sec-what-tidy-means). Use `pivot_wider()` to recreate the wide format, with one column per year.
+1. Start with `pop_tidy` (the tidy population table from @sec-what-tidy-means). Use `pivot_wider()` to recreate the wide format, with one column per year. (Hint: `names_prefix = "pop_"` adds the prefix when widening.)
 
-2. What happens if the combination of id columns isn't unique before widening? Create a data frame where two rows have the same `site` and `measurement` and try `pivot_wider()`. Read the warning.
+2. What happens if the combination of `site` and `measurement` isn't unique before widening? Create a data frame where two rows have the same `site` and `measurement` and try `pivot_wider()`. Read the warning.
 
 
 ## When data isn't tidy (and that's fine) {#sec-when-not-tidy}
@@ -201,12 +201,10 @@ Data entry follows the same logic. If you're recording daily temperatures for th
 
 So reshape to tidy when you need dplyr and ggplot, reshape to wide when you need a human to read the table. Do not get religious about it.
 
-Sometimes the information you need spans multiple tables.
-
 
 ## Joins: combining tables {#sec-joins}
 
-You have customers and orders, species and observations, sites and measurements. The data lives in separate tables, linked by a shared key. Joins are how you bring them together.
+You have customers and orders, species and observations, sites and measurements. The data lives in separate tables, linked by a shared *key*, the column or combination of columns you use to match rows. Joins are how you bring them together.
 
 ```{r}
 bands <- data.frame(
@@ -220,7 +218,7 @@ albums <- data.frame(
 )
 ```
 
-`left_join()`\index{left\_join()}\index{join} keeps all rows from the left table and attaches matching columns from the right, filling `NA` where no match exists:
+`left_join()`\index{left\_join()}\index{join} keeps all rows from the left table and attaches columns from matching rows on the right, filling in `NA` where no match exists:
 
 ```{r}
 bands |> left_join(albums, by = "name")
@@ -234,7 +232,7 @@ Ringo has no album in the `albums` table, so his `album` comes back `NA`; Mick h
 bands |> inner_join(albums, by = "name")
 ```
 
-Ringo and Mick are both gone. Only the three names appearing in both tables survive. Both joins add columns from the second table to the first; dplyr calls them *mutating joins*.
+Ringo and Mick are both gone. Both joins add columns from the second table to the first; dplyr calls them *mutating joins*.
 
 When the key columns have different names, use `join_by()`:
 
@@ -275,16 +273,16 @@ Start with `left_join()`. Use `anti_join()` to debug. The others are situational
 
 2. Use `anti_join()` on the same tables to find students with no grades and grades with no student. (Hint: swap which table is on the left.)
 
-3. What is the difference between `semi_join(bands, albums, by = "name")` and `inner_join(bands, albums, by = "name") |> select(name, plays)`? Try both.
+3. What is the difference between `semi_join(bands, albums, by = "name")` and `inner_join(bands, albums, by = "name") |> select(name, plays)`? Try both. Then repeat with a second row for John in `albums`.
 
 
 ## Other tidyr tools {#sec-other-tidyr}
 
-After pivoting and joining, a handful of other tidyr functions handle the messy details that remain.
+Pivoting and joining leave a few smaller problems: one column that holds two values, combinations of values that have no row, and groups you want to keep together as one object.
 
 ### Separating and uniting columns {.unnumbered}
 
-`separate_wider_delim()`\index{separate()} splits one column into several by a delimiter:
+`separate_wider_delim()` splits one column into several by a delimiter:
 
 ```{r}
 dates <- data.frame(
@@ -300,7 +298,7 @@ dates |>
   )
 ```
 
-The older `separate()` still works and shows up in a lot of existing code. For patterns a single delimiter cannot express, `separate_wider_regex()` takes a regular expression.
+The older `separate()`\index{separate()} still works and shows up in a lot of existing code. For patterns a single delimiter cannot express, `separate_wider_regex()` takes a vector of regular expressions, one for each piece.
 
 `unite()`\index{unite()} does the inverse, pasting columns together:
 
@@ -336,17 +334,19 @@ report |> fill(group)
 
 ### Nesting {.unnumbered}
 
-`nest()` packs subsets of a data frame into list-columns, and `unnest()` unpacks them. This pattern shines when fitting models to groups, but it requires familiarity with list-columns and iteration, both covered in @sec-purrr-map.
+Try `pop_tidy |> nest(.by = country)`. `nest()` packs subsets of a data frame into list-columns, and `unnest()` unpacks them. Here each element of the list is a data frame of years and populations for one country. This pattern shines when fitting models to groups, as you can do with `map()` (@sec-purrr-map).
 
 
 ## Summary {#sec-tidy-data-summary}
 
-Tidy data is a structural contract: one variable per column, one observation per row, one observational unit per table. `pivot_longer()` turns columns into rows (the common direction), `pivot_wider()` turns rows into columns (the occasional direction), and joins combine tables by matching keys.
+Tidy data is a structural contract: one variable per column, one observation per row, one type of observational unit per table. `pivot_longer()` turns columns into rows (the common direction), `pivot_wider()` turns rows into columns (the occasional direction), and joins combine tables by matching keys.
 
 ::: {.callout-note collapse="true"}
 ## The mathematics underneath
 
-In category theory, a join is a *pullback*: given two tables that each map to a shared key space, the join constructs the most general table consistent with both. `inner_join()` keeps only the rows whose keys appear on both sides; `left_join()` keeps every row on the left and fills the gaps with `NA`. The same construction appears in Codd's relational algebra (@sec-data-transformation), which is why joins look alike in R, SQL, and formal logic.
+We could reverse the pivot because the population table has exactly one value for every combination of country and year. In `incomplete`, site B has no row for humidity. Widening creates a cell for it, so lengthening again gives us an extra row.
+
+In category theory, an inner join on equal keys is a *pullback*: given two tables that each map to a shared key space, the join forms all pairs of rows with the same key. `inner_join()` keeps only the rows whose keys appear on both sides; `left_join()` keeps every row on the left and fills the gaps with `NA`. The same construction appears in Codd's relational algebra (@sec-data-transformation), which is why joins look alike in R, SQL, and formal logic.
 :::
 
-Shape is half the story. Once your data is tidy, every column is something a plot can map to an axis, a color, or a panel, and that is where the next chapter starts.
+In `pop_tidy`, every column is something a plot can map to an axis, a color, or a panel, and that is where the next chapter starts.

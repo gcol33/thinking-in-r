@@ -658,7 +658,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>You have a list of three data frames and you want the mean of one column in each. You can write six lines of <code>for</code> loop, or you can hand the computation to a function that does the looping for you. <a href="ch07-functions-are-values.html#sec-passing-functions" class="quarto-xref"><span>Section 7.1</span></a> showed functions being passed as arguments; this chapter is what that buys you.</p>
+<p>You have a list of three data frames and you want the mean of one column in each. You can write six lines of <code>for</code> loop, or you can hand the computation to a function that does the looping for you. <a href="ch07-functions-are-values.html#sec-passing-functions" class="quarto-xref"><span>Section 7.1</span></a> showed functions being passed as arguments.</p>
 <p>This chapter uses three packages. Load them now if you are following along:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(palmerpenguins)</span>
@@ -671,7 +671,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(penguins_split)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "Adelie"    "Chinstrap" "Gentoo"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Three data frames, one per species. Almost everything in this chapter amounts to doing something to each of them, and the question is always the same: how much of the work should you spell out yourself, and how much should the language handle?</p>
+<p>Three data frames, one per species.</p>
 <section id="sec-problem-with-for-loops" class="level2" data-number="19.1">
 <h2 data-number="19.1" class="anchored" data-anchor-id="sec-problem-with-for-loops"><span class="header-section-number">19.1</span> The problem with <code>for</code> loops</h2>
 <p>Suppose you want the mean body mass for each species. Here is the loop version:</p>
@@ -691,14 +691,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; $Gentoo</span></span>
 <span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5076.016</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Six lines to say “compute the mean mass for each group.” Look at how much of that is bookkeeping: pre-allocate a container, set up an index, store results at the right position, copy names over at the end. The actual computation, <code>mean(df$body_mass_g, na.rm = TRUE)</code>, sits buried in the middle, surrounded by scaffolding that has nothing to do with the question you asked.</p>
-<p>A functional says the same thing in one line:</p>
+<p>Six lines to say “compute the mean mass for each group.” Most of that is bookkeeping: pre-allocate a container, set up an index, store results at the right position, copy names over at the end. The actual computation, <code>mean(penguins_split[[i]]$body_mass_g, na.rm = TRUE)</code>, sits buried in the middle, surrounded by scaffolding that has nothing to do with the question you asked.</p>
+<p><code>map_dbl()</code> says the same thing in one line:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">map_dbl</span>(penguins_split, \(df) <span class="fu">mean</span>(df<span class="sc">$</span>body_mass_g, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie Chinstrap    Gentoo </span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3700.662  3733.088  5076.016</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Same answer. No index variable, no pre-allocation, no name copying. You said what to compute and <code>map_dbl()</code> handled the iteration. A function that takes another function and applies it across a collection like this is called a <em>functional</em>.</p>
+<p>Same means, this time in a named double vector. No index variable, no pre-allocation, no name copying on your part. You said what to compute and <code>map_dbl()</code> handled the iteration. A function that takes another function and applies it across a collection like this is called a <em>functional</em>.</p>
 <p>A well-written loop in modern R runs as fast as the functional. What the loop mixed together was the <em>mechanism</em> of iteration (allocate, index, store) and the <em>content</em> of the computation (compute a mean). The functional keeps the mechanism inside itself and leaves the content in the function you pass, and once the two are apart, each is easier to read, test, and reuse on its own.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -716,7 +716,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
-<li>Write a <code>for</code> loop that computes the number of rows in each element of <code>penguins_split</code>. Then rewrite it using <code>map_int()</code> and <code>nrow</code>.</li>
+<li>Write a <code>for</code> loop that computes the number of rows in each element of <code>penguins_split</code>. Then rewrite it using <code>map_int()</code> and <code>nrow</code>. (Hint: <code>map_int()</code> expects one integer per call.)</li>
 <li>What happens if you forget to pre-allocate <code>results</code> and instead grow it with <code>results &lt;- c(results, value)</code> inside a loop? Why is this slower?</li>
 </ol>
 </section>
@@ -748,7 +748,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Handing a function to something that applies it to every element of a list is older than R and older than S. John McCarthy’s 1960 paper on Lisp defined <code>maplist</code>, which applies a function to each successive tail of a list, and the LISP 1.5 manual added <code>mapcar</code>, which applies it to each element. Later languages (Scheme, ML, Haskell) settled on the name <code>map</code>. R inherited the idea twice: once as <code>lapply()</code> in base R, and again as <code>purrr::map()</code> in the tidyverse.</p>
+<p>John McCarthy’s 1960 paper on Lisp defined <code>maplist</code>, which applies a function to the whole list and then to each successive tail. Common Lisp’s <code>mapcar</code> applies it to each element. Later languages (Scheme, ML, Haskell) settled on the name <code>map</code>. R inherited the idea twice: once as <code>lapply()</code> in base R, and again as <code>purrr::map()</code> in the tidyverse.</p>
 </div>
 </div>
 </div>
@@ -758,15 +758,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie Chinstrap    Gentoo </span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3700.662  3733.088  5076.016</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>When every call to <code>f</code> returns a single value, <code>sapply()</code> hands you a named vector. But if <code>f</code> returns different lengths for different elements, <code>sapply()</code> falls back to a list. You cannot predict the return type without knowing the output of <code>f</code> for every element of <code>x</code>. Fine at the console; unreliable inside a function that other code depends on.</p>
+<p>When every call to <code>f</code> returns a single value, <code>sapply()</code> hands you a vector with the names of <code>x</code>, if it has any. But if <code>f</code> returns different lengths for different elements, <code>sapply()</code> falls back to a list. You cannot predict the return type without knowing the output of <code>f</code> for every element of <code>x</code>. Fine at the console; unreliable inside a function that other code depends on.</p>
 <p><code>vapply()</code> solves this by making you declare the expected type:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">vapply</span>(penguins_split, \(df) <span class="fu">mean</span>(df<span class="sc">$</span>body_mass_g, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie Chinstrap    Gentoo </span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3700.662  3733.088  5076.016</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The third argument, <code>numeric(1)</code>, says “I expect each call to return a single numeric value.” If any call returns something else, you get an error instead of a silent type change.</p>
-<p>Two other base R functionals are worth knowing. <code>tapply(x, group, f)</code> applies <code>f</code> to subsets of <code>x</code> defined by <code>group</code>:</p>
+<p>The third argument, <code>numeric(1)</code>, says “I expect each call to return a single numeric value.” If any call returns an incompatible type or the wrong number of values, you get an error instead of a silent type change.</p>
+<p><code>tapply(x, group, f)</code> applies <code>f</code> to subsets of <code>x</code> defined by <code>group</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(penguins<span class="sc">$</span>body_mass_g, penguins<span class="sc">$</span>species, mean, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie Chinstrap    Gentoo </span></span>
@@ -814,8 +814,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; $Gentoo</span></span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5076.016</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Apply a function to each element, return a list. So why bother with a new package?</p>
-<p>The typed variants. <code>map_dbl()</code> returns a double vector, <code>map_chr()</code> a character vector, and if the function returns the wrong type you get an error where <code>sapply()</code> would have handed you a list:</p>
+<p>Apply a function to each element, return a list.</p>
+<p><code>map_dbl()</code> returns a double vector, <code>map_chr()</code> a character vector, and if the function returns an incompatible type you get an error where <code>sapply()</code> might have silently converted all your numbers to strings:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">map_dbl</span>(penguins_split, \(df) <span class="fu">mean</span>(df<span class="sc">$</span>body_mass_g, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie Chinstrap    Gentoo </span></span>
@@ -842,7 +842,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p><code>map()</code> embodies a pattern from category theory: the <em>functor</em>. <code>map(xs, f)</code> applies <code>f</code> to each element of <code>xs</code>, preserving the container structure (a list of three elements in, a list of three elements out). A functor lifts a function between values (<code>f :: A -&gt; B</code>) to a function between containers (<code>map(f) :: List(A) -&gt; List(B)</code>). You do not need the theory to use <code>map()</code>, but recognizing the pattern explains why <code>map()</code> feels the same whether you apply it to a list, a vector, or a set of data frame columns with <code>across()</code>: it is the same structural idea in different containers.</p>
+<p><code>map()</code> embodies a pattern from category theory: the <em>functor</em>. For a list <code>xs</code>, <code>map(xs, f)</code> applies <code>f</code> to each element of <code>xs</code>, preserving the container structure (a list of three elements in, a list of three elements out). A functor lifts a function between values (<code>f :: A -&gt; B</code>) to a function between containers (<code>List(A) -&gt; List(B)</code>). In R the lifted function is <code>\(xs) map(xs, f)</code>. You do not need the theory to use <code>map()</code>, but recognizing the pattern explains why <code>map()</code> feels the same whether you apply it to a list, a vector, or a set of data frame columns with <code>across()</code>: it is the same structural idea in different containers.</p>
 </div>
 </div>
 </div>
@@ -868,7 +868,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie Chinstrap    Gentoo </span></span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      TRUE     FALSE      TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Each typed variant checks both the type and the length of every result: <code>map_dbl()</code> wants a single double per call, <code>map_chr()</code> a single string, <code>map_lgl()</code> a single logical, <code>map_int()</code> a single integer. Anything else is an error:</p>
+<p>Each typed variant checks both the type and the length of every result: <code>map_dbl()</code> wants a single double per call, <code>map_chr()</code> a single string, <code>map_lgl()</code> a single logical, <code>map_int()</code> a single integer. Compatible types are converted automatically, so <code>map_dbl(penguins_split, nrow)</code> works even though <code>nrow()</code> returns an integer. The wrong length is an error:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">map_dbl</span>(penguins_split, \(df) df<span class="sc">$</span>body_mass_g)</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Error in `map_dbl()`:</span></span>
@@ -894,7 +894,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Chinstrap     3733.    68</span></span>
 <span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Gentoo        5076.   124</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>map()</code> returns a list of data frames, and <code>list_rbind()</code> stacks them into one. But what about iterating over more than one thing at a time?</p>
+<p><code>map()</code> returns a list of data frames, and <code>list_rbind()</code> stacks them into one.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -915,7 +915,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "Adelie : 152 penguins"   "Chinstrap : 68 penguins"</span></span>
 <span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [3] "Gentoo : 124 penguins"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>map2(.x, .y, .f)</code> calls <code>.f(x[[1]], y[[1]])</code>, then <code>.f(x[[2]], y[[2]])</code>, and so on. The two inputs are consumed in parallel, not in a nested grid.</p>
+<p><code>map2(.x, .y, .f)</code> calls <code>.f(.x[[1]], .y[[1]])</code>, then <code>.f(.x[[2]], .y[[2]])</code>, and so on. The two inputs are consumed in parallel, not in a nested grid.</p>
 <p>For three or more inputs, use <code>pmap()</code>. You supply a list of vectors (or a data frame, since a data frame is a list of columns):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>params <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
@@ -953,12 +953,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie Chinstrap    Gentoo </span></span>
 <span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.2192128 0.4688941 0.5923485</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>pmap()</code> iterates over the rows of the configuration table, fitting one model per species. The entire experiment lives in one tibble, and adding a fourth species or a fourth formula means adding a row, not rewriting the loop.</p>
+<p><code>pmap()</code> iterates over the rows of the configuration table, fitting one model per species. In the third formula, <code>*</code> includes both lengths and their product, so the slope for flipper length can vary with bill length. <code>summary(m)$r.squared</code> gives the fraction of the variation in body mass explained by the fitted model for that species.</p>
+<p>The entire experiment lives in one tibble, and adding a fourth species or a fourth formula means adding a row, not rewriting the loop.</p>
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">
 <li>Use <code>map2_chr()</code> to paste together the vectors <code>c("one", "two", "three")</code> and <code>c("fish", "cat", "bird")</code> with a space in between.</li>
-<li>Create a list of three means and three standard deviations. Use <code>map2_dbl()</code> to generate one random normal value for each pair. (Hint: <code>\(m, s) rnorm(1, m, s)</code>.)</li>
+<li>Create a vector of three means and another of three standard deviations. Use <code>map2_dbl()</code> to generate one random normal value for each pair. (Hint: <code>\(m, s) rnorm(1, m, s)</code>.)</li>
 <li>A data frame is a list of columns. What does <code>pmap_dbl(data.frame(x = 1:3, y = 4:6), \(x, y) x + y)</code> return?</li>
 </ol>
 </section>
@@ -972,14 +973,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Chinstrap </span></span>
 <span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Gentoo</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>walk(.x, .f)</code> applies <code>.f</code> to each element of <code>.x</code>, but instead of collecting results into a list, it returns <code>.x</code> invisibly. The point is the side effect, not the return value.</p>
-<p>The two-input version, <code>walk2()</code>, is especially useful for writing files:</p>
+<p><code>walk(.x, .f)</code> applies <code>.f</code> to each element of <code>.x</code>, but instead of collecting results into a list, it returns <code>.x</code> invisibly.</p>
+<p>For this example you need a subdirectory called <code>data</code> in your working directory. The two-input version, <code>walk2()</code>, is especially useful for writing files:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>file_paths <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"data/"</span>, <span class="fu">names</span>(penguins_split), <span class="st">".csv"</span>)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">walk2</span>(penguins_split, file_paths, \(df, path) <span class="fu">write.csv</span>(df, path, <span class="at">row.names =</span> <span class="cn">FALSE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Each data frame gets written to its own file. <code>walk2()</code> iterates over the data frames and paths in parallel, calling <code>write.csv()</code> for each pair.</p>
-<p>Use <code>walk()</code> whenever <code>.f</code> does something rather than computes something. If you use <code>map()</code> for side effects, you end up with a list of <code>NULL</code> values cluttering your console, which is the language telling you that you reached for the wrong tool.</p>
+<p>Use <code>walk()</code> whenever <code>.f</code> does something rather than computes something. If you use <code>map()</code> with <code>cat()</code>, you end up with a list of <code>NULL</code> values cluttering your console.</p>
 <p>Because <code>walk()</code> returns its input invisibly, it slots cleanly into the middle of a pipeline:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>penguins_split <span class="sc">|&gt;</span></span>
@@ -991,7 +992,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie Chinstrap    Gentoo </span></span>
 <span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3700.662  3733.088  5076.016</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>walk()</code> prints a line for each species, then passes <code>penguins_split</code> through unchanged to <code>map_dbl()</code>. Side effects and computation in one pipeline. One kind of iteration, though, is still out of reach for every functional so far.</p>
+<p>The <code>walk()</code> prints a line for each species, then passes <code>penguins_split</code> through unchanged to <code>map_dbl()</code>. Side effects and computation in one pipeline. None of these functionals passes the result of one iteration into the next.</p>
 <section id="exercises-5" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-5">Exercises</h3>
 <ol type="1">
@@ -1015,7 +1016,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [13] -2.0039200 -3.7852284 -3.9571458 -2.7424711 -0.8472776 -1.2777467</span></span>
 <span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [19] -1.5350161 -3.2981792</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>map()</code> cannot write this, because it hands each element to the function on its own and assumes the elements are independent. Whenever iteration <code>i</code> needs the result of iteration <code>i - 1</code> (simulation chains, iterative algorithms, anything that carries state), the loop is the honest tool. purrr’s <code>reduce()</code> and <code>accumulate()</code> handle some of these sequential cases, and <a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a> covers them.</p>
+<p><code>map()</code> hands each element to the function on its own, so you would have to keep track of the previous position yourself. Whenever iteration <code>i</code> needs the result of iteration <code>i - 1</code> (simulation chains, iterative algorithms, anything that carries state), the loop is the honest tool. purrr’s <code>reduce()</code> and <code>accumulate()</code> handle some of these sequential cases, and <a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a> covers them.</p>
 <p>A loop is also clearer when the body is complex. <code>next</code> to skip elements, <code>break</code> to stop early, several branches that depend on runtime state: contorting all of that into a function passed to <code>map()</code> costs more than it saves.</p>
 <p>And a loop you understand is better than a functional you do not. Use <code>map()</code> when the pattern clicks; until then, write the loop, get the right answer, and refactor later when the shape of the problem becomes obvious.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
@@ -1072,13 +1073,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Gentoo              47.5          15.0              217.       5076. 2008.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>across()</code> replaces the older <code>summarise_at()</code>, <code>summarise_if()</code>, and <code>summarise_all()</code>, which are now superseded. If you encounter them in older code, they do the same thing with less flexible syntax.</p>
-<p>Under the hood, <code>across()</code> iterates over the selected columns, applies the function to each one, and assembles the results. That is the same thing <code>map()</code> does over list entries and <code>sapply()</code> does over vector values. The <code>for</code> loop at the start of this chapter, <code>lapply()</code>, <code>map_dbl()</code>, <code>across()</code>: each separates <em>what to do</em> from <em>how to iterate</em>, and each walks a different container with the same logic.</p>
+<p>Under the hood, <code>across()</code> iterates over the selected columns, applies the function to each one, and assembles the results. That is the same thing <code>map()</code> does over list entries and <code>sapply()</code> does over vector values. In the <code>for</code> loop at the start of this chapter you wrote out both <em>what to do</em> and <em>how to iterate</em>. <code>lapply()</code>, <code>map_dbl()</code>, and <code>across()</code> separate the two.</p>
 <section id="exercises-6" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-6">Exercises</h3>
 <ol type="1">
 <li>Use <code>across()</code> inside <code>summarise()</code> to compute the <code>median()</code> of every numeric column in <code>penguins</code>, removing <code>NA</code> values.</li>
 <li>Use <code>across()</code> with a list of two functions to compute both the <code>min()</code> and <code>max()</code> of every numeric column, grouped by species.</li>
-<li>What does <code>across(where(is.character), n_distinct)</code> compute when used inside <code>summarise()</code>? Try it on <code>penguins</code>.</li>
+<li>What does <code>across(where(is.character), n_distinct)</code> compute when used inside <code>summarise()</code>? Try it on <code>penguins</code>. Why are there no columns in the result? Try <code>where(is.factor)</code> instead.</li>
 </ol>
 
 

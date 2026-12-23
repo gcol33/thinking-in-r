@@ -7,10 +7,14 @@ source(here::here("_common.R"))
 
 Consider a line of code that selects columns, filters rows, and sorts the result. Written with nested function calls, you read it inside-out: the first operation you want is buried deepest, and by the third level of parentheses you are counting closing parens by hand. The order you write the code runs backwards from the order you think about the problem.
 
+```{r}
+library(palmerpenguins)
+library(dplyr)
+```
 
 ## The problem with nesting {#sec-nesting-problem}
 
-Real analysis chains multiple operations. Take the `penguins` data, keep only Adelie penguins, select two columns, sort by body mass. Without pipes, you have three choices.
+Take the `penguins` data, select two columns, keep only Adelie penguins, sort by body mass. Without pipes, you have three choices.
 
 You can nest the calls:
 
@@ -43,32 +47,31 @@ df <- arrange(df, body_mass_g)
 
 Compact, but fragile. You cannot re-run a single line without re-running everything above it, because each line depends on whatever `df` was a moment ago.
 
-All three approaches work, yet none compose well. What would it look like if each step simply fed into the next?
+All three approaches work, yet none compose well.
 
 
 ## The pipe: `|>` {#sec-pipe}
 
 ```{r}
-library(palmerpenguins)
-library(dplyr)
-
 penguins |>
   select(species, body_mass_g) |>
   filter(species == "Adelie") |>
   arrange(body_mass_g)
 ```
 
-Read it top to bottom: take `penguins`, select two columns, keep Adelie rows, sort by mass. Each line transforms the result of the previous one, and the reading order matches the execution order.
+Read it top to bottom: take `penguins`, select two columns, keep Adelie rows, sort by mass. Each line transforms the result of the previous one, and the reading order matches the order of the transformations.
 
-`x |> f()`\index{pipe}\index{native pipe} is syntactic sugar for `f(x)`; R rewrites it before the code runs. Chain two and `x |> f() |> g()` becomes `g(f(x))`, the nested form from the previous section written in the order the calls happen.
+`x |> f()`\index{pipe}\index{native pipe} is syntactic sugar for `f(x)`; R rewrites it before the code runs. Chain two and `x |> f() |> g()` becomes `g(f(x))`, the nested form from the previous section written in the order you apply the functions.
 
 ::: {.callout-note collapse="true"}
 ## The pipe is a monoid
 
-Chaining functions this way is composition, (g ∘ f)(x) = g(f(x)), and composition is another monoid (@sec-data-transformation): `∘` is the operation, the identity function `\(x) x` is the identity element, and chaining any number of verbs always gives you back a data frame. The same structure shows up again with `Reduce()` in @sec-reduce-and-accumulate.
+Chaining functions this way is composition, (g ∘ f)(x) = g(f(x)), and functions from a set to itself form another monoid under composition (@sec-data-transformation): `∘` is the operation and the identity function `\(x) x` is the identity element. You can chain any number of filters and sorts and still get back a data frame with the same columns.
+
+The same structure shows up again with `Reduce()` in @sec-reduce-and-accumulate.
 :::
 
-The native pipe `|>` was introduced in R 4.1 (2021) and is built into the language, requiring no packages. The idea is older than R itself. In 1964 a researcher at Bell Labs wrote a memo about how programs ought to fit together, and one line of it asked for "some ways of coupling programs like garden hose", screwing in another segment whenever the data needed massaging in another way. Unix got that coupling nine years later as the shell's `|` operator, where each program reads from standard input and writes to standard output. The memo was Doug McIlroy's\index{McIlroy, Doug}, and R's `|>` is his garden hose applied to data frames: each dplyr verb takes a data frame and returns one.
+The native pipe `|>` was introduced in R 4.1 (2021) and is built into the language, requiring no packages. In 1964 Doug McIlroy\index{McIlroy, Doug}, a researcher at Bell Labs, wrote a memo about how programs ought to fit together, and one line of it asked for "some ways of coupling programs like garden hose", screwing in another segment whenever the data needed massaging in another way. By 1973 Ken Thompson had added pipes to Unix, connecting the standard output of one program to the standard input of the next. He later chose `|` for the shell's pipe operator. R's `|>` is McIlroy's garden hose applied to data frames: each of the three dplyr verbs above takes a data frame and returns one.
 
 ::: callout-tip
 ## Opinion
@@ -95,9 +98,9 @@ penguins |>
   arrange(desc(mean_mass))
 ```
 
-"Take penguins, remove NAs, group by species, compute mean mass, sort descending." The code reads like the sentence.
+"Take penguins, remove rows with missing body mass, group by species, compute mean mass, sort descending." The code reads like the sentence.
 
-Build incrementally: run the first line, check the output, add the next step, check again.
+Build incrementally: run the first step without the trailing `|>`, check the output, add the next step, check again.
 
 ```{r}
 penguins |>
@@ -110,8 +113,6 @@ penguins |>
     .groups = "drop"
   )
 ```
-
-You compose verbs into a pipeline the same way you compose sentences into a paragraph, one idea at a time, in order. But what happens when you want to reuse a pipeline across different data sets, or embed one inside a larger computation?
 
 
 
@@ -135,9 +136,9 @@ clean_and_summarise <- function(df) {
 penguins |> clean_and_summarise()
 ```
 
-Wrapping a pipeline\index{pipeline} in a function gives the chain a name. `clean_and_summarise` is one function built from three steps, and you can pass it around, store it in a list, or use it inside another pipeline. Applying one function and then another to its result is *function composition*\index{function composition}, the (g ∘ f)(x) = g(f(x)) of @sec-church, and the pipe is R's notation for it.
+Wrapping a pipeline\index{pipeline} in a function gives the chain a name. `clean_and_summarise` is one function built from three steps, and you can pass it around, store it in a list, or use it inside another pipeline. Applying one function and then another to its result is *function composition*\index{function composition}, the (g ∘ f)(x) = g(f(x)) of @sec-data-transformation, and the pipe is R's notation for it.
 
-This is why dplyr verbs all follow the same contract: take a data frame as the first argument, return a data frame. Functions that follow this contract compose via the pipe; functions that don't (first argument is a formula, a filename, a model object) require workarounds. The convention exists so that verbs snap together like sections of garden hose.
+This is why the dplyr verbs above all follow the same contract: take a data frame as the first argument, return a data frame. Functions that follow this contract compose via the pipe; functions that don't (first argument is a formula, a filename, a model object) require workarounds. The convention exists so that verbs snap together like sections of garden hose.
 
 The pipeline describes the transformation without naming intermediates:
 
@@ -148,13 +149,15 @@ penguins |> filter(species == "Adelie") |> nrow()
 ::: {.callout-note collapse="true"}
 ## Point-free style
 
-In Haskell, this style is called "point-free"\index{point-free} or "tacit" programming, tracing back to combinatory logic (Schönfinkel\index{Sch\"{o}nfinkel, Moses}, 1924): functions are composed without mentioning the data they act on. R's pipe enables a mild version of this. It isn't fully point-free (dplyr verbs still reference column names), but the same impulse is at work.
+In Haskell, leaving the input itself unnamed is called "point-free"\index{point-free} or "tacit" programming, tracing back to combinatory logic (Schönfinkel\index{Sch\"{o}nfinkel, Moses}, 1924): functions are composed without mentioning the data they act on. R's pipe enables a mild version of this. It isn't fully point-free (we still name `penguins`), but the same impulse is at work.
 :::
 
 
 ## The placeholder `_` {#sec-placeholder}
 
-The pipe inserts the left side as the first argument. But what happens when the data belongs somewhere else?
+The pipe inserts the left side as the first argument.
+
+In `lm()` the formula comes first and the data frame second.
 
 ```{r}
 penguins |>
@@ -162,7 +165,9 @@ penguins |>
   lm(body_mass_g ~ bill_length_mm, data = _)
 ```
 
-The `_` placeholder\index{placeholder} says "put the piped value here." It must appear as a named argument (`data = _`), and it can appear only once. This syntax requires R 4.2+.
+The `_` placeholder\index{placeholder} says "put the piped value here." In `lm()` it must appear as a named argument (`data = _`), and it can appear only once. This syntax requires R 4.2+.
+
+Since R 4.3 you can also extract a column with `penguins |> _$species`.
 
 For anything more complex, use an anonymous function:
 
@@ -183,11 +188,11 @@ The `\(x)` syntax from @sec-anonymous-functions creates a function inline, and t
 
 ## `|>` vs `%>%` {#sec-pipe-comparison}
 
-The magrittr\index{magrittr (package)} pipe `%>%`\index{\%>\% (magrittr pipe)} came first (2014). The native pipe `|>` arrived in R 4.1 (2021). Both do the same basic thing: insert the left side as the first argument of the right side. The differences are practical.
+The magrittr\index{magrittr (package)} pipe `%>%`\index{\%>\% (magrittr pipe)} came first (2014). The native pipe `|>` arrived in R 4.1 (2021). Both do the same basic thing: insert the left side as the first argument of the right side.
 
-The placeholder is the difference that matters most: `|>` uses `_` as a named argument, once, while `%>%` uses `.` anywhere and any number of times. The rest are smaller. `|>` requires parentheses on the right side (`x |> sqrt()`, not `x |> sqrt`) and needs no package, while `%>%` needs magrittr (loaded automatically by the tidyverse). The native pipe is also faster: the parser rewrites `x |> f()` to `f(x)` before evaluation, whereas `%>%` is a function call carrying its own overhead.
+The placeholder is the difference that matters most: `|>` allows `_` only once per call, while `%>%` uses `.` in any argument position and any number of times. The rest are smaller. `|>` requires parentheses for a function call (`x |> sqrt()`, not `x |> sqrt`) and needs no package, while `%>%` needs magrittr (loaded automatically by the tidyverse). The native pipe is also faster: the parser rewrites `x |> f()` to `f(x)` before evaluation, whereas `%>%` is a function call carrying its own overhead.
 
-The `.` pronoun can appear anywhere in the call and more than once, so you can branch on the piped value or pass it to a non-first argument. The following works with `%>%` and has no direct equivalent with `|>`:
+The `.` pronoun can appear anywhere in the call and more than once, so you can branch on the piped value or pass it to a non-first argument. Suppose `x` is a data frame with a logical column called `cond`. The following works with `%>%` and has no direct equivalent with `|>`:
 
 ```r
 x %>% { if (nrow(.) > 0) filter(., cond) else . }
@@ -198,10 +203,14 @@ x %>% { if (nrow(.) > 0) filter(., cond) else . }
 ::: {.callout-note collapse="true"}
 ## Kleisli composition
 
-The base pipe `|>` is plain composition: (g ∘ f)(x), with no implicit variable and no branching. The magrittr pipe `%>%` is reminiscent of what Haskell calls *Kleisli composition*, where you chain functions of the form a -> m b and m is some context (a list, a maybe, an I/O action). The analogy is loose, since `%>%` carries no monadic structure, no `return`, and no bind that satisfies the monad laws, but the shape rhymes: the `.` pronoun threads the result through, and the block above is the kind of branching on the context that Kleisli arrows allow.
+The base pipe `x |> f() |> g()` gives plain composition, (g ∘ f)(x), with no implicit variable or branching rule. The magrittr pipe `%>%` is reminiscent of what Haskell calls *Kleisli composition*, where you chain functions of the form `a -> m b`. Here `a` is the input type and `m` supplies a context for the result of type `b`.
+
+For example, with Haskell's `Maybe` type, if the first function returns `Just 42`, the second gets `42`. If it returns `Nothing`, the whole calculation returns `Nothing` without calling the second function.
+
+The analogy is loose. The `.` pronoun threads the result through, but we had to write the `if` ourselves to skip `filter()` on an empty data frame.
 :::
 
-Either way, pipes make the order of substitution visible. `h(g(f(x)))` and `x |> f() |> g() |> h()` are the same reductions; the first has to be read from the innermost call outward, the second in the order the functions run. That alignment between notation and execution is why pipes spread through R code within a few years of magrittr's release.
+Either way, pipes make the flow of data visible. `h(g(f(x)))` and `x |> f() |> g() |> h()` are the same reductions; the first has to be read from the innermost call outward, the second in the order the data passes through the functions.
 
 ```{r}
 # These are equivalent
@@ -220,9 +229,9 @@ Use `|>`. It lives in base R, it is faster, and it is the future of the language
 
 ## When not to pipe {#sec-when-not-to-pipe}
 
-Pipes are for linear sequences: A then B then C. Not every problem is linear.
+Pipes are for linear sequences: A then B then C.
 
-If two data frames need to interact, pipe one and pass the other as an argument. A join fits naturally in a pipeline; a complex merge of three data frames, each requiring its own preparation steps, does not.
+If two data frames need to interact, pipe one and pass the other as an argument. A join, which matches rows across tables (@sec-joins), fits naturally in a pipeline; a complex merge of three data frames, each requiring its own preparation steps, does not.
 
 If you need intermediate results for different purposes later, name them. A pipeline produces one result, so if you need both the filtered data and the summary, use two separate pipelines from a shared intermediate.
 
@@ -236,7 +245,7 @@ adelie |> count(island)
 
 Past eight or ten steps, break the pipeline and name the intermediate result at a meaningful boundary. A pipeline that scrolls off the screen is hard to read and harder to debug.
 
-`print()`, `write.csv()`, and `plot()` produce side effects; they belong at the end of a pipeline, not wedged between two transformations where they interrupt the data flow.
+`write.csv()` and `plot()` produce side effects; they belong at the end of a pipeline, not wedged between two transformations where they interrupt the data flow. `print()` returns the data frame invisibly, so you can use it halfway through.
 
 When a pipeline produces unexpected output, break it apart. Assign intermediates, inspect each one, find the step that goes wrong, fix it, and reassemble the pipeline.
 

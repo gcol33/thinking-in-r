@@ -5,7 +5,7 @@
 source(here::here("_common.R"))
 ```
 
-Suppose you need twelve formatting functions: one for dollars, one for euros, one for percentages, one for each of nine other currencies your client cares about. You could write twelve functions by hand, each identical except for a prefix string. Or you could write one function that manufactures the other twelve. You have already built one of these: `make_adder` returns a function that remembers `n`, and @sec-closures-and-scope explained why the memory holds, because the returned function is a closure over the environment it was made in. This chapter builds whole families of functions from a single template.
+Suppose you need twelve formatting functions: one for dollars, one for euros, one for percentages, one for each of nine other currencies your client cares about. You could write twelve functions by hand, each identical except for a prefix or suffix. Or you could write one function that manufactures the other twelve. You have already built one of these: `make_adder` returns a function that remembers `n`, and @sec-closures-and-scope explained why the memory holds, because the returned function is a closure over the environment it was made in.
 
 
 ## The pattern {#sec-factory-pattern}
@@ -26,14 +26,14 @@ square(5)
 cube(5)
 ```
 
-When you call `power(2)`, R creates an execution environment where `exponent` is 2, then returns an anonymous function that closes over that environment. `square` remembers `exponent = 2` forever; `cube` remembers `exponent = 3`. Same logic, different parameters. `power` produces a *family* of related functions, and each member carries its own private copy of the parameter that distinguishes it from its siblings.
+When you call `power(2)`, R creates an execution environment where `exponent` is 2, then returns an anonymous function that closes over that environment. `square` remembers `exponent = 2`; `cube` remembers `exponent = 3`. Same logic, different parameters. `power` produces a *family* of related functions, and each member carries its own binding for the parameter that distinguishes it from its siblings.
 
 A function that returns a function this way is a *function factory*\index{function factory}, and the functions it produces are closures.
 
 ::: {.callout-note collapse="true"}
 ## Partial application and currying
 
-`power(2)` fixes one argument of a two-argument operation and returns a function of the remaining argument: *partial application*\index{partial application}. In lambda calculus, `power` is `λe. λx. x^e`, and applying it to 2 gives `λx. x^2`, the currying from @sec-arguments-defaults. Haskell curries every function by default, so `add 5 3` is really `(add 5) 3`, with `add 5` returning a function. A function factory in R is currying done by hand.
+`power(2)` fixes one argument of a two-argument operation and returns a function of the remaining argument: *partial application*\index{partial application}. In lambda calculus, `power` is `λe. λx. x^e`, the curried form from @sec-arguments-defaults. Applying it to 2 gives `λx. x^2`. In Haskell, if you define `add x y = x + y`, then `add 5 3` is really `(add 5) 3`, with `add 5` returning a function. Writing `power` this way in R is currying done by hand.
 :::
 
 
@@ -55,7 +55,9 @@ exp <- 3
 sq(5)
 ```
 
-That returns 125, not 25. R evaluates an argument the first time it is used, which can be long after the call, and until then it stores the unevaluated expression in an object called a *promise*\index{promise} (@sec-promises has the full mechanism). Inside `power(exp)`, `exponent` is a promise holding the expression `exp`. Nothing in the factory body uses `exponent`, so it stays a promise, and by the time `sq(5)` finally needs it, `exp` in the calling environment has become 3. The factory captured a promise, not a value. This is the *lazy evaluation trap*\index{lazy evaluation trap}.
+That returns 125, not 25. R evaluates an argument the first time it is used, which can be long after the call, and until then it stores the unevaluated expression in an object called a *promise*\index{promise} (@sec-promises has the full mechanism).
+
+Inside `power(exp)`, `exponent` is a promise holding the expression `exp`. Nothing in the factory body uses `exponent`, so the promise stays unevaluated, and by the time `sq(5)` finally needs it, `exp` in the calling environment has become 3. The factory captured a promise, not a value. This is the *lazy evaluation trap*\index{lazy evaluation trap}. Once R has evaluated `exp`, it stores the result in the promise, so changing `exp` again has no effect on `sq`.
 
 The loop version is worse:
 
@@ -72,7 +74,7 @@ fns[[3]](2)
 
 All three return 8. By the time any of them is called, `i` is 3.
 
-The fix is `force()`\index{force()}:
+The fix for `power()` is `force()`\index{force()}:
 
 ```{r}
 power <- function(exponent) {
@@ -81,7 +83,7 @@ power <- function(exponent) {
 }
 ```
 
-`force(exponent)` evaluates the argument immediately, capturing the value rather than the promise, and now the factory works correctly:
+`force(exponent)` evaluates the argument immediately, storing the value in the promise, and now the factory works correctly:
 
 ```{r}
 exp <- 2
@@ -100,11 +102,11 @@ fns[[2]](2)
 fns[[3]](2)
 ```
 
-Why does this work when the `for` loop didn't? Because the anonymous function `\(i)` creates a new scope for each iteration. When `lapply` calls `\(i)` with the value `1`, that call gets its own execution environment where `i` is `1`, and the inner `function(x) x ^ i` closes over that environment. The next call gets a fresh environment where `i` is `2`, and so on. Each manufactured function captures a different `i` in a different environment, whereas in the `for` loop there is only one `i` in one environment and every function points to it. `lapply()` also forces the argument before `\(i)` returns, so the promise problem from `power(exp)` cannot recur inside it.
+The anonymous function `\(i)` creates a new scope for each iteration. When `lapply` calls `\(i)` with the value `1`, that call gets its own execution environment where `i` is `1`, and the inner `function(x) x ^ i` closes over that environment. The next call gets a fresh environment where `i` is `2`, and so on. Each manufactured function captures a different `i` in a different environment, whereas in the `for` loop there is only one `i` in one environment and every function points to it. `lapply()` also forces the argument before `\(i)` returns, so the promise problem from `power(exp)` cannot recur inside it.
 
 ::: callout-tip
 ## Opinion
-Every factory should `force()` every argument that the manufactured function uses. Make this a habit, not a debugging exercise. `force()` costs nothing, and the bug it prevents is invisible from the outside.
+Every factory should `force()` every argument that the manufactured function uses. Make this a habit, not a debugging exercise. `force()` itself does little more than access its argument, and the bug it prevents is invisible from the outside. If the argument is expensive to compute, you pay that cost when you build the function.
 :::
 
 
@@ -126,7 +128,7 @@ Every factory should `force()` every argument that the manufactured function use
 
 ## Practical factories {#sec-practical-factories}
 
-The pattern shows up wherever the same logic repeats with different parameters. A formatter, for one, can have its prefix and suffix baked in:
+A formatter can have its prefix and suffix baked in:
 
 ```{r}
 make_formatter <- function(prefix, suffix = "") {
@@ -156,7 +158,7 @@ above_zero <- above(0)
 above_zero(c(-2, 0, 3, -1, 5))
 ```
 
-And a statistical transformation that depends on a single parameter is a natural factory. The Box-Cox transformation is `log(x)` when its parameter lambda is 0 and `(x^lambda - 1) / lambda` otherwise:
+And a statistical transformation that depends on a single parameter is a natural factory. For positive `x`, the Box-Cox transformation is `log(x)` when its parameter lambda is 0 and `(x^lambda - 1) / lambda` otherwise:
 
 ```{r}
 box_cox <- function(lambda) {
@@ -175,9 +177,9 @@ bc1(c(1, 2, 4))
 bc0(c(1, 2, 4))
 ```
 
-That `if` runs once, when the factory is called, and never again: the produced function does no branching at all. The choice of formula is paid for at construction time, and every later call to `bc0` or `bc1` pays only for the arithmetic. ggplot2 works the same way. `scale_color_brewer(palette = "Set1")` calls a factory, `pal_brewer()`, that returns a function mapping values to colors, so the palette is looked up once when the scale is built and the returned function only does the mapping. Separating the cost of *choosing* behavior from the cost of *running* it is called staged computation, and every factory you write does a version of it.
+That `if` runs once, when the factory is called, and never again: the produced function does no branching at all. The choice of formula is paid for at construction time, and every later call to `bc0` or `bc1` pays only for the arithmetic.
 
-The next section starts from the other direction: instead of building a function from parameters, you take a function that already exists and modify its behavior.
+ggplot2 works the same way. `scale_color_brewer(palette = "Set1")` calls a factory, `pal_brewer()`, that fixes the palette name when the scale is built. The returned function takes the number of colors needed and supplies them from that palette. Separating the cost of *choosing* behavior from the cost of *running* it is called staged computation, and each of these factories does a version of it.
 
 
 ### Exercises {.unnumbered}
@@ -207,13 +209,15 @@ system.time(fast_square(10))
 system.time(fast_square(10))
 ```
 
-The first call takes about a second. The second is instant: `memoise()` remembered the argument and returned the stored result without running the body. Wrapping a function so that it caches its results this way is *memoization*\index{memoization}. `forget()` clears the cache:
+The first call takes about a second. The second is instant: `memoise()` remembered the argument and returned the result from its *cache* of stored values without running the body. Wrapping a function so that it caches its results this way is *memoization*\index{memoization}. `forget()` clears the cache:
 
 ```{r}
 forget(fast_square)
 ```
 
-A cache only pays off when inputs recur: expensive computations called repeatedly with the same arguments, API calls, simulation steps, recursive algorithms like Fibonacci that revisit the same subproblems, parsing the same file twice. It goes wrong on functions with side effects (a memoized plot is drawn once and never again), on functions whose inputs are large or new every time (the cache grows without bound), and on functions that depend on external state such as database contents or the system clock, where the cached answer goes stale.
+A cache only pays off when inputs recur: expensive computations called repeatedly with the same arguments, requests to a web service, simulation steps, recursive algorithms like Fibonacci that revisit the same subproblems, parsing the same file twice. For Fibonacci (@sec-recursion-preview), you save the repeated work only if the recursive calls go through the memoized function too.
+
+It goes wrong on functions with side effects (a memoized plot is drawn once and skipped while the result is cached), on functions whose inputs are expensive to check or new every time, and on functions that depend on external state such as database contents or the system clock, where the cached answer goes stale. The default cache in `memoise` drops old entries when it reaches its size limit.
 
 
 ### Exercises {.unnumbered}
@@ -224,7 +228,7 @@ A cache only pays off when inputs recur: expensive computations called repeatedl
 
 ## Function operators {#sec-function-operators}
 
-What do you do when a function might fail on some inputs, but you need to apply it to hundreds of values and cannot afford to let one error kill the whole pipeline? You could wrap every call in `tryCatch`. Or you could wrap the function itself once:
+When a function might fail on some inputs and you apply it to hundreds of values, you can wrap every call in `tryCatch`, or wrap the function itself once:
 
 ```{r}
 #| message: false
@@ -252,13 +256,15 @@ quiet_log <- quietly(log)
 quiet_log(-1)
 ```
 
+If you call `safe_log(-1)`, the warning still prints and `$error` is `NULL`.
+
 You can write your own operators just as easily:
 
 ```{r}
 with_logging <- function(f) {
   force(f)
   function(...) {
-    cat("Calling function with", length(list(...)), "argument(s)\n")
+    cat("Calling function with", ...length(), "argument(s)\n")
     f(...)
   }
 }
@@ -267,12 +273,14 @@ logged_mean <- with_logging(mean)
 logged_mean(1:10)
 ```
 
+`...length()` counts the arguments in `...` without evaluating them.
+
 `with_logging()` calls `force(f)` for the same reason `power()` did. A function operator is a factory whose input happens to be a function, so the lazy evaluation trap from @sec-lazy-eval-trap applies: without `force()`, `f` is a promise, and if the variable it points to changes before the operator's result is called, you get the wrong function.
 
 ::: {.callout-note collapse="true"}
 ## Decorators
 
-Python calls this wrapping a *decorator* and gives it syntax: `@decorator` above a function definition replaces the function with the wrapped version. The pattern is older than the syntax; it is one of the twenty-three in the Gang of Four's *Design Patterns* (1994). R has no `@`, but `safely()`, `memoise()`, and `with_logging()` are all decorators: they change behavior by wrapping, leaving the original function untouched.
+Python calls a function like `with_logging()` a *decorator* and gives it syntax: `@decorator` above a function definition replaces the function with the wrapped version. The related pattern of wrapping an object is older than the syntax; it is one of the twenty-three in *Design Patterns* (1994) by Erich Gamma, Richard Helm, Ralph Johnson, and John Vlissides. R has no `@decorator` syntax, but `safely()`, `memoise()`, and `with_logging()` are all decorators: they change behavior by wrapping, leaving the original function untouched.
 :::
 
 
@@ -294,7 +302,7 @@ results <- map(list(1, -1, "a", 10), safe_log)
 str(results)
 ```
 
-`safely(log)` is a function operator applied to `log`, and the result goes to `map()`. What if you need both safety *and* logging on the same function?
+`safely(log)` is a function operator applied to `log`, and the result goes to `map()`.
 
 ```{r}
 safe_logged_log <- with_logging(safely(log))
@@ -302,9 +310,7 @@ safe_logged_log(10)
 safe_logged_log("a")
 ```
 
-The inner operator (`safely`) handles errors; the outer one (`with_logging`) adds logging. Each layer does one thing, and you combine them to get the behavior you want.
-
-A factory builds specialized functions, an operator modifies them, and `map()` applies them across inputs.
+The inner operator (`safely`) handles errors; the outer one (`with_logging`) adds logging.
 
 ```{r}
 formatters <- map(c("$", "EUR ", "GBP "), make_formatter)
@@ -312,4 +318,4 @@ formatters <- map(c("$", "EUR ", "GBP "), make_formatter)
 map(formatters, \(f) f(100))
 ```
 
-`map()` over a vector of prefixes produces a list of formatters, then `map()` over the formatters applies each one. A list of functions is data you can iterate over, filter, compose, and pass around just like a list of numbers. @sec-reduce-and-accumulate uses that idea to collapse entire sequences into single values.
+`map()` over a vector of prefixes produces a list of formatters, then `map()` over the formatters applies each one. A list of functions is data you can iterate over, filter, compose, and pass around just like a list of numbers.

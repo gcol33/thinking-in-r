@@ -651,12 +651,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <p>You have written a function that computes a rate from two columns of a data frame. Someone passes it a data frame where one column is character instead of numeric. R does not crash; <code>mean()</code> on a character vector returns <code>NA</code> with a warning, and your function divides <code>NA</code> by a number and returns <code>NA</code>. The warning scrolls past in a long pipeline. The <code>NA</code> propagates through <code>mutate()</code>, <code>summarise()</code>, <code>left_join()</code>, and into a CSV that feeds a report. Three weeks later a collaborator asks why half the rates in the report are missing. You trace it back to a column that was read as character because one cell contained the string <code>"N/A"</code>.</p>
-<p>Every line of code between the bad input and the discovery was wasted work. The function that produced the <code>NA</code> could have stopped the pipeline in the first line, with a message that said exactly what went wrong. It didn’t, because nobody wrote that check. This was the problem a young man faced in the 1980s while working at Électricité de France, where a wrong number in a pipeline could mean a miscalculated load on a reactor.</p>
-<p>After nine years of watching functions accept garbage and hand it downstream, he left and decided to build a programming language where that could not happen. His name was Bertrand Meyer; the language he was building was called Eiffel, which was defined by one central idea he called <em>Design by Contract</em>. It was simple: every function states a precondition (what must be true before it runs) and a postcondition (what it guarantees after it runs). It also states an invariant: what stays true throughout. If a precondition fails, the caller broke the deal. If a postcondition fails, the function broke it. Either way, execution stops with a message that names the broken obligation.</p>
-<p>R has no contract syntax. But <code>stop()</code> at the top of a function is a precondition, <code>stopifnot()</code> before the return value is a postcondition, and the validator in a constructor/validator/helper pattern (<a href="ch24-s3-and-s7.html#sec-s3-classes-properly" class="quarto-xref"><span>Section 24.3</span></a>) is a class invariant. The tools are manual; the discipline is the same. State your assumptions, halt the moment one is violated, and make the error message say what went wrong.</p>
+<p>Every line of code between the bad input and the discovery was wasted work. The function that produced the <code>NA</code> could have stopped the pipeline in the first line, with a message that said exactly what went wrong. It didn’t, because nobody wrote that check.</p>
+<p>Bertrand Meyer spent nine years at Électricité de France, where he led a group responsible for programming tools and libraries. In 1985, when he and his colleagues started a software company, they wanted to build an editor. They couldn’t find an object-oriented programming environment that suited them, so Meyer began designing a language of his own.</p>
+<p>The language, Eiffel, was defined by one central idea he called <em>Design by Contract</em>. A function can state a precondition (what must be true before it runs) and a postcondition (what it guarantees after it runs). A class can also state an invariant, a condition that must hold once an object has been created and after each public operation on it. If a precondition fails, the caller broke the deal. If a postcondition fails, the function broke it. With checking enabled, either failure signals an error that identifies the broken obligation.</p>
+<p>R has no contract syntax. But <code>if</code> and <code>stop()</code> at the top of a function can check a precondition, <code>stopifnot()</code> before the return value can check a postcondition, and the validator in a constructor/validator/helper pattern (<a href="ch24-s3-and-s7.html#sec-s3-classes-properly" class="quarto-xref"><span>Section 24.3</span></a>) can check a class invariant. State your assumptions, halt the moment one is violated, and make the error message say what went wrong.</p>
 <section id="sec-case-for-validation" class="level2" data-number="25.1">
 <h2 data-number="25.1" class="anchored" data-anchor-id="sec-case-for-validation"><span class="header-section-number">25.1</span> The case for validation</h2>
-<p>R is dynamically typed, which means nothing stops you from passing a character vector to a function that expects a number. Without validation, the error surfaces deep inside the function body, far from the actual mistake:</p>
+<p>R is dynamically typed, which means nothing stops you from passing a character vector to a function that expects a number. Without validation, the error can surface deep inside the function body, far from the actual mistake:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>add_tax <span class="ot">&lt;-</span> <span class="cf">function</span>(price, rate) {</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  price <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> rate)</span>
@@ -681,7 +682,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; ! price must be numeric, got character</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Check inputs at the boundary, where data enters your function, not in the guts where it is consumed. The principle is short: <em>fail fast, fail loud, fail clear</em>.</p>
-<p>R has no static types and no compile-time checks. Every precondition you want enforced must be enforced by code you write. That sounds like a burden, but it has an upside: every assumption is visible in the function body when you revisit it six months later. <code>if (!is.numeric(price)) stop(...)</code> is verbose, but it is also impossible to miss, and it forces the caller to deal with the problem before the bad value propagates through fifty lines of downstream code.</p>
+<p>R has no static type declarations for function arguments. Every precondition you want enforced must be enforced by code you write. Every assumption is visible in the function body when you revisit it six months later. <code>if (!is.numeric(price)) stop(...)</code> is verbose, but it is also impossible to miss, and it forces the caller to deal with the problem before the bad value propagates through fifty lines of downstream code.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -694,7 +695,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>On 4 June 1996, 37 seconds into its first flight, the Ariane 5 rocket converted a 64-bit float holding its horizontal velocity into a 16-bit signed integer. Ariane 4 had flown for years with that conversion, and its velocities had always fit. Ariane 5 flew faster; the value overflowed, the guidance computer shut down, and the rocket and its payload, worth about 500 million euros, were destroyed. The conversion had been left unprotected on purpose, to keep the processor load down. A study of seven NASA spacecraft, published in 2004, found the same shape in a quieter setting: most safety-critical software changes after launch added handling for situations the original requirements had never mentioned. The requirements had rarely been wrong; they had been incomplete. When your function returns <code>NA</code> instead of stopping on bad input, it is in the same category.</p>
+<p>On 4 June 1996, about 30 seconds into its first flight, the Ariane 5 rocket tried to convert a 64-bit float calculated from its horizontal velocity into a 16-bit signed integer. Ariane 4 had flown for years with that conversion, and the engineers expected the value to fit. The conversion had been left unprotected on purpose, to keep the processor load down. Ariane 5 flew faster horizontally, the value overflowed, and both navigation computers shut down. The main computer interpreted diagnostic information as flight data and steered the rocket off course. The rocket and its payload, worth an estimated $500 million, were destroyed.</p>
+<p>A study of seven NASA spacecraft, published in 2004, found the same shape in a quieter setting: changes to flight software after launch often added handling for situations the original requirements had never mentioned. When your function returns <code>NA</code> instead of stopping on bad input because nobody thought to require a check, it is in the same category.</p>
 </div>
 </div>
 </div>
@@ -710,7 +712,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>A <code>stop()</code> that fires on wrong input is a runtime proof by contradiction: “if this value were numeric, execution would continue; it isn’t, so we halt.” The Curry-Howard correspondence formalizes this: types are propositions, programs are proofs, and a function with signature <code>A -&gt; B</code> is a proof that “if A then B.” Dependently typed languages (Idris, Agda) encode preconditions in the type system itself, making runtime <code>stop()</code> calls unnecessary. R sits at the opposite end of that spectrum. The question both approaches answer is the same: “what must hold for this computation to be sound?”</p>
+<p>In R you check a precondition like <code>is.numeric(price)</code> when the function runs.</p>
+<p>Under the Curry-Howard correspondence (<a href="ch05-first-function.html#sec-programs-and-proofs" class="quarto-xref"><span>Section 5.8</span></a>), types are propositions, programs are proofs, and a function with signature <code>A -&gt; B</code> is a proof that “if A then B.” Dependently typed languages (Idris, Agda) can encode preconditions in the type system itself, making runtime checks for those conditions unnecessary. For example, a function that returns the first element of a list can require a proof that the list is non-empty.</p>
 </div>
 </div>
 </div>
@@ -732,7 +735,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><code>warning("msg")</code> continues execution but signals a warning, which makes it appropriate when the function can proceed but the result might surprise the caller.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>safe_log <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">any</span>(x <span class="sc">&lt;=</span> <span class="dv">0</span>)) <span class="fu">warning</span>(<span class="st">"non-positive values replaced with NA"</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">any</span>(x <span class="sc">&lt;=</span> <span class="dv">0</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="fu">warning</span>(<span class="st">"non-positive values replaced with NA"</span>)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  x[x <span class="sc">&lt;=</span> <span class="dv">0</span>] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">log</span>(x)</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>}</span>
@@ -749,7 +752,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># ... actual loading code ...</span></span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The decision rule: if the result would be wrong, <code>stop()</code>. If the result is correct but surprising, <code>warning()</code>. If you are just providing status, <code>message()</code>. But where exactly is the line between “surprising” and “wrong”?</p>
+<p>The decision rule: if the result would be wrong, <code>stop()</code>. If the result is correct but surprising, <code>warning()</code>. If you are just providing status, <code>message()</code>.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -766,7 +769,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-informative-errors" class="level2" data-number="25.3">
 <h2 data-number="25.3" class="anchored" data-anchor-id="sec-informative-errors"><span class="header-section-number">25.3</span> Writing informative errors</h2>
-<p>The difference between a helpful error and a frustrating one is the difference between ten seconds of debugging and ten minutes. Most of the gap comes down to one thing: does the message tell you what was expected and what was received?</p>
+<p>A helpful error message tells you what was expected and what was received.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Bad</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stop</span>(<span class="st">"invalid input"</span>)</span>
@@ -780,8 +783,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">class</span>(x)[<span class="dv">1</span>], <span class="fu">length</span>(x)</span>
 <span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Say what was <em>expected</em>, say what was <em>received</em>. The caller should be able to fix the problem without reading your source code.</p>
-<p><code>stopifnot()</code> is base R’s assertion function, terse and good for internal checks where you trust the caller to interpret the output:</p>
+<p>The caller should be able to fix the problem without reading your source code.</p>
+<p>An <em>assertion</em> is a statement you expect to be true at a particular point in your code. <code>stopifnot()</code> is base R’s assertion function, terse and good for internal checks where you trust the caller to interpret the output:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>normalize <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stopifnot</span>(<span class="fu">is.numeric</span>(x), <span class="fu">length</span>(x) <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
@@ -806,7 +809,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Error in `normalize()`:</span></span>
 <span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; ! x must be numeric</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Named <code>stopifnot()</code> gives you the conciseness of assertions with messages you control. For functions that other people will call, this is the minimum standard. But what happens when you have ten arguments to validate, each with its own type, range, and length constraint?</p>
+<p>Named <code>stopifnot()</code> gives you the conciseness of assertions with messages you control. For functions that other people will call, this is the minimum standard.</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -824,27 +827,34 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-validation-patterns" class="level2" data-number="25.4">
 <h2 data-number="25.4" class="anchored" data-anchor-id="sec-validation-patterns"><span class="header-section-number">25.4</span> Common validation patterns</h2>
-<p>A function that expects a numeric scalar but receives a character vector of length three will fail somewhere. The question is where. This function checks everything it depends on before doing any work:</p>
+<p>A function that expects a numeric scalar but receives a character vector of length three may fail somewhere. This function checks its inputs before calculating the share of the total that comes from the <code>n</code> largest values:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>top_n_share <span class="ot">&lt;-</span> <span class="cf">function</span>(x, n) {</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.null</span>(x)) <span class="fu">stop</span>(<span class="st">"x must not be NULL"</span>)</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.numeric</span>(x)) <span class="fu">stop</span>(<span class="fu">sprintf</span>(<span class="st">"x must be numeric, got %s"</span>, <span class="fu">class</span>(x)[<span class="dv">1</span>]))</span>
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">anyNA</span>(x)) <span class="fu">stop</span>(<span class="st">"x must not contain NA values"</span>)</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(n) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span> n <span class="sc">&lt;</span> <span class="dv">1</span>) <span class="fu">stop</span>(<span class="st">"n must be a single positive number"</span>)</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">sort</span>(x, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)[<span class="fu">seq_len</span>(n)]) <span class="sc">/</span> <span class="fu">sum</span>(x)</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="fu">top_n_share</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">3</span>, <span class="dv">2</span>), <span class="dv">2</span>)</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.8</span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="fu">top_n_share</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="cn">NA</span>, <span class="dv">2</span>), <span class="dv">2</span>)</span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Error in `top_n_share()`:</span></span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; ! x must not contain NA values</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">any</span>(x <span class="sc">&lt;</span> <span class="dv">0</span>)) <span class="fu">stop</span>(<span class="st">"x must not contain negative values"</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  total <span class="ot">&lt;-</span> <span class="fu">sum</span>(x)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.finite</span>(total) <span class="sc">||</span> total <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">stop</span>(<span class="st">"x must have a finite, positive sum"</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.numeric</span>(n) <span class="sc">||</span> <span class="fu">length</span>(n) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span> <span class="sc">!</span><span class="fu">is.finite</span>(n) <span class="sc">||</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>      n <span class="sc">&lt;</span> <span class="dv">1</span> <span class="sc">||</span> n <span class="sc">!=</span> <span class="fu">floor</span>(n) <span class="sc">||</span> n <span class="sc">&gt;</span> <span class="fu">length</span>(x)) {</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">stop</span>(<span class="st">"n must be a single integer between 1 and length(x)"</span>)</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">sort</span>(x, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)[<span class="fu">seq_len</span>(n)]) <span class="sc">/</span> total</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a><span class="fu">top_n_share</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">3</span>, <span class="dv">2</span>), <span class="dv">2</span>)</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.8</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="fu">top_n_share</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="cn">NA</span>, <span class="dv">2</span>), <span class="dv">2</span>)</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Error in `top_n_share()`:</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; ! x must not contain NA values</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>We compare <code>n</code> with <code>floor(n)</code>, which rounds down to the nearest integer, because <code>seq_len(1.5)</code> would quietly give us just one position.</p>
 <p>The same four kinds of check come up in almost every function: the type (<code>is.numeric()</code>, <code>is.character()</code>, <code>is.data.frame()</code>), the length (<code>length(x) == 1</code> for a scalar, <code>length(x) &gt; 0</code> for a non-empty input), the range (<code>x &gt; 0</code>, or <code>x &gt;= 0 &amp;&amp; x &lt;= 1</code> for a probability), and the two absences, <code>is.null(x)</code> and <code>anyNA(x)</code>. A function that reads a file adds <code>file.exists(path)</code> before it opens anything:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">file.exists</span>(path)) <span class="fu">stop</span>(<span class="fu">sprintf</span>(<span class="st">"file not found: %s"</span>, path))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>One more check comes up so often that base R has a function for it. When an argument is a string chosen from a fixed set of options, list the options in the signature and let <code>match.arg()</code> compare against them:</p>
+<p>When an argument is a string chosen from a fixed set of options, list the options in the function signature (the argument list and its defaults) and let <code>match.arg()</code> compare against them:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>my_summary <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"mean"</span>, <span class="st">"median"</span>, <span class="st">"trimmed"</span>)) {</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  method <span class="ot">&lt;-</span> <span class="fu">match.arg</span>(method)</span>
@@ -867,14 +877,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Error in `match.arg()`:</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; ! 'arg' should be one of "mean", "median", "trimmed"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>match.arg()</code> did three things. With no <code>method</code> supplied it picked the first option, so <code>my_summary(1:10)</code> used <code>"mean"</code>. It accepted <code>"tri"</code> as a partial match for <code>"trimmed"</code>. And it rejected <code>"xyz"</code> with a message that lists the valid options, which is why it is preferred over a hand-written <code>%in%</code> check: the choices live in the function signature, where <code>?my_summary</code> shows them, and the error repeats them. But all of these patterns share a problem: writing them out by hand, over and over, for every function in a package.</p>
+<p><code>match.arg()</code> did three things. With no <code>method</code> supplied it picked the first option, so <code>my_summary(1:10)</code> used <code>"mean"</code>. It accepted <code>"tri"</code> as a partial match for <code>"trimmed"</code>. And it rejected <code>"xyz"</code> with a message that lists the valid options, which is why it is preferred over a hand-written <code>%in%</code> check: the choices live in the function signature, where <code>args(my_summary)</code> shows them, and the error repeats them.</p>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
-<li><p>Write a function <code>rescale()</code> that takes a numeric vector <code>x</code> and a <code>method</code> argument accepting <code>"minmax"</code> or <code>"zscore"</code>. Use <code>match.arg()</code> for validation. Test that partial matching works.</p></li>
-<li><p>Add validation to the following function using <code>stopifnot()</code> or <code>if</code>/<code>stop()</code>. Check that <code>data</code> is a data frame, <code>n</code> is a single positive integer, and <code>col</code> is a string that exists as a column name.</p>
+<li><p>Write a function <code>rescale()</code> that takes a numeric vector <code>x</code> and a <code>method</code> argument accepting <code>"minmax"</code> or <code>"zscore"</code>. For <code>"minmax"</code>, subtract the minimum and divide by the range (maximum minus minimum). For <code>"zscore"</code>, subtract the mean and divide by the standard deviation. Use <code>match.arg()</code> for validation. Test that partial matching works.</p></li>
+<li><p>Add validation to the following function using <code>stopifnot()</code> or <code>if</code>/<code>stop()</code>. Check that <code>data</code> is a data frame, <code>n</code> is a single positive integer no greater than the number of rows, and <code>col</code> is a string that exists as a column name.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>top_rows <span class="ot">&lt;-</span> <span class="cf">function</span>(data, col, <span class="at">n =</span> <span class="dv">5</span>) {</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  data[<span class="fu">order</span>(data[[col]], <span class="at">decreasing =</span> <span class="cn">TRUE</span>), ][<span class="fu">seq_len</span>(n), ]</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  data[<span class="fu">order</span>(data[[col]], <span class="at">decreasing =</span> <span class="cn">TRUE</span>)[<span class="fu">seq_len</span>(n)], , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></li>
 </ol>
 </section>
@@ -922,8 +932,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-trycatch" class="level2" data-number="25.6">
 <h2 data-number="25.6" class="anchored" data-anchor-id="sec-trycatch"><span class="header-section-number">25.6</span> <code>tryCatch()</code> and error handling</h2>
-<p>Everything so far has been about signalling your own errors. But sometimes the error comes from somewhere else: a file that doesn’t exist, a web API that times out, a parsing function that chokes on malformed input. You need to <em>catch</em> those errors and decide what to do about them.</p>
-<p><code>tryCatch()</code> catches an error, warning, or message and runs a handler:</p>
+<p>Most of the discussion so far has been about signalling your own errors. But sometimes the error comes from somewhere else: a file that doesn’t exist, a web API that times out, a parsing function that chokes on malformed input. You need to <em>catch</em> those errors and decide what to do about them.</p>
+<p><code>tryCatch()</code> catches an error, warning, or message and runs a <em>handler</em>, a function you supply:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">log</span>(<span class="st">"a"</span>),</span>
@@ -933,7 +943,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>result</span>
 <span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Instead of crashing, <code>log("a")</code> returns <code>NA</code>. The error handler receives the condition object <code>e</code> and returns a fallback value. This is <em>recovery</em>: you know an error might happen, and you have a plan for it.</p>
+<p>Instead of crashing, <code>tryCatch()</code> returns <code>NA</code>. The error handler receives an object <code>e</code> describing the error and returns a fallback value. This is <em>recovery</em>: you know an error might happen, and you have a plan for it.</p>
+<p>Errors, warnings and messages are all <em>conditions</em>, and <code>tryCatch()</code> can take a handler for each. Even for a warning or a message, once a handler runs, R leaves the expression it was evaluating.</p>
 <p><code>try()</code> is a simpler wrapper that returns the result on success, or an object of class <code>"try-error"</code> on failure:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">try</span>(<span class="fu">log</span>(<span class="st">"a"</span>), <span class="at">silent =</span> <span class="cn">TRUE</span>)</span>
@@ -941,7 +952,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "try-error"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>try()</code> is convenient for quick scripts, but <code>tryCatch()</code> lets you run a handler and catch warnings and messages, not just errors.</p>
-<p>For functional programming, <code>purrr::safely()</code> wraps a function to make it error-tolerant. It returns a list with <code>$result</code> and <code>$error</code>, designed for use with <code>map()</code> when applying a function that might fail on some elements:</p>
+<p>For functional programming, <code>purrr::safely()</code> wraps a function to make it error-tolerant. The wrapped function returns a list with <code>$result</code> and <code>$error</code>, designed for use with <code>map()</code> when applying a function that might fail on some elements:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>safe_log <span class="ot">&lt;-</span> purrr<span class="sc">::</span><span class="fu">safely</span>(log)</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">safe_log</span>(<span class="dv">10</span>)</span>
@@ -957,7 +968,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; $error</span></span>
 <span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; &lt;simpleError in .f(...): non-numeric argument to mathematical function&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>purrr::possibly()</code> is a variation: it returns a default value on failure instead of the <code>$result</code>/<code>$error</code> list. Errors, warnings and messages are all <em>conditions</em>, and <code>tryCatch()</code> can take a handler for each.</p>
+<p><code>purrr::possibly()</code> is a variation: it returns a default value on failure instead of the <code>$result</code>/<code>$error</code> list.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -970,7 +981,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In the mid-1980s a team at Ericsson was looking for a language to program telephone switches, machines expected to run for years without a restart. The language they built, Erlang, takes the opposite approach to this chapter: instead of validating inputs so that a process never fails, it lets processes crash and assigns a <em>supervisor</em> process to notice the crash and start a clean copy. Ericsson has claimed nine nines of availability, 99.9999999%, for one of its Erlang-based switches, though the figure comes from a customer’s report on a single installation rather than a systematic measurement. <code>tryCatch()</code> is a mild version of the same idea: the error is expected, and there is a plan for it.</p>
+<p>In the mid-1980s a team at Ericsson was looking for a language to program telephone switches, machines expected to run for years without a restart. The language they built, Erlang, lets processes crash and can assign a <em>supervisor</em> process to notice the crash and start a clean copy. British Telecom reported nine nines of availability, 99.9999999%, in an initial trial of Ericsson’s Erlang-based AXD 301 switch on a single network. <code>tryCatch()</code> is a mild version of the same idea: the error is expected, and there is a plan for it.</p>
 </div>
 </div>
 </div>
@@ -986,7 +997,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p><code>tryCatch(expr, error = function(e) NA)</code> produces one of two shapes: the value of <code>expr</code>, or whatever the handler returns. Typed functional languages give that pair a name. Haskell’s <code>Either</code> holds either an error or a result, Rust’s <code>Result</code> does the same, and <code>purrr::safely()</code> is the R version: a list with a <code>$result</code> slot and an <code>$error</code> slot, exactly one of them filled.</p>
+<p><code>tryCatch(expr, error = function(e) NA)</code> returns one of two values: the value of <code>expr</code>, or whatever the handler returns. Both can be <code>NA</code>. Haskell’s <code>Either</code> can hold either an error or a result, Rust’s <code>Result</code> does the same, and <code>purrr::safely()</code> gives you a list with a <code>$result</code> and an <code>$error</code>. You can tell whether the call succeeded by checking whether <code>$error</code> is <code>NULL</code>.</p>
 </div>
 </div>
 </div>
@@ -1007,7 +1018,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
 <li><p>Write a function <code>safe_read</code> that takes a file path and returns the file contents (via <code>readLines()</code>), or <code>NULL</code> if the file doesn’t exist. Use <code>tryCatch()</code>.</p></li>
-<li><p>Use <code>purrr::map()</code> and <code>purrr::possibly()</code> to apply <code>as.numeric()</code> to the list <code>list("1", "two", "3", "four")</code>. Use <code>NA</code> as the default.</p></li>
+<li><p>Use <code>purrr::map()</code> and <code>purrr::possibly()</code> to apply <code>as.numeric()</code> to the list <code>list("1", "two", "3", "four")</code>. Use <code>NA</code> as the default. Then change the default to <code>-1</code>. Why do you still get <code>NA</code>? Try adding the function <code>mean</code> as a fifth element.</p></li>
 </ol>
 </section>
 </section>
@@ -1015,11 +1026,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 data-number="25.7" class="anchored" data-anchor-id="sec-rlang-abort"><span class="header-section-number">25.7</span> <code>rlang::abort()</code> and cli</h2>
 <p><code>rlang::abort()</code> is a modern replacement for <code>stop()</code> that automatically saves a backtrace (the chain of function calls that led to the error) and supports <em>condition classes</em> for selective catching:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>rlang<span class="sc">::</span><span class="fu">abort</span>(</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">message =</span> <span class="st">"x must be positive"</span>,</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">class =</span> <span class="st">"validation_error"</span>,</span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> x</span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>my_function <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (x <span class="sc">&lt;=</span> <span class="dv">0</span>) {</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    rlang<span class="sc">::</span><span class="fu">abort</span>(</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">message =</span> <span class="st">"x must be positive"</span>,</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>      <span class="at">class =</span> <span class="st">"validation_error"</span>,</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>      <span class="at">x =</span> x</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">log</span>(x)</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="sc">-</span><span class="dv">1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A caller can now catch <code>validation_error</code> specifically, while letting other errors propagate:</p>
 <div class="cell">
@@ -1030,15 +1048,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  }</span>
 <span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>cli</code> package takes this further. <code>cli::cli_abort()</code> produces structured, formatted error messages with bullets and inline markup:</p>
+<p><code>cli::cli_abort()</code> produces structured, formatted error messages with bullets and inline markup:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>cli<span class="sc">::</span><span class="fu">cli_abort</span>(<span class="fu">c</span>(</span>
 <span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"x"</span> <span class="ot">=</span> <span class="st">"{.arg x} must be a positive number."</span>,</span>
 <span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"i"</span> <span class="ot">=</span> <span class="st">"You supplied {.cls {class(x)}} of length {length(x)}."</span></span>
 <span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>"x"</code> prefix marks the main error; <code>"i"</code> marks informational context. <code>{.arg x}</code> and <code>{.cls ...}</code> are cli’s inline formatting: they render the argument name and class with special styling in terminals that support it.</p>
-<p>If you have ever wondered why tidyverse error messages look so polished, with colored bullets and formatted argument names, <code>cli::cli_abort()</code> is the answer. You don’t need cli-formatted errors in scripts, but knowing they exist helps you read the error messages that tidyverse packages produce.</p>
+<p>The <code>"x"</code> prefix marks a failure; <code>"i"</code> marks informational context. <code>{.arg x}</code> and <code>{.cls ...}</code> are cli’s inline formatting: they render the argument name and class with special styling in terminals that support it.</p>
+<p>Tidyverse error messages get their colored bullets and formatted argument names from <code>cli::cli_abort()</code>. You don’t need cli-formatted errors in scripts, but knowing they exist helps you read the error messages that tidyverse packages produce.</p>
 <p><code>rlang</code> also provides <code>rlang::arg_match()</code>, a stricter alternative to <code>match.arg()</code>. It produces tidyverse-styled error messages and does <em>not</em> support partial matching, which makes it safer for package APIs where partial matching can cause subtle bugs.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
@@ -1050,7 +1068,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-function-interface-design" class="level2" data-number="25.8">
 <h2 data-number="25.8" class="anchored" data-anchor-id="sec-function-interface-design"><span class="header-section-number">25.8</span> Designing function interfaces</h2>
-<p>Validation is downstream of design. A well-designed function is hard to misuse in the first place, which means much of your defensive code never needs to exist.</p>
+<p>A well-designed function is hard to misuse in the first place, which means much of your defensive code never needs to exist.</p>
 <p>Two ways of accepting a plot type:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>my_plot <span class="ot">&lt;-</span> <span class="cf">function</span>(data, <span class="at">type =</span> <span class="fu">c</span>(<span class="st">"scatter"</span>, <span class="st">"line"</span>, <span class="st">"bar"</span>)) {</span>
@@ -1063,11 +1081,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>  <span class="co"># ...</span></span>
 <span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Both reject <code>"pie"</code>. The first version also tells the caller what the options are, in the signature and in the help page, before anything goes wrong. In the second the choices are hidden inside the body, and the caller has to read the source or trigger the error to discover them.</p>
-<p>The same logic applies to defaults. If a function needs a file path to work, <code>path</code> gets no default; giving it <code>NULL</code> and checking for <code>NULL</code> inside the body is validation code that a required argument would have made unnecessary. Optional arguments get sensible defaults. The data argument goes first, so the function works in a pipe (<code>data |&gt; my_func()</code>), and the modifiers come after.</p>
-<p>Use <code>...</code> sparingly. If you use it, document what it accepts and where it gets forwarded, because a misspelled argument name disappears into <code>...</code> without an error, and a function that quietly drops <code>na.rm = TRUE</code> is one of R’s most common sources of invisible bugs.</p>
+<p>Both reject <code>"pie"</code>. The first version also tells the caller what the options are, in the function signature, before anything goes wrong. In the second the choices are hidden inside the body, and the caller has to read the source to discover them.</p>
+<p>The same logic applies to defaults. If a function needs a file path to work, <code>path</code> gets no default; giving it <code>NULL</code> and checking for <code>NULL</code> inside the body is validation code that you can avoid when the caller omits the argument. An explicit <code>NULL</code> still needs a check. Optional arguments get sensible defaults. The data argument goes first, so the function works in a pipe (<code>data |&gt; my_func()</code>), and the modifiers come after.</p>
+<p>Use <code>...</code> sparingly. If you use it, document what it accepts and where it gets forwarded, because a misspelled argument name can disappear into <code>...</code> without an error, and a call like <code>mean(c(1, NA), na.mr = TRUE)</code> returns <code>NA</code> without a warning.</p>
 <p>An argument <code>x</code> that can be a vector, a data frame, or a formula is hard to validate and hard to document, because each accepted type needs its own branch. If you find yourself writing <code>if (is.data.frame(x)) ... else if (is.numeric(x)) ...</code>, consider splitting the function or using S3 dispatch.</p>
-<p>This connects to <a href="ch24-s3-and-s7.html" class="quarto-xref"><span>Chapter 24</span></a>: S7 properties with type declarations are validation built into the class definition. When you declare that a property must be a positive numeric scalar, invalid objects cannot exist. Validation at construction time, enforced by the type system, is the strongest form of defensive programming.</p>
+<p>This connects to <a href="ch24-s3-and-s7.html" class="quarto-xref"><span>Chapter 24</span></a>: S7 properties with type declarations are validation built into the class definition. The declared type of <code>mass</code> admits any double, including <code>-100</code>, so we needed a validator to check that the mass was positive. Validation at construction time, through types and validators, is the strongest form of defensive programming.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">

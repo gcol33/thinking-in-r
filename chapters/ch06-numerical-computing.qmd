@@ -11,12 +11,12 @@ Type `0.1 + 0.2 == 0.3` in R. It returns `FALSE`.
 0.1 + 0.2 == 0.3
 ```
 
-This is not a bug. Every number you type into R is an approximation, and operations on those approximations do not always behave the way real arithmetic does. Most of the time the approximation is so good that you never notice it. This chapter shows you the cases where it matters, how to recognize the traps, and how to work with R's matrix algebra tools. The first four sections (storage, traps, cancellation, integers) are for every R user. The rest covers numerical stability and matrix algebra; a reading guide marks where you can skip ahead if you are new to R.
+R stores numbers with finite precision. Many familiar decimal fractions, including 0.1 and 0.2, can only be stored approximately, so calculations involving them can differ slightly from exact arithmetic. These differences are usually small enough to go unnoticed. The first four sections cover number storage, common numerical errors, cancellation, and integers, and are useful for every R user. The remaining sections cover numerical stability and matrix algebra, with a reading guide to help you choose a path through them.
 
 
 ## How R stores numbers {#sec-how-r-stores-numbers}
 
-Ask R to print `0.1` with twenty decimal places:
+Ask R to print `0.1`, `0.2`, and `0.3` with twenty decimal places:
 
 ```{r}
 sprintf("%.20f", 0.1)
@@ -24,28 +24,77 @@ sprintf("%.20f", 0.2)
 sprintf("%.20f", 0.3)
 ```
 
-None of these are the decimal values you typed; they are the closest numbers R can store. By default R keeps every number as a 64-bit double-precision floating-point\index{floating-point} value, following the IEEE 754\index{IEEE 754} standard: 1 bit for the sign, 11 for the exponent, 52 for the significand (the significant digits). That buys you roughly 15 to 16 significant decimal digits and a range from about 5e-324 to 1.8e308, and it leaves a sliver of space between what you write and what R stores. Every trap in this chapter traces back to that sliver.
+Each result shows the nearest representable value to the decimal fraction you typed, rounded to twenty decimal places.
+
+In decimal notation, each position represents a power of ten. The number 13 means one ten and three ones. Binary notation works the same way with powers of two. Its digits, called *bits*, each hold either 0 or 1:
+
+```text
+Place value:   8  4  2  1
+Binary digit:  1  1  0  1
+```
+
+The binary number `1101` therefore means $8 + 4 + 1 = 13$. Adding more positions lets us represent larger integers.
+
+R has two common types for storing numbers:
+
+```{r}
+typeof(13L)
+typeof(13)
+```
+
+The `L` suffix requests R's integer type, which uses 32 bits per value. These bits encode signed whole numbers, with one pattern reserved for the missing value `NA`. Every integer within the supported range is stored exactly.
+
+Without the suffix, `13` is stored as a double, R's default floating-point\index{floating-point} type. It also represents 13 exactly. A number's storage type and whether its value is a whole number are separate questions.
+
+Binary notation also supports fractions. Positions after the binary point represent halves, quarters, eighths, and successive powers of one half:
+
+```text
+Place value:   1/2  1/4  1/8  1/16
+Binary digit:   1    0    1     0
+```
+
+The binary fraction `0.101` means $1/2 + 1/8 = 0.625$. Both `0.5` and `0.625` have finite binary representations and can be stored exactly.
+
+The decimal fraction `0.1` has a repeating binary expansion:
+
+```text
+0.0001100110011001100110011...
+```
+
+This is the same kind of problem as writing one third in decimal: `0.3333...` continues forever. A fixed amount of storage holds only a finite number of digits, so the stored value must be rounded. That rounding produces the extra digits you saw with `sprintf()`.
+
+To represent values across a wide range of magnitudes, floating point uses a binary form of scientific notation. In decimal, we can write $13 = 1.3 \times 10^1$. In binary, the same number is:
+
+$$13 = 1.101_2 \times 2^3.$$
+
+The subscript 2 marks binary notation. The *significand*, `1.101`, supplies the significant digits. You will also see it called the *mantissa*. The exponent, 3, sets their scale: multiplying by $2^3$ moves the binary point three places to the right, giving `1101`, or 13. Changing the exponent moves the binary point, which gives floating point its name.
+
+R's doubles follow the IEEE 754\index{IEEE 754} standard and use 64 bits. One bit stores the sign, 11 store the encoded exponent, and 52 store the fractional part of the significand. For normal values, the exponent is stored with a *bias* of 1023: an exponent of 3 is encoded as $3 + 1023 = 1026$. This stored exponent is sometimes called the *characteristic*. The bias allows positive and negative exponents to be encoded as unsigned bit patterns.
+
+A normal binary value has a leading significand digit of 1, which is supplied implicitly. For 13, the significand is `1.101`, so the stored fractional bits begin `101` and continue with zeros. The implicit leading 1 brings the precision to 53 binary digits, equivalent to roughly 15 to 16 significant decimal digits. Special exponent patterns are reserved for zero, subnormal values, infinities, and `NaN`.
 
 ::: {.callout-note collapse="true"}
 ## The lambda calculus connection
-Lambda calculus and mathematical logic operate on exact symbolic terms. Physical computers operate on finite approximations. The gap between `0.1` (the mathematical real number) and `0.1` (the closest IEEE 754 double) is where the two diverge.
+Lambda calculus and mathematical logic operate on exact symbolic terms. Floating-point arithmetic on a physical computer often works with approximations. The gap between `0.1` (the mathematical real number) and `0.1` (the closest IEEE 754 double) is where the two diverge.
 :::
 
-Two machine constants are worth knowing:
+The exponent allows those digits to represent very large or very small values. As the magnitude increases, the distance between adjacent representable values increases too. Between 1 and 2, the spacing is $2^{-52}$. Between $2^{53}$ and $2^{54}$, it is 2. Doubles represent every whole number up to $2^{53}$ exactly; above that, some whole numbers fall between representable values.
+
+Two machine constants make these limits visible:
 
 ```{r}
 .Machine$double.eps
 ```
 
-This is *machine epsilon*\index{machine epsilon}: the smallest number such that `1 + eps` is not equal to `1`. It defines the granularity of floating point near 1; any difference smaller than this disappears.
+This is *machine epsilon*\index{machine epsilon}: the gap between 1 and the next larger double, $2^{-52}$. It describes the spacing at that scale. The effect of adding a smaller quantity depends on rounding and the size of the operands.
 
 ```{r}
 .Machine$integer.max
 ```
 
-The largest integer R can represent with the integer type. Beyond this, integer arithmetic produces `NA` with a warning.
+This is the largest value R's integer type can store, $2^{31} - 1$. Integer arithmetic that exceeds its range produces `NA` with a warning. @sec-integers examines this limit and when to use the integer type.
 
-R also has three special floating-point values:
+Positive doubles extend from about `5e-324` to `1.8e308`. The very smallest values, called *subnormal* numbers, have fewer significant digits. R also has special floating-point values:
 
 ```{r}
 1 / 0
@@ -53,68 +102,71 @@ R also has three special floating-point values:
 0 / 0
 ```
 
-`Inf` and `-Inf` result from overflow and division by zero, while `NaN` ("Not a Number") results from undefined operations like `log(-1)`. These values propagate: any arithmetic involving `NaN` returns `NaN`, and any comparison with `NaN` returns `NA`.
+`Inf` and `-Inf` represent positive and negative infinity. They can arise from division by zero or when a result exceeds the finite range. `NaN` means "Not a Number" and represents an undefined numerical result, such as `0 / 0`. It usually propagates through arithmetic, and ordinary comparisons involving it return `NA`. Use `is.nan()` to test for it.
+
+The upper limit above is rounded. Typing `1.8e308` gives `Inf` because the largest finite double, `.Machine$double.xmax`, is slightly smaller.
 
 
 ## Floating-point traps {#sec-floating-point-traps}
 
-The classic:
+Return to the comparison from the start of the chapter:
 
 ```{r}
 0.1 + 0.2 == 0.3
 ```
 
-Neither 0.1 nor 0.2 nor 0.3 can be represented exactly in binary floating point, so the sum of the stored representations of 0.1 and 0.2 differs from the stored representation of 0.3 by a tiny amount (about 5.6e-17). Because `==` checks for exact equality, it returns `FALSE`.
+All three decimal fractions have repeating binary expansions. Adding the stored values of `0.1` and `0.2`, then rounding the sum to a double, produces a value about `5.6e-17` above the stored value of `0.3`. The `==` operator requires exact equality, so it returns `FALSE`.
 
-This is one instance of a general fact: floating-point operations do not obey real arithmetic\index{rounding error}. Addition is not even associative; `(a + b) + c` may differ from `a + (b + c)` because each intermediate result gets rounded independently. For the full map of these traps, David Goldberg's 1991 paper "What Every Computer Scientist Should Know About Floating-Point Arithmetic" remains the definitive reference.
+Rounding also affects how operations combine\index{rounding error}. For example, `(a + b) + c` can differ from `a + (b + c)` because the intermediate sums are rounded separately. The order of addition can therefore change the result. David Goldberg's 1991 paper "What Every Computer Scientist Should Know About Floating-Point Arithmetic" explains these effects in detail.
 
-The fix is `all.equal()`\index{all.equal()}, which compares with a tolerance:
+Use `all.equal()`\index{all.equal()} to check whether two results agree within a tolerance:
 
 ```{r}
 all.equal(0.1 + 0.2, 0.3)
 ```
 
-The default tolerance is `sqrt(.Machine$double.eps)`, about 1.5e-8. For vectorized comparisons, use `dplyr::near()`:
+The default tolerance is `sqrt(.Machine$double.eps)`, about `1.5e-8`. For numeric inputs, `all.equal()` generally measures relative differences, switching to absolute differences when the reference values are sufficiently close to zero. It returns `TRUE` when the objects agree within tolerance and a description of the differences otherwise. In an `if` condition, use `isTRUE(all.equal(x, y))` to obtain a single `TRUE` or `FALSE`. For element-by-element comparisons of numeric vectors, use `dplyr::near()`:
 
 ```{r}
 dplyr::near(0.1 + 0.2, 0.3)
 ```
 
-::: callout-tip
-## Opinion
-Never use `==` to compare computed floating-point numbers. Use `all.equal()` for tests and `dplyr::near()` for vectorized comparisons. If you find yourself writing `x == 0.3`, stop and ask whether `x` was computed or typed.
-:::
+Choose a tolerance that fits the scale and purpose of the calculation. Exact equality remains useful when exact agreement is the condition you intend to test, including comparisons of integers stored exactly.
 
-Accumulation is subtler. Adding a small number to a large number can lose the small number entirely:
+Adding a small number to a large number can round away the entire contribution of the smaller number:
 
 ```{r}
 1e16 + 1 - 1e16
 ```
 
-The result should be 1. It is 0, because `1e16 + 1` cannot be distinguished from `1e16` in 64-bit floating point; the 1 simply vanishes. When you call `sum()` on a million numbers, these rounding errors accumulate with each addition.
+The exact result is 1. At `1e16`, adjacent doubles are 2 apart, so `1e16 + 1` falls halfway between two representable values. The usual rule for a tie chooses the value whose final significand bit is even, which here is `1e16`. Subtracting `1e16` then gives 0.
+
+In a long sequence of additions, rounding errors can accumulate, and their effect depends on the values and the order of addition. R's `sum()` uses extended-precision accumulation where the platform supports it, which can reduce this error.
 
 ::: {.callout-note collapse="true"}
 ## How `sum()` limits the drift
-R's `sum()` uses pairwise summation, splitting the vector in half and summing each half recursively, so that no single running total absorbs a million rounding errors in sequence. For extreme precision, compensated summation algorithms like Kahan's (1965) track the accumulated error in a separate variable and correct for it at each step.
+When you add a vector of doubles, `sum()` uses an extended-precision accumulator where the platform supports it. This keeps extra binary digits in the running total and can reduce rounding error during addition. The final result is returned as an ordinary double-precision value. The extra precision depends on the platform, and some calculations can still lose accuracy.
+
+Kahan's compensated summation algorithm offers another way to reduce rounding error: it keeps a separate correction term for small contributions lost during addition and incorporates that correction into subsequent steps.
 :::
 
-Sequences suffer the same problem:
+Sequences suffer from rounding too:
 
 ```{r}
 x <- seq(0, 1, by = 0.1)
 sum(x == 0.3)
 ```
 
-The sequence has 11 elements, and one of them is "close to" 0.3, but none of them is exactly equal to `0.3` as stored in memory.
+The sequence has 11 elements. One lies close to `0.3`; its stored value differs slightly from the stored value of `0.3`, so an exact comparison returns `FALSE`.
 
-Subtraction of nearby values is another trap. Computing `sqrt(x^2 + 1) - x` for large `x` should give a value near `1/(2*x)`, but for large enough `x` the subtraction loses all significant digits:
+Subtracting nearby values can magnify the effect of rounding errors. For large positive `x`, the expression `sqrt(x^2 + 1) - x` should give a value close to `1/(2*x)`:
 
 ```{r}
 x <- 1e15
 sqrt(x^2 + 1) - x   # should be tiny and positive
 ```
 
-The result is 0, because `sqrt(x^2 + 1)` rounds to `x` before the subtraction happens. This is called *catastrophic cancellation*\index{catastrophic cancellation}, and it deserves its own section.
+At this scale, adding 1 to `x^2` leaves its stored value unchanged, and the computed square root equals `x`. The subtraction therefore returns 0. The exact difference is about `5e-16`, so the rounding error has erased the entire result. This illustrates *catastrophic cancellation*\index{catastrophic cancellation}: subtracting nearly equal approximations can leave a result dominated by their errors.
 
 ### Exercises {.unnumbered}
 
@@ -125,9 +177,9 @@ The result is 0, because `sqrt(x^2 + 1)` rounds to `x` before the subtraction ha
 
 ## Catastrophic cancellation {#sec-catastrophic-cancellation}
 
-When you subtract two nearly equal numbers, the significant digits cancel, and what remains is dominated by rounding error.
+When you subtract two nearly equal approximations, the leading digits cancel, and what remains can be dominated by rounding error.
 
-The textbook example is the variance formula. The mathematically correct identity is:
+The textbook example is the variance formula. For the numbers 1 to 5, the mean is 3. Subtract 3 from each number, square the differences and take their mean. The result, $(4 + 1 + 0 + 1 + 4)/5 = 2$, is the *population variance*. Writing $E$ for the mean, we can expand the square in $E[(x - E[x])^2]$ to get
 
 $$\text{Var}(x) = E[x^2] - (E[x])^2$$
 
@@ -137,7 +189,7 @@ In code:
 naive_var <- function(x) mean(x^2) - mean(x)^2
 ```
 
-For well-separated values, this works fine:
+R's `var()` computes the sample variance, dividing the sum of squared deviations by $n - 1$ for $n$ observations. Multiplying by $(n - 1)/n$ gives us the population variance for comparison.
 
 ```{r}
 x <- c(1, 2, 3, 4, 5)
@@ -145,19 +197,23 @@ naive_var(x)
 var(x) * (length(x) - 1) / length(x)  # population variance for comparison
 ```
 
+Adding the same number to every observation shifts the mean by that amount, so the deviations and the variance should stay the same.
+
 Now add a large offset so the values are large and close together:
 
 ```{r}
-y <- x + 1e8
+y <- x + 1e9
 naive_var(y)
 var(y) * (length(y) - 1) / length(y)
 ```
 
-The naive formula returns a wildly wrong answer (possibly negative, depending on the data), because `mean(y^2)` and `mean(y)^2` are both enormous and nearly equal; their difference is noise.
+Near $10^{18}$, adjacent doubles are 128 apart. Two doubles at that scale cannot differ by 2.
 
-R's built-in `var()` uses a numerically stable\index{numerical stability} one-pass algorithm that avoids this trap. Mathematically equivalent expressions are not numerically equivalent. Prefer formulations that avoid subtracting nearly equal quantities, and when you see unexpected negative values for something that should be positive (a variance, a squared distance), suspect cancellation.
+The naive formula can lose accuracy because `mean(y^2)` and `mean(y)^2` are large and nearly equal. Rounding errors in either term can dominate their small difference, sometimes producing a negative variance.
 
-The same problem appears when computing `sqrt(x^2 + 1) - 1` for small `x`. As `x` approaches zero, `sqrt(x^2 + 1)` rounds to `1`, and the subtraction gives `0`, even though the true answer is a small positive number. The algebraically equivalent form `x^2 / (sqrt(x^2 + 1) + 1)` avoids the cancellation:
+R's built-in `var()` first computes the mean, refines it with a correction for rounding error, and then sums the squared deviations from that mean. This avoids subtracting two large, nearly equal squared quantities\index{numerical stability}. Mathematically equivalent expressions can behave differently in floating-point arithmetic. Prefer formulations that limit cancellation, and investigate unexpected negative results for quantities such as variances or squared distances.
+
+For small nonzero `x`, cancellation also affects `sqrt(x^2 + 1) - 1`. Once `x` is sufficiently small, the computed square root rounds to `1`, and subtracting `1` gives `0`. The exact result is positive and approximately `x^2 / 2`. Multiplying the numerator and denominator by `sqrt(x^2 + 1) + 1` gives the equivalent expression `x^2 / (sqrt(x^2 + 1) + 1)`, which avoids subtracting nearby values:
 
 ```{r}
 x <- 1e-8
@@ -167,56 +223,69 @@ x^2 / (sqrt(x^2 + 1) + 1)  # stable
 
 ### Exercises {.unnumbered}
 
-1. Compute `naive_var(x + 1e10)` for `x <- 1:10`. Compare with `var(x) * 9/10`. What happens?
+1. Set `x <- 1:10` and `y <- x + 1e10`. Compare `naive_var(y)` with `var(x) * 9/10`. Predict what `naive_var(y - mean(y))` will return, then check. Why does subtracting the mean first help?
 2. For `x <- 1e-12`, compare `sqrt(x^2 + 1) - 1` with `x^2 / (sqrt(x^2 + 1) + 1)`. Which is more accurate?
 
 
 ## Integers {#sec-integers}
 
-R has 32-bit integers, created with the `L` suffix:
+Adding, subtracting, or multiplying two integers produces an integer, provided the result fits within the integer range:
 
 ```{r}
-typeof(1L)
-typeof(1)
+12L + 5L
+12L - 5L
+12L * 5L
+typeof(12L + 5L)
 ```
 
-`1L` is an integer; `1` without the suffix is a double. The colon operator produces integers:
+These operations give exact results within that range. At its upper boundary, adding one produces a warning:
 
 ```{r}
-typeof(1:10)
-```
-
-But `c()` coerces to double unless every element carries the `L` suffix:
-
-```{r}
-typeof(c(1, 2, 3))
-typeof(c(1L, 2L, 3L))
-```
-
-Integer arithmetic is exact within its range, with no rounding and no floating-point surprises. That range, however, is limited:
-
-```{r}
-.Machine$integer.max
+#| warning: true
 .Machine$integer.max + 1L
 ```
 
-Overflow produces `NA` with a warning. (C wraps around to a negative number instead.)
-
-When should you use integers? For counts, indices, anything naturally discrete: use `as.integer()` or the `L` suffix. For most data analysis, doubles are fine. Integer precision matters in package code, algorithms, and large-scale computation where the 15-digit limit of doubles becomes a concern for exact counting.
-
-One subtlety: mixing integers and doubles promotes the result to double:
+The result is `NA`. This is *integer overflow*\index{integer overflow}: the mathematical result exceeds the range of R's integer type. To carry the calculation beyond that boundary, convert an operand to double before doing the arithmetic:
 
 ```{r}
-typeof(1L + 1.0)
-typeof(1L + 1L)
+as.double(.Machine$integer.max) + 1L
 ```
 
-Usually harmless, but it means you cannot always predict the type of an arithmetic result. If exact integer arithmetic matters, keep all operands as integers.
+The conversion makes the addition use double arithmetic. Writing `1` also makes that operand a double, so the following expression gives the same result:
+
+```{r}
+.Machine$integer.max + 1
+```
+
+Doubles can represent every whole number from $-2^{53}$ to $2^{53}$ exactly. For counts, that means consecutive values through $9{,}007{,}199{,}254{,}740{,}992$, about $9.007 \times 10^{15}$. Beyond this point, the spacing between representable values exceeds one:
+
+```{r}
+n <- 2^53
+n + 1 == n
+n + 2 == n
+```
+
+The first comparison returns `TRUE`; the second returns `FALSE`. Some larger whole numbers remain exactly representable, with gaps between them. If you count by adding 1 at each step, the count stops increasing at $2^{53}$.
+
+The type of an arithmetic result follows from both the operands and the operator:
+
+```{r}
+typeof(1L + 1L)
+typeof(1L + 1)
+typeof(4L / 2L)
+typeof(2L ^ 3L)
+```
+
+Addition preserves the integer type when both operands are integers. A double operand makes the result a double. Division with `/` and exponentiation with `^` return doubles even when both operands are integers and the answer is a whole number.
+
+Use integers for counts and indices that fit within their range, or when a function requires integer input. For counts that may exceed `.Machine$integer.max`, use doubles from the start or convert before the operation that would overflow. Once an operation has returned `NA`, converting that result to double leaves it missing.
 
 ### Exercises {.unnumbered}
 
-1. What is `typeof(1:10 * 1.5)`? Why?
-2. What happens when you compute `.Machine$integer.max + 1L`? What about `.Machine$integer.max + 1` (without the `L`)?
+1. What is `typeof(1:10 * 1.5)`? Explain how the operands determine the result's type.
+2. Compare `.Machine$integer.max + 1L` and `.Machine$integer.max + 1`. Why does only one produce a warning?
+3. Compare `as.double(.Machine$integer.max + 1L)` and `as.double(.Machine$integer.max) + 1L`. Why does the position of the conversion matter?
+4. Predict the results of `2^53 + 1 == 2^53` and `2^53 + 2 == 2^53`, then run them. Explain the results using the spacing between representable doubles.
 
 
 ## Numerical stability in practice {#sec-numerical-stability}
@@ -226,102 +295,154 @@ Usually harmless, but it means you cannot always predict the type of an arithmet
 The sections above (storage, floating-point traps, cancellation, integers) are knowledge every R user needs. The sections below (condition numbers, matrix algebra, log-space) are more specialized. If you are working through the book sequentially, you can skip ahead to @sec-functions-are-values-chapter and return here when you meet these topics in practice.
 :::
 
-Individual floating-point traps lose a few digits. But when traps compound across a chain of operations, the entire result can become meaningless. How do you tell in advance?
+Rounding errors enter as numbers are stored and calculations proceed. Their effect depends on how sensitive the problem is to small changes in its inputs, and on how the algorithm carries out the calculation.
 
 ### Condition numbers
 
-Ask R how much a matrix amplifies small errors:
+Suppose we want to solve a system of linear equations, $Ax = b$, where the matrix $A$ and vector $b$ are known and $x$ contains the values we want to find. How much could a small change in the inputs change the solution?
+
+For example, consider the two equations
+
+$$
+2x_1 + x_2 = 5, \qquad x_1 + 3x_2 = 7.
+$$
+
+The numbers multiplying the unknowns form a *matrix*, a rectangular array with one row per equation. Here the first row of $A$ is `2, 1` and the second is `1, 3`. The vector $b$ contains 5 and 7.
 
 ```{r}
 A_good <- matrix(c(2, 1, 1, 3), nrow = 2)
-kappa(A_good)
+kappa(A_good, exact = TRUE)
 ```
 
-`kappa()` returns the matrix's *condition number*\index{condition number}, a measure of how sensitive the solution of a linear system is to small perturbations in the input. A value near 1, as here, means the system is well-behaved: small changes in the input produce small changes in the output. Large values mean trouble.
+The result is about 2.62. This is the matrix's *condition number*\index{condition number}: a measure of how strongly the problem can amplify small relative changes in its inputs. A condition number close to 1 indicates low sensitivity. This matrix is well-conditioned.
 
-Now build a matrix with entries $H_{ij} = 1/(i + j - 1)$ and watch what happens as it grows:
+More precisely, if we hold $A$ fixed and perturb a nonzero $b$, the relative change in the solution is bounded by the condition number times the relative change in $b$, with vector lengths measured using the Euclidean norm (the square root of the sum of the squared entries). The bound describes the greatest possible amplification over all choices of $b$. The actual change depends on the direction of the perturbation.
+
+Here a 1% change in $b$ can change the solution by at most about 2.62%.
+
+If one row of a square matrix can be obtained by multiplying other rows by constants and adding them, the rows are *linearly dependent*. The matrix is then *singular*, and the equations no longer determine a unique solution. A matrix with a large condition number is called *ill-conditioned*.
+
+Now build a matrix whose entry in row $i$ and column $j$ is $1/(i + j - 1)$:
 
 ```{r}
 hilbert <- function(n) {
-  i <- 1:n
+  i <- seq_len(n)
   1 / outer(i, i, function(a, b) a + b - 1)
 }
 
-kappa(hilbert(5))
-kappa(hilbert(10))
-kappa(hilbert(15))
+kappa(hilbert(5), exact = TRUE)
+kappa(hilbert(10), exact = TRUE)
+kappa(hilbert(15), exact = TRUE)
 ```
 
-This is the Hilbert matrix\index{Hilbert matrix}, the classic example of an ill-conditioned\index{ill-conditioned} matrix. Its condition number grows exponentially, and for a 15x15 matrix it is astronomical, meaning that solving $Hx = b$ with 64-bit floats produces answers that are essentially noise. You can verify:
+This is the *Hilbert matrix*\index{Hilbert matrix}. Its rows become increasingly close to linearly dependent as it grows, and its condition number rises rapidly. For sizes 5 and 10, the values are about $4.8 \times 10^5$ and $1.6 \times 10^{13}$. Small input errors can now produce much larger changes in the solution.
+
+At size 15, even computing the condition number in double precision becomes unreliable: rounding affects the tiny quantities used to measure how close the matrix is to singularity. The reported value signals severe sensitivity, and its precise digits can vary between systems. The argument `exact = TRUE` selects a direct calculation of the condition number; that calculation still uses floating-point arithmetic.
+
+We can see the effect on a solution with a smaller matrix. Choose a vector of ones, calculate the corresponding $b$, and ask R to recover the vector:
 
 ```{r}
 H <- hilbert(8)
 x_true <- rep(1, 8)
 b <- H %*% x_true
 x_solved <- solve(H, b)
-max(abs(x_solved - x_true))  # should be 0, will not be
+max(abs(x_solved - x_true))
 ```
 
-The error can be many orders of magnitude larger than machine epsilon. The matrix is not singular, the code is correct, and yet the problem itself amplifies rounding errors. What, then, can an algorithm guarantee?
+In exact arithmetic, the recovered vector would contain only ones. On this run, the largest error is about $4.4 \times 10^{-7}$, many orders of magnitude larger than machine epsilon. Rounding occurs both when forming `b` and when solving the system, and the problem's sensitivity allows those small errors to have a much larger effect on the answer.
+
+A condition number tells us how sensitive the mathematical problem is.
 
 ### Backward stability
 
-A *backward-stable* algorithm produces the exact answer to a slightly perturbed problem. The computed solution $\hat{x}$ satisfies $(A + \delta A)\hat{x} = b + \delta b$ where $\delta A$ and $\delta b$ are small.
+Substitute the computed solution back into the equations with `max(abs(H %*% x_solved - b))`. On this run, the largest difference is about $2.2 \times 10^{-16}$. The multiplication in this check is itself subject to rounding.
 
-Most LAPACK routines (which R calls internally for `solve()`, `qr()`, `svd()`, `chol()`) are backward-stable. For well-conditioned problems, backward stability guarantees accurate results. For ill-conditioned problems, no algorithm can save you, but you can sometimes reformulate the problem so that it becomes well-conditioned.
+Suppose we could multiply $H$ by the computed solution without rounding. Taking that product as the new right side would make the computed solution exact for the new system.
+
+A *backward-stable* algorithm produces the exact answer to a slightly perturbed problem. For a linear system $Ax = b$, the computed solution $\hat{x}$ satisfies
+
+$$
+(A + \Delta A)\hat{x} = b + \Delta b,
+$$
+
+where $\Delta A$ and $\Delta b$ are small relative to $A$ and $b$. Several changes to the inputs may give the same answer. The smallest such change, measured relative to the inputs, is the *backward error*.
+
+R's `solve()` uses LAPACK, a library of numerical linear algebra routines. It solves a general linear system using LU factorization with partial pivoting. This method usually produces a small backward error; its error bound depends on how much intermediate values grow during the factorization. LAPACK also supplies routines used by `svd()` and `chol()`, and by `qr()` when you request `LAPACK = TRUE`.
+
+In an LU factorization, we write the matrix after any row exchanges as a product of two matrices. The lower triangular matrix $L$ has zeros above its diagonal, and the upper triangular matrix $U$ has zeros below it. Partial pivoting chooses which row to use next by looking for the largest absolute value in the part of the current column still to be processed.
+
+For a well-conditioned problem, a small backward error implies a small error in the solution. An ill-conditioned problem can amplify that same backward error substantially. To first order, the relative solution error is bounded by the relevant condition number times the relative backward error.
+
+Backward stability is a property of the algorithm; conditioning is a property of the problem. Using `solve()` gives you an established numerical method, while the condition number helps you assess how sensitive its answer may be. Higher-precision arithmetic can reduce rounding error. More accurate input data or a suitable reformulation may also be needed when the problem is highly sensitive.
 
 ### Polynomial fitting: a practical demonstration
 
-Fitting a high-degree polynomial shows both the problem and the reformulation in action. The naive approach constructs a Vandermonde matrix (columns $1, x, x^2, \ldots, x^{15}$), which becomes badly conditioned as the degree grows:
+Suppose we want to fit a degree-15 polynomial to observations of $x$ and $y$. We write the model as $y \approx \beta_0 + \beta_1 x + \beta_2 x^2 + \cdots + \beta_{15}x^{15}$, where the coefficients $\beta_0, \ldots, \beta_{15}$ are the values we want to estimate. To fit it, we build a matrix with one row per observation and one column per power of $x$. An observation at $x = 0.5$, for example, contributes the row $(1, 0.5, 0.5^2, \ldots, 0.5^{15})$. Multiplying that row by the coefficient vector gives the predicted value of $y$ for that observation. A matrix arranged this way is called a *Vandermonde matrix*:
 
 ```{r}
 set.seed(42)
 x <- seq(0, 1, length.out = 50)
 y <- sin(2 * pi * x) + rnorm(50, sd = 0.1)
 
-# Unstable: raw powers form an ill-conditioned design matrix
 X_raw <- outer(x, 0:15, "^")
-kappa(X_raw)
-
-# Stable: orthogonal polynomials
-X_ortho <- model.matrix(~ poly(x, 15))
-kappa(X_ortho)
+kappa(X_raw, exact = TRUE)
 ```
 
-The raw Vandermonde matrix has a condition number many orders of magnitude larger than the orthogonal polynomial basis. In practice:
+The condition number is about $1.38 \times 10^{11}$. Over these observation points, combinations of the columns come very close to cancelling. Small changes in the data can therefore require large changes in the coefficients.
+
+Every polynomial of degree at most 15 can be written in exactly one way as a sum of multiples of $1, x, \ldots, x^{15}$. These powers form a *basis*.
+
+We can express the same family of polynomials in another basis. By default, `poly()` constructs polynomial columns that are approximately orthogonal over the supplied observation points:
 
 ```{r}
-# Unstable fit (may produce wild coefficients)
-fit_raw <- lm(y ~ X_raw[, -1])
+X_ortho <- model.matrix(~ poly(x, 15))
+kappa(X_ortho, exact = TRUE)
+```
 
-# Stable fit (well-behaved coefficients)
+Two columns are *orthogonal* if the products of their corresponding entries sum to zero. The first column of this matrix, the *intercept*, is a column of ones.
+
+The condition number is now about 7.07. The intercept column has length $\sqrt{50}$ and the polynomial columns have length approximately 1, which accounts for this value. The new basis gives us a well-conditioned design matrix for estimating its coefficients.
+
+A *least-squares* fit chooses the coefficients that minimize the sum of the squared differences between the observed and predicted values of `y`. We leave the first column out of `X_raw` in the fit because `lm()` supplies the intercept.
+
+In exact arithmetic, both bases span the same space of polynomials through degree 15 and give the same least-squares fitted values. We can compare what R computes:
+
+```{r}
+fit_raw <- lm(y ~ X_raw[, -1])
 fit_ortho <- lm(y ~ poly(x, 15))
 
-# Compare fitted values: they should be similar but may diverge
 max(abs(fitted(fit_raw) - fitted(fit_ortho)))
 ```
 
-`poly()` exists for a reason. Whenever you fit polynomials, use orthogonal bases. More generally, if a computation involves a matrix, check its condition number before trusting the result.
+The largest difference is about 0.078. To understand it, inspect the numerical rank: the number of independent columns retained by the fitting procedure.
+
+```{r}
+c(raw = fit_raw$rank, orthogonal = fit_ortho$rank)
+```
+
+The raw fit has rank 14; the orthogonal fit has rank 16. With its default tolerance, `lm()` treats two columns in the raw design as numerically dependent. It therefore fits a smaller space, which contributes to the difference between the fitted values.
+
+For polynomial regression, `poly()` provides a convenient basis for the calculation. Its coefficients refer to those orthogonal polynomials, so their magnitudes have a different meaning from coefficients of raw powers. The improved conditioning supports coefficient estimation in the chosen basis. Choosing an appropriate degree and assessing predictions, especially beyond the observed range, remain separate modelling decisions.
+
+A condition number helps identify sensitivity in a particular representation. Interpret it alongside the quantity you want to estimate, the uncertainty in the inputs, and the numerical method used to compute the result.
 
 ### Exercises {.unnumbered}
 
-1. Compute the condition number of `hilbert(5)`, `hilbert(10)`, and `hilbert(15)`. How does it grow?
-2. Create a 20x20 random matrix with `matrix(rnorm(400), 20, 20)`. Compute its condition number. Is it well-conditioned? Now create `matrix(rnorm(400), 20, 20) + diag(100, 20)` (adding a large diagonal). How does the condition number change?
-3. Fit a degree-12 polynomial to `sin(x)` on `[0, 1]` using both `poly(x, 12)` and raw powers. Compare the fitted values. At what degree do the two approaches start to disagree noticeably?
+1. Use `kappa(..., exact = TRUE)` to compute the condition number of `hilbert(5)`, `hilbert(10)`, and `hilbert(15)`. How does it grow?
+2. Create a 20x20 random matrix with `M <- matrix(rnorm(400), 20, 20)`. Compute its condition number. Is it well-conditioned? Now add 100 to each diagonal entry with `M + diag(100, 20)`. How does the condition number change?
+3. Fit a degree-12 polynomial to `sin(x)` on `[0, 1]` using both `poly(x, 12)` and raw powers. Use the same 50 equally spaced points as above. Compare the ranks and fitted values. Repeat for degrees 13, 14, and 15. How closely do the fitted values agree when the ranks differ?
 
 
 ## Matrix algebra {#sec-matrix-algebra}
 
-Matrices\index{matrix decomposition} in R are vectors with a `dim` attribute:
+Matrices in R are vectors with a `dim` attribute giving the number of rows and columns:
 
 ```{r}
 A <- matrix(1:6, nrow = 2, ncol = 3)
 A
 ```
 
-Every matrix operation in R eventually calls LAPACK or BLAS, Fortran libraries that have been tested, tuned, and argued over for decades. When you write `solve(A, b)`, you are asking those routines to find the vector *x* that satisfies *Ax = b* exactly, using numbers that are not exact. LAPACK is backward-stable, in the sense of @sec-numerical-stability: the *x* it hands back solves a slightly perturbed version of your problem, *A + δA*.
-
-For well-conditioned matrices, *δA* is a few units in the last decimal place, invisible in any application. The Hilbert matrix from the previous section is a different story; there, *δA* is large enough to drown the answer in noise, because the matrix itself amplifies every perturbation and no amount of algorithmic care can undo that. The condition number you computed is the magnification factor, and it is the single number that determines whether `solve()` gives you a trustworthy answer or an expensive random number.
+Many matrix operations in R call LAPACK or BLAS (Basic Linear Algebra Subprograms), libraries that have been tested, tuned, and argued over for decades.
 
 Matrix multiplication uses `%*%`; plain `*` is element-wise:
 
@@ -330,17 +451,19 @@ B <- matrix(c(1, 0, 0, 1, 1, 0), nrow = 3, ncol = 2)
 A %*% B
 ```
 
+The number of columns of `A` must match the number of rows of `B`. For the entry in row 1 and column 2, multiply the first row of `A` by the second column of `B` entry by entry and add the products, $1 \times 1 + 3 \times 1 + 5 \times 0 = 4$.
+
 `t()` transposes:
 
 ```{r}
 t(A)
 ```
 
-For the product of a matrix with its own transpose, `crossprod()` is faster than writing the transpose out:
+For the product of a matrix with its own transpose, `crossprod()` can be faster than writing the transpose out:
 
 ```{r}
 X <- matrix(rnorm(6), nrow = 3, ncol = 2)
-crossprod(X)     # t(X) %*% X, but faster
+crossprod(X)     # t(X) %*% X
 tcrossprod(X)    # X %*% t(X)
 ```
 
@@ -354,17 +477,23 @@ x
 A %*% x  # verify: should equal b
 ```
 
+As we saw in @sec-numerical-stability, the solution returned by `solve()` usually solves a slightly perturbed system exactly. For a well-conditioned matrix, a small perturbation makes little difference. For the Hilbert matrix, even a small perturbation can change the answer considerably. The condition number gives an upper bound on the amplification of small relative changes in `b`.
+
 ::: callout-tip
 ## Opinion
-Use `solve(A, b)` to solve systems, not `solve(A) %*% b`. Computing the inverse is slower and less numerically stable. The only reason to compute `solve(A)` explicitly is if you need the inverse itself, which is rare.
+Use `solve(A, b)` to solve systems, not `solve(A) %*% b`. Computing the whole inverse does extra work, and the final multiplication can introduce more rounding error. The only reason to compute `solve(A)` explicitly is if you need the inverse itself, which is rare.
 :::
 
-The standard decompositions are all built in, and all backed by LAPACK: `eigen()` for eigenvalues, `svd()` for singular values, `qr()` for QR, and `chol()` for the Cholesky decomposition of symmetric positive-definite matrices. They are fast for moderate sizes, up to thousands of rows and columns.
+The standard matrix decompositions\index{matrix decomposition} are all built in: `eigen()` for eigenvalues, `svd()` for singular values, `qr()` for QR, and `chol()` for the Cholesky decomposition of symmetric positive-definite matrices.
 
 ```{r}
 eigen(A)$values
 svd(A)$d
 ```
+
+If multiplying a nonzero vector by `A` has the same effect as multiplying it by a number, that number is an *eigenvalue* of `A`. If we multiply `A` by vectors of length 1, the lengths of the results range from about 1.38 to 3.62. These extremes are the smallest and largest *singular values* returned by `svd()`. Dividing the larger by the smaller gives the condition number we found earlier, about 2.62.
+
+The two sets of values agree here because `A` is symmetric (`t(A)` equals `A`) and all its eigenvalues are positive. Such a matrix is called *symmetric positive definite*.
 
 A practical note: R fills matrices column by column by default, which catches people who expect row-by-row filling:
 
@@ -377,16 +506,18 @@ The `byrow = TRUE` argument changes the fill order. Forgetting this is a common 
 
 ### Exercises {.unnumbered}
 
-1. Create a 3x3 matrix and compute its determinant with `det()`. Then compute the inverse with `solve()` and verify that `A %*% solve(A)` is close to the identity matrix (use `round()` or `all.equal()`).
+1. Create a 3x3 matrix and compute its determinant with `det()`. If the determinant is zero, the matrix has no inverse, so choose another matrix. Then compute the inverse with `solve()` and verify that `A %*% solve(A)` is close to the identity matrix `diag(3)` (use `round()` or `all.equal()`).
 2. Solve the system: $2x + y = 5$, $x + 3y = 7$. Verify the solution by multiplying `A %*% x`.
-3. Use `crossprod()` and `t() %*%` on the same matrix. Verify the results are identical. (Try `bench::mark()` on a larger matrix to see the speed difference.)
+3. Use `all.equal()` to compare `crossprod(X)` and `t(X) %*% X`. (Try `bench::mark()` on a larger matrix to see the speed difference.)
 
 
 ## When R lies and when it is precise {#sec-precision}
 
-Integer arithmetic, logical operations, string operations, and counting are exact. Any computation involving doubles is approximate: sums, means, variances, regression coefficients. The approximation is excellent, about 15 digits, but it is still an approximation, and it fails in four recognizable places: comparing doubles for equality, subtracting nearly equal values, summing many numbers of very different magnitudes, and working near overflow or underflow.
+Integer arithmetic is exact within its range. Logical operations and joining strings involve no rounding, and you can count exactly in steps of one with doubles up to $2^{53}$. Rounding can enter any calculation with doubles, including sums, means, variances, and regression coefficients. Doubles give you about 15 significant decimal digits. Watch for trouble in four recognizable places: comparing doubles for equality, subtracting nearly equal values, summing many numbers of very different magnitudes, and working near overflow or underflow.
 
-The last of these has a standard workaround. When numbers get very small (probabilities in statistical models, likelihoods), work in log-space: compute `log(a) + log(b)` instead of `a * b`. Adding two such numbers means computing `log(exp(a) + exp(b))`, and the obvious way overflows:
+When numbers get very small (probabilities in statistical models, likelihoods), work in log-space. Try `1e-200 * 1e-200`. The product is too small to store and rounds to zero. This is *underflow*. We can still compute the logarithm of the product by adding the logarithms, `log(1e-200) + log(1e-200)`.
+
+If `a` and `b` are already the logarithms of two numbers, adding the numbers and taking the logarithm of their sum means computing `log(exp(a) + exp(b))`. The obvious way overflows:
 
 ```{r}
 a <- 1000
@@ -394,7 +525,13 @@ b <- 1001
 exp(a) + exp(b)
 ```
 
-Subtracting the larger value before exponentiating keeps everything in range:
+Let $m$ be the larger of $a$ and $b$. Factoring $e^m$ out of the sum gives
+
+$$
+\log(e^a + e^b) = m + \log(e^{a-m} + e^{b-m}).
+$$
+
+One exponent is now zero and the other is at most zero, so the sum inside the logarithm is between 1 and 2.
 
 ```{r}
 log_sum_exp <- function(a, b) {
@@ -405,11 +542,11 @@ log_sum_exp <- function(a, b) {
 log_sum_exp(a, b)
 ```
 
-This is the *log-sum-exp*\index{log-sum-exp} trick, and it appears wherever likelihoods are multiplied.
-
-Most data analysis is safe. The traps bite in numerical algorithms, simulation, and optimization. Be aware of them, but don't be paranoid.
+This is the *log-sum-exp*\index{log-sum-exp} trick.
 
 ::: {.callout-note collapse="true"}
 ## Interval arithmetic
-One principled approach to tracking error is interval arithmetic: instead of storing a single float, you track `[lower, upper]` bounds, and every operation propagates the interval so that the result is a proof that the true answer lies within the bounds. R has no built-in interval arithmetic, but the idea is worth knowing about when precision is critical. It connects to dependent types in type theory, where a value is annotated with its error bound, turning "how wrong could this be?" from a question into a quantity the computation tracks automatically.
+One principled approach to tracking error is interval arithmetic. You track `[lower, upper]` bounds, and every operation propagates the interval. If a bound needs rounding, you round the lower bound down and the upper bound up so that the interval still contains the exact result. R has no built-in interval arithmetic, but the idea is worth knowing about when precision is critical.
+
+In a proof assistant with *dependent types*, where a type can depend on a value, we can require a calculation to return bounds together with a proof that they enclose the result.
 :::
