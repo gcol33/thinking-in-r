@@ -65,7 +65,7 @@ When testing membership in a set, `%in%` is clearer than chaining `|`:
 filter(penguins, species %in% c("Adelie", "Chinstrap"))
 ```
 
-`filter()` drops rows where the condition evaluates to `NA`. If `body_mass_g` is `NA` for a row, then `body_mass_g > 4000` is `NA`, and `filter()` excludes it. This is usually what you want, but if you need to keep `NA` rows, test for them explicitly: `filter(penguins, is.na(body_mass_g))`.
+`filter()` drops rows where the condition evaluates to `NA`. If `body_mass_g` is `NA` for a row, then `body_mass_g > 4000` is `NA`, and `filter()` excludes it. This is usually what you want, but if you want to keep the `NA` rows as well, ask for them: `filter(penguins, body_mass_g > 4000 | is.na(body_mass_g))`.
 
 `filter()` is the logical subsetting from @sec-logical-subsetting-df, `penguins[penguins$species == "Adelie", ]`, with the intent in the function name and a result the next verb can take as input.
 

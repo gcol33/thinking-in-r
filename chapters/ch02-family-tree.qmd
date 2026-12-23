@@ -18,7 +18,7 @@ with_tax
 
 It defines a function that adds tax to a price, applies it to four prices, and displays the results. You don't need to understand the syntax yet.
 
-![R's lineage: each language passed a core idea to the next.](../images/language_family_tree.png){#fig-family-tree width=100%}
+![R's lineage: Scheme and S each passed core ideas to R.](../images/language_family_tree.png){#fig-family-tree width=100%}
 
 ## Church's lambda calculus becomes a programming language {#sec-lisp}
 
@@ -111,7 +111,7 @@ R looks much like S on the surface, but some of its deepest design choices come 
 
 ## What R inherited {#sec-what-r-inherited}
 
-Here is the chain, and what each link contributed:
+Here are R's ancestors, and what each contributed:
 
 | Ancestor | Year | What R inherited |
 |---|---|---|

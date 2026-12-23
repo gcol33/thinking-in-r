@@ -654,10 +654,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Every line of code between the bad input and the discovery was wasted work. The function that produced the <code>NA</code> could have stopped the pipeline in the first line, with a message that said exactly what went wrong. It didn’t, because nobody wrote that check.</p>
 <p>Bertrand Meyer spent nine years at Électricité de France, where he led a group responsible for programming tools and libraries. In 1985, when he and his colleagues started a software company, they wanted to build an editor. They couldn’t find an object-oriented programming environment that suited them, so Meyer began designing a language of his own.</p>
 <p>The language, Eiffel, was defined by one central idea he called <em>Design by Contract</em>. A function can state a precondition (what must be true before it runs) and a postcondition (what it guarantees after it runs). A class can also state an invariant, a condition that must hold once an object has been created and after each public operation on it. If a precondition fails, the caller broke the deal. If a postcondition fails, the function broke it. With checking enabled, either failure signals an error that identifies the broken obligation.</p>
-<p>R has no contract syntax. But <code>if</code> and <code>stop()</code> at the top of a function can check a precondition, <code>stopifnot()</code> before the return value can check a postcondition, and the validator in a constructor/validator/helper pattern (<a href="ch24-s3-and-s7.html#sec-s3-classes-properly" class="quarto-xref"><span>Section 24.3</span></a>) can check a class invariant. State your assumptions, halt the moment one is violated, and make the error message say what went wrong.</p>
+<p>R has no contract syntax. But <code>if</code> and <code>stop()</code> at the top of a function is a precondition, <code>stopifnot()</code> before the return value is a postcondition, and the validator in a constructor/validator/helper pattern (<a href="ch24-s3-and-s7.html#sec-s3-classes-properly" class="quarto-xref"><span>Section 24.3</span></a>) is a class invariant. State your assumptions, halt the moment one is violated, and make the error message say what went wrong.</p>
 <section id="sec-case-for-validation" class="level2" data-number="25.1">
 <h2 data-number="25.1" class="anchored" data-anchor-id="sec-case-for-validation"><span class="header-section-number">25.1</span> The case for validation</h2>
-<p>R is dynamically typed, which means nothing stops you from passing a character vector to a function that expects a number. Without validation, the error can surface deep inside the function body, far from the actual mistake:</p>
+<p>R is dynamically typed, which means nothing stops you from passing a character vector to a function that expects a number. Without validation, the error surfaces deep inside the function body, far from the actual mistake:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>add_tax <span class="ot">&lt;-</span> <span class="cf">function</span>(price, rate) {</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  price <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> rate)</span>
@@ -713,7 +713,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>In R you check a precondition like <code>is.numeric(price)</code> when the function runs.</p>
-<p>Under the Curry-Howard correspondence (<a href="ch05-first-function.html#sec-programs-and-proofs" class="quarto-xref"><span>Section 5.8</span></a>), types are propositions, programs are proofs, and a function with signature <code>A -&gt; B</code> is a proof that “if A then B.” Dependently typed languages (Idris, Agda) can encode preconditions in the type system itself, making runtime checks for those conditions unnecessary. For example, a function that returns the first element of a list can require a proof that the list is non-empty.</p>
+<p>Under the Curry-Howard correspondence (<a href="ch30-r-as-mathematics.html#sec-curry-howard" class="quarto-xref"><span>Section 30.8</span></a>), types are propositions, programs are proofs, and a function with signature <code>A -&gt; B</code> is a proof that “if A then B.” Dependently typed languages (Idris, Agda) encode preconditions in the type system itself, making runtime checks for those conditions unnecessary. For example, a function that returns the first element of a list can require a proof that the list is non-empty.</p>
 </div>
 </div>
 </div>
@@ -827,7 +827,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-validation-patterns" class="level2" data-number="25.4">
 <h2 data-number="25.4" class="anchored" data-anchor-id="sec-validation-patterns"><span class="header-section-number">25.4</span> Common validation patterns</h2>
-<p>A function that expects a numeric scalar but receives a character vector of length three may fail somewhere. This function checks its inputs before calculating the share of the total that comes from the <code>n</code> largest values:</p>
+<p>A function that expects a numeric scalar but receives a character vector of length three will fail somewhere. This function checks its inputs before calculating the share of the total that comes from the <code>n</code> largest values:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>top_n_share <span class="ot">&lt;-</span> <span class="cf">function</span>(x, n) {</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.null</span>(x)) <span class="fu">stop</span>(<span class="st">"x must not be NULL"</span>)</span>
@@ -981,7 +981,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In the mid-1980s a team at Ericsson was looking for a language to program telephone switches, machines expected to run for years without a restart. The language they built, Erlang, lets processes crash and can assign a <em>supervisor</em> process to notice the crash and start a clean copy. British Telecom reported nine nines of availability, 99.9999999%, in an initial trial of Ericsson’s Erlang-based AXD 301 switch on a single network. <code>tryCatch()</code> is a mild version of the same idea: the error is expected, and there is a plan for it.</p>
+<p>In the mid-1980s a team at Ericsson was looking for a language to program telephone switches, machines expected to run for years without a restart. The language they built, Erlang, lets processes crash and assigns a <em>supervisor</em> process to notice the crash and start a clean copy. British Telecom reported nine nines of availability, 99.9999999%, in an initial trial of Ericsson’s Erlang-based AXD 301 switch on a single network. <code>tryCatch()</code> is a mild version of the same idea: the error is expected, and there is a plan for it.</p>
 </div>
 </div>
 </div>
@@ -997,7 +997,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p><code>tryCatch(expr, error = function(e) NA)</code> returns one of two values: the value of <code>expr</code>, or whatever the handler returns. Both can be <code>NA</code>. Haskell’s <code>Either</code> can hold either an error or a result, Rust’s <code>Result</code> does the same, and <code>purrr::safely()</code> gives you a list with a <code>$result</code> and an <code>$error</code>. You can tell whether the call succeeded by checking whether <code>$error</code> is <code>NULL</code>.</p>
+<p><code>tryCatch(expr, error = function(e) NA)</code> returns one of two values: the value of <code>expr</code>, or whatever the handler returns. Both can be <code>NA</code>. Haskell’s <code>Either</code> holds either an error or a result, Rust’s <code>Result</code> does the same, and <code>purrr::safely()</code> gives you a list with a <code>$result</code> and an <code>$error</code>. You can tell whether the call succeeded by checking whether <code>$error</code> is <code>NULL</code>.</p>
 </div>
 </div>
 </div>
@@ -1083,7 +1083,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>Both reject <code>"pie"</code>. The first version also tells the caller what the options are, in the function signature, before anything goes wrong. In the second the choices are hidden inside the body, and the caller has to read the source to discover them.</p>
 <p>The same logic applies to defaults. If a function needs a file path to work, <code>path</code> gets no default; giving it <code>NULL</code> and checking for <code>NULL</code> inside the body is validation code that you can avoid when the caller omits the argument. An explicit <code>NULL</code> still needs a check. Optional arguments get sensible defaults. The data argument goes first, so the function works in a pipe (<code>data |&gt; my_func()</code>), and the modifiers come after.</p>
-<p>Use <code>...</code> sparingly. If you use it, document what it accepts and where it gets forwarded, because a misspelled argument name can disappear into <code>...</code> without an error, and a call like <code>mean(c(1, NA), na.mr = TRUE)</code> returns <code>NA</code> without a warning.</p>
+<p>Use <code>...</code> sparingly. If you use it, document what it accepts and where it gets forwarded, because a misspelled argument name disappears into <code>...</code> without an error, and a call like <code>mean(c(1, NA), na.mr = TRUE)</code> returns <code>NA</code> without a warning.</p>
 <p>An argument <code>x</code> that can be a vector, a data frame, or a formula is hard to validate and hard to document, because each accepted type needs its own branch. If you find yourself writing <code>if (is.data.frame(x)) ... else if (is.numeric(x)) ...</code>, consider splitting the function or using S3 dispatch.</p>
 <p>This connects to <a href="ch24-s3-and-s7.html" class="quarto-xref"><span>Chapter 24</span></a>: S7 properties with type declarations are validation built into the class definition. The declared type of <code>mass</code> admits any double, including <code>-100</code>, so we needed a validator to check that the mass was positive. Validation at construction time, through types and validators, is the strongest form of defensive programming.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">

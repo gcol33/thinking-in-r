@@ -688,7 +688,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Always pass <code>init</code> to <code>Reduce()</code>. Without it, your code returns <code>NULL</code> on empty input and behaves subtly differently on length-1 input. The identity element makes the fold total: it works for every list, including the empty one, and it still works six months from now when some upstream function returns zero results.</p>
+<p>Pass <code>init</code> whenever the operation has an identity element and the input could be empty. Without it, your code returns <code>NULL</code> on empty input. The identity element makes the fold total: it works for every list, including the empty one, and it still works six months from now when some upstream function returns zero results. Some operations have no identity element. <code>paste()</code> is one: with <code>init = ""</code>, the result starts with a stray space.</p>
 </div>
 </div>
 <div class="callout callout-style-simple callout-note callout-titled">

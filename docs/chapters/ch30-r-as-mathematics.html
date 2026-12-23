@@ -624,18 +624,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#exercises-4" id="toc-exercises-4" class="nav-link" data-scroll-target="#exercises-4">Exercises</a></li>
   </ul></li>
   <li><a href="#sec-the-punchline" id="toc-sec-the-punchline" class="nav-link" data-scroll-target="#sec-the-punchline"><span class="header-section-number">30.6</span> The punchline</a></li>
-  <li><a href="#sec-curry-howard" id="toc-sec-curry-howard" class="nav-link" data-scroll-target="#sec-curry-howard"><span class="header-section-number">30.7</span> Types as propositions</a></li>
-  <li><a href="#sec-category-connections" id="toc-sec-category-connections" class="nav-link" data-scroll-target="#sec-category-connections"><span class="header-section-number">30.8</span> Functors, monoids, and friends</a>
+  <li><a href="#sec-programs-and-proofs" id="toc-sec-programs-and-proofs" class="nav-link" data-scroll-target="#sec-programs-and-proofs"><span class="header-section-number">30.7</span> Programs and proofs</a></li>
+  <li><a href="#sec-curry-howard" id="toc-sec-curry-howard" class="nav-link" data-scroll-target="#sec-curry-howard"><span class="header-section-number">30.8</span> Types as propositions</a></li>
+  <li><a href="#sec-category-connections" id="toc-sec-category-connections" class="nav-link" data-scroll-target="#sec-category-connections"><span class="header-section-number">30.9</span> Functors, monoids, and friends</a>
   <ul class="collapse">
   <li><a href="#exercises-5" id="toc-exercises-5" class="nav-link" data-scroll-target="#exercises-5">Exercises</a></li>
   </ul></li>
-  <li><a href="#sec-practical-math" id="toc-sec-practical-math" class="nav-link" data-scroll-target="#sec-practical-math"><span class="header-section-number">30.9</span> Practical mathematics in R</a>
+  <li><a href="#sec-practical-math" id="toc-sec-practical-math" class="nav-link" data-scroll-target="#sec-practical-math"><span class="header-section-number">30.10</span> Practical mathematics in R</a>
   <ul class="collapse">
   <li><a href="#exercises-6" id="toc-exercises-6" class="nav-link" data-scroll-target="#exercises-6">Exercises</a></li>
   </ul></li>
-  <li><a href="#sec-still-moving" id="toc-sec-still-moving" class="nav-link" data-scroll-target="#sec-still-moving"><span class="header-section-number">30.10</span> The language is still moving</a></li>
-  <li><a href="#sec-math-history" id="toc-sec-math-history" class="nav-link" data-scroll-target="#sec-math-history"><span class="header-section-number">30.11</span> The historical thread</a></li>
-  <li><a href="#references-and-sources" id="toc-references-and-sources" class="nav-link" data-scroll-target="#references-and-sources"><span class="header-section-number">30.12</span> References and sources</a></li>
+  <li><a href="#sec-still-moving" id="toc-sec-still-moving" class="nav-link" data-scroll-target="#sec-still-moving"><span class="header-section-number">30.11</span> The language is still moving</a></li>
+  <li><a href="#sec-math-history" id="toc-sec-math-history" class="nav-link" data-scroll-target="#sec-math-history"><span class="header-section-number">30.12</span> The historical thread</a></li>
+  <li><a href="#references-and-sources" id="toc-references-and-sources" class="nav-link" data-scroll-target="#references-and-sources"><span class="header-section-number">30.13</span> References and sources</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/gcol33/thinking-in-r/edit/main/chapters/ch30-r-as-mathematics.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/gcol33/thinking-in-r/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -1027,12 +1028,31 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Pairs and lists: <code>pair</code>, <code>fst</code>, <code>snd</code>, <code>cons</code>, <code>nil</code></li>
 <li>Recursion: the Z combinator</li>
 </ul>
-<p>No R integers, no R booleans, no <code>if</code>, no <code>list()</code>, no named recursive functions.</p>
+<p>The encodings themselves use no R numbers, no R booleans, no <code>if</code>, and no <code>list()</code>. Two examples borrowed from R to stay readable: <code>church_sum</code> added ordinary R numbers, and <code>from_int</code> counted with one. The sum works without them too:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>pure_sum <span class="ot">&lt;-</span> <span class="fu">Z</span>(<span class="cf">function</span>(self) <span class="cf">function</span>(l)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">is_nil</span>(l)(zero)(<span class="fu">add</span>(<span class="fu">head_of</span>(l))(<span class="fu">self</span>(<span class="fu">tail_of</span>(l)))))</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="fu">to_int</span>(<span class="fu">pure_sum</span>(<span class="fu">cons</span>(one)(<span class="fu">cons</span>(two)(<span class="fu">cons</span>(three)(nil)))))</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <p>In 1936 Church proposed that anything we can calculate mechanically can be expressed in the lambda calculus. When <a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a> said that R descends from Church’s model of computation, this is what that means concretely: <code>function()</code> and function application together are enough to express any computation. The requirements are specific: first-class functions, closures, and anonymous functions that can return other functions. R has all three from Scheme. Python’s one-expression <code>lambda</code> is enough for Church numerals too. A C function pointer alone carries no environment.</p>
 </section>
-<section id="sec-curry-howard" class="level2" data-number="30.7">
-<h2 data-number="30.7" class="anchored" data-anchor-id="sec-curry-howard"><span class="header-section-number">30.7</span> Types as propositions</h2>
-<p>In <a href="ch05-first-function.html" class="quarto-xref"><span>Chapter 5</span></a> Haskell Curry noticed that the rules for combining function types looked like the rules for combining propositions. Decades later, in 1969, William Howard wrote the correspondence out in full for constructive logic and typed lambda calculus:</p>
+<section id="sec-programs-and-proofs" class="level2" data-number="30.7">
+<h2 data-number="30.7" class="anchored" data-anchor-id="sec-programs-and-proofs"><span class="header-section-number">30.7</span> Programs and proofs</h2>
+<p>In <a href="ch05-first-function.html#sec-recursion-preview" class="quarto-xref"><span>Section 5.7</span></a> we checked <code>factorial</code> by induction, in words. In lambda notation we can write the argument out. The conditional and the arithmetic stay in familiar form:</p>
+<pre class="text"><code>fact = λx. if x = 0 then 1 else x * fact(x - 1)</code></pre>
+<p>The name <code>fact</code> appears in its own body, which pure lambda calculus does not allow; <a href="#sec-z-combinator" class="quarto-xref"><span>Section 30.5</span></a> showed how to do without it. Applying <code>fact</code> to a natural number <code>n</code> gives:</p>
+<pre class="text"><code>fact(n)
+= (λx. if x = 0 then 1 else x * fact(x - 1))(n)
+= if n = 0 then 1 else n * fact(n - 1)</code></pre>
+<p>The first step replaces <code>fact</code> with its definition. The second substitutes <code>n</code> for <code>x</code>, which is beta reduction. For positive <code>n</code>, the conditional selects <code>n * fact(n - 1)</code>.</p>
+<p>Now state the claim: for every natural number <code>n</code>, <code>fact(n)</code> terminates and returns <code>n!</code>. We reason here about mathematical integers and exact arithmetic. At zero, the expression returns <code>1</code>, which equals <code>0!</code>. For the inductive step, assume <code>fact(k)</code> terminates and returns <code>k!</code>. Unfolding <code>fact(k + 1)</code> gives <code>(k + 1) * fact(k)</code>. By our assumption, the recursive call finishes and supplies <code>k!</code>; multiplication then gives <code>(k + 1)!</code>. Induction establishes the claim for every natural number.</p>
+<p>R runs <code>fact</code> without checking any of this. For a machine to check it, the claim itself has to be written in a language the machine can read, and types turn out to be such a language.</p>
+</section>
+<section id="sec-curry-howard" class="level2" data-number="30.8">
+<h2 data-number="30.8" class="anchored" data-anchor-id="sec-curry-howard"><span class="header-section-number">30.8</span> Types as propositions</h2>
+<p>In the 1930s, the logician Haskell Curry, after whom the Haskell programming language is named, noticed that the type of a function taking an <code>A</code> and returning a <code>B</code> reads like the proposition “if A, then B.” In 1969, William Howard wrote the correspondence out in full for constructive logic and typed lambda calculus. This is the <em>Curry–Howard correspondence</em>:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -1072,70 +1092,93 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p>In this system, when you write a function with signature <code>A -&gt; B</code> that returns a result for every input, you are constructing a proof that if you have an <code>A</code>, you can produce a <code>B</code>. A function <code>integer -&gt; character</code> proves that given an integer, you can produce a string, even if it is always the same string. If no function of type <code>A -&gt; B</code> can be written, the proposition “A implies B” has no proof.</p>
+<p>A proof by induction fits the same table. It is a recursive function that builds the evidence for <code>k + 1</code> from the evidence for <code>k</code>.</p>
 <p>R’s type system is too loose to enforce this correspondence strictly (an R function can error, which is like a proof that cheats). Haskell too allows functions that never return. Agda and Coq take it seriously enough to use programs as machine-checked proofs of theorems.</p>
-<p>Under this reading, named the Curry-Howard correspondence for the two people who saw it, a type is a proposition about which values are possible and a function is evidence that a transformation exists.</p>
+<div class="callout callout-style-simple callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proof assistants
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Coq, developed at INRIA since the 1980s and now called Rocq, is one of the best-known tools built on the correspondence. You state a theorem as a type and write a program of that type; if the proof has a gap, the file does not compile.</p>
+<p>In 2013, Leonardo de Moura at Microsoft Research started Lean, a newer proof assistant with a growing library of formalized mathematics called Mathlib. In Lean, a proof that zero plus any natural number gives back the same number looks like this:</p>
+<pre><code>theorem zero_add (n : Nat) : 0 + n = n := by
+  induction n with
+  | zero =&gt; rfl
+  | succ n ih =&gt; exact congrArg Nat.succ ih</code></pre>
+<p>It has the shape of <code>fact</code>: a base case (<code>zero</code>), a step (<code>succ n</code>), and the result for the smaller number (<code>ih</code>, the induction hypothesis).</p>
+<p>The seL4 microkernel has a machine-checked proof, written in the proof assistant Isabelle/HOL, that its C code does what its specification says. The CompCert C compiler has a proof in Coq that the programs it produces behave like the source it was given. Testing covers the inputs you thought of; these proofs cover all of them, as long as the specification and the assumptions behind it are right.</p>
+</div>
+</div>
+</div>
 </section>
-<section id="sec-category-connections" class="level2" data-number="30.8">
-<h2 data-number="30.8" class="anchored" data-anchor-id="sec-category-connections"><span class="header-section-number">30.8</span> Functors, monoids, and friends</h2>
+<section id="sec-category-connections" class="level2" data-number="30.9">
+<h2 data-number="30.9" class="anchored" data-anchor-id="sec-category-connections"><span class="header-section-number">30.9</span> Functors, monoids, and friends</h2>
 <p>Two of the patterns in this book already carry names from category theory: the functor from <a href="ch19-iteration-without-loops.html#sec-purrr-map" class="quarto-xref"><span>Section 19.3</span></a> and the monoid from <a href="ch04-vectors.html#sec-atomic-vectors" class="quarto-xref"><span>Section 4.2</span></a>.</p>
 <p>Run <code>lapply()</code> over a list:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">9</span>, <span class="dv">16</span>)</span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="fu">lapply</span>(x, sqrt)</span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [[1]]</span></span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [[2]]</span></span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [[3]]</span></span>
-<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
-<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [[4]]</span></span>
-<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">9</span>, <span class="dv">16</span>)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">lapply</span>(x, sqrt)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [[1]]</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [[2]]</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [[3]]</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [[4]]</span></span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>lapply()</code> applied <code>sqrt</code> to each element and gave back a list of the same length. The container’s shape did not change; only the values inside it did. Strictly, the functor is the list construction itself: it sends a type <code>T</code> to “list of <code>T</code>” and a function <code>f</code> to “apply <code>f</code> to each element”, and <code>lapply()</code> (and purrr’s <code>map()</code>) is the part that lifts the function into the container.</p>
 <p>What makes a functor trustworthy is that it obeys two laws. The <em>identity law</em> says mapping a do-nothing function changes nothing:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">lapply</span>(x, identity), x)</span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(<span class="fu">lapply</span>(x, identity), x)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The <em>composition law</em> says mapping two functions in sequence gives the same result as mapping their composition in one step:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(</span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(<span class="fu">lapply</span>(x, sqrt), log),    <span class="co"># map sqrt, then map log</span></span>
-<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(x, \(v) <span class="fu">log</span>(<span class="fu">sqrt</span>(v)))     <span class="co"># map the composition directly</span></span>
-<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(<span class="fu">lapply</span>(x, sqrt), log),    <span class="co"># map sqrt, then map log</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(x, \(v) <span class="fu">log</span>(<span class="fu">sqrt</span>(v)))     <span class="co"># map the composition directly</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A function that mapped elements but scrambled their relationships would break pipelines; chains of <code>lapply()</code> with pure functions work reliably because both laws hold.</p>
 <p>A monoid is a set with an associative operation and an identity element: addition with 0, string concatenation with <code>""</code>. <code>Reduce()</code> (<a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a>) can collapse a vector of values using either operation:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Reduce</span>(paste0, <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>))</span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "abc"</span></span>
-<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="fu">Reduce</span>(<span class="st">`</span><span class="at">+</span><span class="st">`</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>)</span>
-<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Reduce</span>(paste0, <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>))</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "abc"</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="fu">Reduce</span>(<span class="st">`</span><span class="at">+</span><span class="st">`</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>)</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Associativity means the result does not depend on how the intermediate steps are grouped. For the empty case, <code>Reduce()</code> returns <code>NULL</code> unless you supply an initial value with <code>init</code>. Subtraction fails the associativity test:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>(<span class="dv">5</span> <span class="sc">-</span> <span class="dv">3</span>) <span class="sc">-</span> <span class="dv">1</span></span>
-<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
-<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="dv">5</span> <span class="sc">-</span> (<span class="dv">3</span> <span class="sc">-</span> <span class="dv">1</span>)</span>
-<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>(<span class="dv">5</span> <span class="sc">-</span> <span class="dv">3</span>) <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="dv">5</span> <span class="sc">-</span> (<span class="dv">3</span> <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Different answers. When <code>Reduce()</code> surprises you, check whether the operation is associative. If it is not, the folding direction can matter (<a href="ch21-reduce-and-accumulate.html#sec-right-fold" class="quarto-xref"><span>Section 21.3</span></a>).</p>
 <p>The third pattern connects two functors. <code>as.list()</code> turns an atomic vector into a list. Map a function before or after the conversion:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">9</span>)</span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="co"># map then convert</span></span>
-<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="fu">as.list</span>(<span class="fu">sqrt</span>(x))</span>
-<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a><span class="co"># convert then map</span></span>
-<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">as.list</span>(x), sqrt)</span>
-<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(a, b)</span>
-<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">9</span>)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="co"># map then convert</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="fu">as.list</span>(<span class="fu">sqrt</span>(x))</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a><span class="co"># convert then map</span></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">as.list</span>(x), sqrt)</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(a, b)</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The order does not matter. A conversion between containers that commutes with mapping in this way for every element-wise function is a <em>natural transformation</em>, and the commuting itself is the naturality condition: <code>as.list()</code> changes the container without disturbing the relationship between the function and the data inside.</p>
 <p><code>pivot_longer()</code> and <code>pivot_wider()</code> (<a href="ch16-tidy-data.html#sec-pivot-longer" class="quarto-xref"><span>Section 16.2</span></a>) can go further. For a fixed table layout with one value per row and column key, reshaping commutes with mapping over the values and is invertible, making the two pivots natural <em>isomorphisms</em>. Reversibility is a stronger property than naturality alone; it means no information is lost in the reshaping. You can pivot long and then pivot wide and arrive back where you started, provided you keep the keys and their order. If several readings share a key, say the same site and year, and we use <code>values_fn = mean</code> in <code>pivot_wider()</code>, the individual readings are lost.</p>
@@ -1149,53 +1192,53 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ol>
 </section>
 </section>
-<section id="sec-practical-math" class="level2" data-number="30.9">
-<h2 data-number="30.9" class="anchored" data-anchor-id="sec-practical-math"><span class="header-section-number">30.9</span> Practical mathematics in R</h2>
+<section id="sec-practical-math" class="level2" data-number="30.10">
+<h2 data-number="30.10" class="anchored" data-anchor-id="sec-practical-math"><span class="header-section-number">30.10</span> Practical mathematics in R</h2>
 <p>Symbolic algebra, arbitrary-precision arithmetic and number theory are all available in R, through packages that sit outside the usual statistical workflow.</p>
 <p>The <code>Ryacas</code> package connects R to the Yacas computer algebra system, which works with expressions as well as numbers:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(Ryacas)</span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Symbolic differentiation</span></span>
-<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a><span class="fu">yac_str</span>(<span class="st">"D(x) x^3 + 2*x"</span>)  <span class="co"># "3*x^2+2"</span></span>
-<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Symbolic integration</span></span>
-<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="fu">yac_str</span>(<span class="st">"Integrate(x) x^2"</span>)  <span class="co"># "x^3/3"</span></span>
-<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Simplification</span></span>
-<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a><span class="fu">yac_str</span>(<span class="st">"Simplify((x^2-1)/(x-1))"</span>)  <span class="co"># "x+1"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(Ryacas)</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Symbolic differentiation</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="fu">yac_str</span>(<span class="st">"D(x) x^3 + 2*x"</span>)  <span class="co"># "3*x^2+2"</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Symbolic integration</span></span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a><span class="fu">yac_str</span>(<span class="st">"Integrate(x) x^2"</span>)  <span class="co"># "x^3/3"</span></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Simplification</span></span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a><span class="fu">yac_str</span>(<span class="st">"Simplify((x^2-1)/(x-1))"</span>)  <span class="co"># "x+1"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Where R’s floating-point arithmetic gives you <code>0.1 + 0.2 != 0.3</code> (<a href="ch06-numerical-computing.html#sec-floating-point-traps" class="quarto-xref"><span>Section 6.2</span></a>), symbolic computation works with exact representations. Fractions such as <code>1/3</code> stay exact because expressions stay symbolic until you ask for a numerical result.</p>
 <p>The <code>gmp</code> package provides big integers and big rationals:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gmp)</span>
-<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Big integers</span></span>
-<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="fu">factorial</span>(<span class="fu">as.bigz</span>(<span class="dv">100</span>))  <span class="co"># all 158 digits, exact</span></span>
-<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Big rationals: 1/3 stays 1/3, no floating-point error</span></span>
-<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a><span class="fu">as.bigq</span>(<span class="dv">1</span>, <span class="dv">3</span>) <span class="sc">+</span> <span class="fu">as.bigq</span>(<span class="dv">1</span>, <span class="dv">6</span>)  <span class="co"># 1/2, exactly</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gmp)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Big integers</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="fu">factorial</span>(<span class="fu">as.bigz</span>(<span class="dv">100</span>))  <span class="co"># all 158 digits, exact</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Big rationals: 1/3 stays 1/3, no floating-point error</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a><span class="fu">as.bigq</span>(<span class="dv">1</span>, <span class="dv">3</span>) <span class="sc">+</span> <span class="fu">as.bigq</span>(<span class="dv">1</span>, <span class="dv">6</span>)  <span class="co"># 1/2, exactly</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The <code>numbers</code> package has prime factorization, greatest common divisors (GCD), modular arithmetic, and related tools:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(numbers)</span>
-<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="fu">primeFactors</span>(<span class="dv">2310</span>)  <span class="co"># 2, 3, 5, 7, 11</span></span>
-<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a><span class="fu">GCD</span>(<span class="dv">48</span>, <span class="dv">36</span>)         <span class="co"># 12</span></span>
-<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a><span class="fu">isPrime</span>(<span class="dv">104729</span>)     <span class="co"># TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(numbers)</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="fu">primeFactors</span>(<span class="dv">2310</span>)  <span class="co"># 2, 3, 5, 7, 11</span></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="fu">GCD</span>(<span class="dv">48</span>, <span class="dv">36</span>)         <span class="co"># 12</span></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a><span class="fu">isPrime</span>(<span class="dv">104729</span>)     <span class="co"># TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>If you want to sharpen your R skills on mathematical puzzles, <a href="https://projecteuler.net">Project Euler</a> is a good source. The first few problems are approachable with base R:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Euler problem 1: sum of multiples of 3 or 5 below 1000</span></span>
-<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">999</span></span>
-<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(x[x <span class="sc">%%</span> <span class="dv">3</span> <span class="sc">==</span> <span class="dv">0</span> <span class="sc">|</span> x <span class="sc">%%</span> <span class="dv">5</span> <span class="sc">==</span> <span class="dv">0</span>])</span>
-<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 233168</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Euler problem 1: sum of multiples of 3 or 5 below 1000</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">999</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(x[x <span class="sc">%%</span> <span class="dv">3</span> <span class="sc">==</span> <span class="dv">0</span> <span class="sc">|</span> x <span class="sc">%%</span> <span class="dv">5</span> <span class="sc">==</span> <span class="dv">0</span>])</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 233168</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Euler problem 6: difference between sum-of-squares and square-of-sum</span></span>
-<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">100</span></span>
-<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(n)<span class="sc">^</span><span class="dv">2</span> <span class="sc">-</span> <span class="fu">sum</span>(n<span class="sc">^</span><span class="dv">2</span>)</span>
-<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 25164150</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Euler problem 6: difference between sum-of-squares and square-of-sum</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">100</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(n)<span class="sc">^</span><span class="dv">2</span> <span class="sc">-</span> <span class="fu">sum</span>(n<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 25164150</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Both solutions are one-liners because R’s vectorized operations (<a href="ch04-vectors.html#sec-vectorized-ops" class="quarto-xref"><span>Section 4.4</span></a>) make arithmetic on sequences natural.</p>
 <section id="exercises-6" class="level3 unnumbered">
@@ -1207,22 +1250,22 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ol>
 </section>
 </section>
-<section id="sec-still-moving" class="level2" data-number="30.10">
-<h2 data-number="30.10" class="anchored" data-anchor-id="sec-still-moving"><span class="header-section-number">30.10</span> The language is still moving</h2>
+<section id="sec-still-moving" class="level2" data-number="30.11">
+<h2 data-number="30.11" class="anchored" data-anchor-id="sec-still-moving"><span class="header-section-number">30.11</span> The language is still moving</h2>
 <p>R 4.1 (2021) introduced two changes. The first was <code>\(x) x + 1</code> as shorthand for <code>function(x) x + 1</code>. Church wrote λ; R now writes <code>\</code>, and the one-character form makes anonymous functions cheap enough to use anywhere: inside <code>lapply()</code>, inside <code>Reduce()</code>, as arguments to <code>Map()</code>. Before R 4.1, the eight letters of <code>function</code> were a tax on every lambda expression.</p>
 <p>The second was the native pipe <code>|&gt;</code>. Before R 4.1 the pipe came from the magrittr package (<code>%&gt;%</code>), a function that rewrote the call. The native pipe is syntax: <code>x |&gt; f()</code> is parsed as <code>f(x)</code> before evaluation begins. Chaining function calls is now part of R’s grammar.</p>
 <p>R 4.4 (2024) added <code>%||%</code>, which rlang had provided for years. <code>x %||% y</code> returns <code>x</code> unless <code>x</code> is <code>NULL</code>, in which case it returns <code>y</code>: a null-coalescing operator like those in C#, Swift, and Kotlin, and a shorter spelling of <code>if (is.null(x)) y else x</code>.</p>
 <p>Between 2021 and 2024, base R gained shorthand for anonymous functions, the native pipe, and an ordinary function for null handling.</p>
 </section>
-<section id="sec-math-history" class="level2" data-number="30.11">
-<h2 data-number="30.11" class="anchored" data-anchor-id="sec-math-history"><span class="header-section-number">30.11</span> The historical thread</h2>
+<section id="sec-math-history" class="level2" data-number="30.12">
+<h2 data-number="30.12" class="anchored" data-anchor-id="sec-math-history"><span class="header-section-number">30.12</span> The historical thread</h2>
 <p>In 1679 the man who had just co-invented calculus, Gottfried Wilhelm Leibniz, imagined a <em>calculus ratiocinator</em>, a formal system that would make thinking mechanical. The dream was premature by two centuries. By the 1870s mathematicians had spent decades making their own foundations rigorous, formalizing limits, infinity, and the number line, and Gottlob Frege, a mathematician in Jena, saw that logic could be next. His <em>Begriffsschrift</em> (1879) gave logicians a way to combine quantifiers such as “for every” and “there exists” in a single statement. Modern mathematical logic begins there. The pure lambda calculus in Church’s system of the 1930s has three constructs, variable, abstraction, and application, and the Church numerals and Church booleans in this chapter demonstrate how arithmetic and conditional logic can be built from them.</p>
 <p>In 1960 McCarthy published his account of LISP (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>), where <code>(lambda (x) (+ x 1))</code> was a direct encoding of Church’s <code>λx. x + 1</code>. But early LISP had dynamic scoping, which meant closures did not work the way the theory said they should. Steele and Sussman gave Scheme lexical scoping and first-class closures in 1975. Their 1976 paper <em>Lambda: The Ultimate Imperative</em> showed how lambda expressions could replace <code>goto</code> and simple assignments.</p>
 <p>In the 1970s, a statistician at Bell Labs who wanted to run a regression still had to write a Fortran program, compile it, and wait. S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>) let them type an expression and see the result, with functions and expressions at its core and a computational style borrowed from Fortran. When Ihaka and Gentleman announced R in 1993, the language they had built in Auckland had S’s syntax and Scheme’s lexical scoping in place of S’s rules (<a href="ch02-family-tree.html#sec-what-r-inherited" class="quarto-xref"><span>Section 2.5</span></a>). That choice is why closures work in R, why function factories work, and why every Church encoding in this chapter runs without modification.</p>
 <p>Church showed it was possible, John McCarthy and Steve Russell made it run, and Ihaka and Gentleman, by choosing Scheme’s scoping rules, made it run in R without anyone asking them to.</p>
 </section>
-<section id="references-and-sources" class="level2" data-number="30.12">
-<h2 data-number="30.12" class="anchored" data-anchor-id="references-and-sources"><span class="header-section-number">30.12</span> References and sources</h2>
+<section id="references-and-sources" class="level2" data-number="30.13">
+<h2 data-number="30.13" class="anchored" data-anchor-id="references-and-sources"><span class="header-section-number">30.13</span> References and sources</h2>
 <p><strong>Lambda calculus in R:</strong></p>
 <ul>
 <li>Alonzo Church, “An Unsolvable Problem of Elementary Number Theory” (1936). Church’s proposal for defining effective calculability.</li>

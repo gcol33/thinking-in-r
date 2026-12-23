@@ -355,14 +355,44 @@ Here is the inventory. Starting from nothing but `function()` and function appli
 - Pairs and lists: `pair`, `fst`, `snd`, `cons`, `nil`
 - Recursion: the Z combinator
 
-No R integers, no R booleans, no `if`, no `list()`, no named recursive functions.
+The encodings themselves use no R numbers, no R booleans, no `if`, and no `list()`. Two examples borrowed from R to stay readable: `church_sum` added ordinary R numbers, and `from_int` counted with one. The sum works without them too:
+
+```{r}
+pure_sum <- Z(function(self) function(l)
+  is_nil(l)(zero)(add(head_of(l))(self(tail_of(l)))))
+
+to_int(pure_sum(cons(one)(cons(two)(cons(three)(nil)))))
+```
 
 In 1936 Church proposed that anything we can calculate mechanically can be expressed in the lambda calculus. When @sec-two-models said that R descends from Church's model of computation, this is what that means concretely: `function()` and function application together are enough to express any computation. The requirements are specific: first-class functions, closures, and anonymous functions that can return other functions. R has all three from Scheme. Python's one-expression `lambda` is enough for Church numerals too. A C function pointer alone carries no environment.
 
 
+## Programs and proofs {#sec-programs-and-proofs}
+
+In @sec-recursion-preview we checked `factorial` by induction, in words. In lambda notation we can write the argument out. The conditional and the arithmetic stay in familiar form:
+
+```text
+fact = λx. if x = 0 then 1 else x * fact(x - 1)
+```
+
+The name `fact` appears in its own body, which pure lambda calculus does not allow; @sec-z-combinator showed how to do without it. Applying `fact` to a natural number `n` gives:
+
+```text
+fact(n)
+= (λx. if x = 0 then 1 else x * fact(x - 1))(n)
+= if n = 0 then 1 else n * fact(n - 1)
+```
+
+The first step replaces `fact` with its definition. The second substitutes `n` for `x`, which is beta reduction. For positive `n`, the conditional selects `n * fact(n - 1)`.
+
+Now state the claim: for every natural number `n`, `fact(n)` terminates and returns `n!`. We reason here about mathematical integers and exact arithmetic. At zero, the expression returns `1`, which equals `0!`. For the inductive step, assume `fact(k)` terminates and returns `k!`. Unfolding `fact(k + 1)` gives `(k + 1) * fact(k)`. By our assumption, the recursive call finishes and supplies `k!`; multiplication then gives `(k + 1)!`. Induction establishes the claim for every natural number.
+
+R runs `fact` without checking any of this. For a machine to check it, the claim itself has to be written in a language the machine can read, and types turn out to be such a language.
+
+
 ## Types as propositions {#sec-curry-howard}
 
-In @sec-first-function Haskell Curry noticed that the rules for combining function types looked like the rules for combining propositions. Decades later, in 1969, William Howard wrote the correspondence out in full for constructive logic and typed lambda calculus\index{Curry-Howard correspondence}:
+In the 1930s, the logician Haskell Curry\index{Curry, Haskell}, after whom the Haskell programming language is named, noticed that the type of a function taking an `A` and returning a `B` reads like the proposition "if A, then B." In 1969, William Howard\index{Howard, William} wrote the correspondence out in full for constructive logic and typed lambda calculus. This is the *Curry–Howard correspondence*\index{Curry-Howard correspondence}:
 
 | Logic | Programming |
 |---|---|
@@ -376,9 +406,27 @@ In @sec-first-function Haskell Curry noticed that the rules for combining functi
 
 In this system, when you write a function with signature `A -> B` that returns a result for every input, you are constructing a proof that if you have an `A`, you can produce a `B`. A function `integer -> character` proves that given an integer, you can produce a string, even if it is always the same string. If no function of type `A -> B` can be written, the proposition "A implies B" has no proof.
 
+A proof by induction fits the same table. It is a recursive function that builds the evidence for `k + 1` from the evidence for `k`.
+
 R's type system is too loose to enforce this correspondence strictly (an R function can error, which is like a proof that cheats). Haskell too allows functions that never return. Agda and Coq take it seriously enough to use programs as machine-checked proofs of theorems.
 
-Under this reading, named the Curry-Howard correspondence for the two people who saw it, a type is a proposition about which values are possible and a function is evidence that a transformation exists.
+::: {.callout-note collapse="true"}
+## Proof assistants
+Coq, developed at INRIA since the 1980s and now called Rocq, is one of the best-known tools built on the correspondence. You state a theorem as a type and write a program of that type; if the proof has a gap, the file does not compile.
+
+In 2013, Leonardo de Moura at Microsoft Research started Lean, a newer proof assistant with a growing library of formalized mathematics called Mathlib. In Lean, a proof that zero plus any natural number gives back the same number looks like this:
+
+```
+theorem zero_add (n : Nat) : 0 + n = n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => exact congrArg Nat.succ ih
+```
+
+It has the shape of `fact`: a base case (`zero`), a step (`succ n`), and the result for the smaller number (`ih`, the induction hypothesis).
+
+The seL4 microkernel has a machine-checked proof, written in the proof assistant Isabelle/HOL, that its C code does what its specification says. The CompCert C compiler has a proof in Coq that the programs it produces behave like the source it was given. Testing covers the inputs you thought of; these proofs cover all of them, as long as the specification and the assumptions behind it are right.
+:::
 
 
 ## Functors, monoids, and friends {#sec-category-connections}

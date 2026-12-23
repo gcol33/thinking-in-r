@@ -10,6 +10,13 @@ Call `sum()` in R and you are calling C. Call `qr()` on a real matrix and by def
 @sec-compiled-code covered when compiled code is worth the trouble; here the question is how, starting with the interface that underlies Rcpp and extendr.
 
 
+## Installing a compiler {#sec-compiler-setup}
+
+The examples in this chapter need a compiler, which R does not include. On Windows, install [Rtools](https://cran.r-project.org/bin/windows/Rtools/) in the version that matches your R. On macOS, run `xcode-select --install` in a terminal; the Fortran example also needs [GNU Fortran](https://mac.r-project.org/tools/). On Linux, install your distribution's build tools. The Rust examples need Rust itself, from [rustup.rs](https://rustup.rs).
+
+To check the setup for C, C++, and Fortran, run `pkgbuild::has_build_tools(debug = TRUE)`.
+
+
 ## C via `.Call()` {#sec-call-c}
 
 `.Call()`\index{.Call interface} is one of R's native foreign function interfaces\index{C API}\index{R API}, the third of the three roads in @sec-three-roads. When Rcpp generates a wrapper or extendr produces a binding, what R loads and dispatches is a `.Call()` entry point.

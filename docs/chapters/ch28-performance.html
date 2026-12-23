@@ -692,7 +692,7 @@ window.Quarto = {
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="fu">cumsum</span>(x)</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>})</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    user  system elapsed </span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    0.02    0.00    0.00</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    0.01    0.00    0.02</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The first number (<code>user</code>) is CPU time spent running your program. The second (<code>system</code>) is CPU time the operating system spent on its behalf. The third (<code>elapsed</code>) is wall-clock time. Good enough for ballpark estimates, but ballpark estimates deceive you when differences are small, when the thing you are comparing takes three milliseconds and the noise takes five.</p>
 <p>For head-to-head comparisons, <code>bench::mark()</code> runs each expression many times:</p>
@@ -705,8 +705,8 @@ window.Quarto = {
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 6</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   expression      min   median `itr/sec` mem_alloc `gc/sec`</span></span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;bch:expr&gt; &lt;bch:tm&gt; &lt;bch:tm&gt;     &lt;dbl&gt; &lt;bch:byt&gt;    &lt;dbl&gt;</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 sqrt         4.09ms   4.15ms     236.     7.63MB    118. </span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 power       19.07ms  20.36ms      42.2    7.63MB     22.7</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 sqrt         4.24ms   4.32ms     229.     7.63MB    113. </span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 power       19.99ms  21.34ms      45.7    7.63MB     20.0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>It reports the median time and the memory allocated for each expression, and checks that they all return the same result. <code>microbenchmark::microbenchmark()</code> is the older alternative: sub-millisecond resolution, 100 runs by default, summary statistics in the output. Both work well; <code>bench::mark</code> is newer.</p>
 <p>When you do not know where the time goes, <code>profvis::profvis()</code> records the call stack many times a second while your code runs:</p>
@@ -788,8 +788,8 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis(5e4)</code>, with identical
 <span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 6</span></span>
 <span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   expression      min   median `itr/sec` mem_alloc `gc/sec`</span></span>
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;bch:expr&gt; &lt;bch:tm&gt; &lt;bch:tm&gt;     &lt;dbl&gt; &lt;bch:byt&gt;    &lt;dbl&gt;</span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 vectorized   21.8µs   51.1µs    13369.     781KB   260.  </span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 loop         2.62ms   2.78ms      350.     820KB     8.28</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 vectorized   29.4µs   51.1µs    10647.     781KB   216.  </span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 loop         2.83ms   3.14ms      293.     820KB     8.36</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>On this machine the loop takes about fifty times longer. Both versions visit every element; the difference is where the loop runs. <code>x * 2</code> dispatches to a C routine that walks the block of doubles in compiled code, while the <code>for</code> loop steps through R’s interpreter once per element, paying for a variable lookup, an index computation, and an assignment each time. Both versions benefit from the way R stores vectors: the doubles sit next to each other in memory, so the processor can fetch the next block of numbers before the loop asks for it (<a href="ch29-r-internals.html#sec-memory-layout" class="quarto-xref"><span>Section 29.4</span></a> shows the layout).</p>
 <div class="callout callout-style-simple callout-note callout-titled">
@@ -882,25 +882,25 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis(5e4)</code>, with identical
 <span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 6</span></span>
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   expression      min   median `itr/sec` mem_alloc `gc/sec`</span></span>
 <span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;bch:expr&gt; &lt;bch:tm&gt; &lt;bch:tm&gt;     &lt;dbl&gt; &lt;bch:byt&gt;    &lt;dbl&gt;</span></span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 growing     425.4µs  494.8µs     1917.    3.88MB   163.  </span></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 prealloc     15.5µs   17.3µs    56738.   25.78KB     5.67</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 vector        900ns    1.2µs   706292.   11.81KB   212.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 growing     471.3µs  515.4µs     1821.    3.88MB   158.  </span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 prealloc     16.4µs   18.3µs    53550.   25.78KB     5.36</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 vector          1µs    1.2µs   694738.   11.81KB   208.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Each call to <code>c(result, value)</code> allocates a new vector of size <code>length(result) + 1</code> and copies every existing element into it. For <code>n</code> iterations, that totals <span class="math inline">\(0 + 1 + 2 + \cdots + (n - 1) = n(n - 1)/2\)</span> elements copied. This is <span class="math inline">\(O(n^2)\)</span> work, so doubling your input size roughly quadruples the amount of copying. Pre-allocation sidesteps the entire problem: you tell R the final size upfront with <code>numeric(n)</code>, <code>character(n)</code>, <code>logical(n)</code>, or <code>vector("list", n)</code>, and each assignment writes directly into the slot without copying anything.</p>
 <p>There is a second trap in how R shares memory, the copy-on-modify rule from <a href="ch09-complexity-and-algorithms.html#sec-space-complexity" class="quarto-xref"><span>Section 9.4</span></a>: R copies an object when you modify it <em>and</em> another name points to it.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="fl">1e6</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fl">1e6</span>)</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> x        <span class="co"># y and x share the same memory</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>y[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">0</span>L    <span class="co"># now R copies, because modifying y would change x</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>y[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">1</span>     <span class="co"># now R copies, because modifying y would change x</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>You can track copies with <code>tracemem()</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tracemem</span>(x)</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "&lt;000002047E438430&gt;"</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "&lt;0000027EB0D8EE68&gt;"</span></span>
 <span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> x</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>y[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">0</span>L    <span class="co"># triggers a copy</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; tracemem[0x000002047e438430 -&gt; 0x0000020482136738]: eval eval withVisible withCallingHandlers eval eval with_handlers doWithOneRestart withOneRestart withRestartList doWithOneRestart withOneRestart withRestartList withRestarts &lt;Anonymous&gt; evaluate in_dir in_input_dir eng_r block_exec call_block process_group withCallingHandlers with_options &lt;Anonymous&gt; process_file &lt;Anonymous&gt; &lt;Anonymous&gt; execute .main</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>y[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">0</span>     <span class="co"># triggers a copy</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; tracemem[0x0000027eb0d8ee68 -&gt; 0x0000027eb0c71a08]: eval eval withVisible withCallingHandlers eval eval with_handlers doWithOneRestart withOneRestart withRestartList doWithOneRestart withOneRestart withRestartList withRestarts &lt;Anonymous&gt; evaluate in_dir in_input_dir eng_r block_exec call_block process_group withCallingHandlers with_options &lt;Anonymous&gt; process_file &lt;Anonymous&gt; &lt;Anonymous&gt; execute .main</span></span>
 <span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="fu">untracemem</span>(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>When only one name references an object, R modifies it in place, which is why pre-allocated loops are fast: the result vector has a single reference, so <code>result[i] &lt;- value</code> writes directly without triggering a copy. The subtlety is that functions create references too. When you pass <code>x</code> to a function, the function parameter and the caller’s variable both point to the same object; if the function modifies the vector, R silently allocates a copy. This means helper functions called inside tight loops can trigger copies you never intended. <code>tracemem()</code> is your diagnostic tool here.</p>
@@ -908,7 +908,7 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis(5e4)</code>, with identical
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
 <li>Write a function that grows a character vector by appending one element at a time in a loop. Time it for <code>n = 10000</code>. Then rewrite with pre-allocation. What is the speedup?</li>
-<li>Use <code>tracemem()</code> to observe when R copies a vector. Create <code>x &lt;- 1:5</code>, then <code>y &lt;- x</code>, then modify <code>y[1] &lt;- 99L</code>. How many copies happen?</li>
+<li>Use <code>tracemem()</code> to observe when R copies a vector. Create <code>x &lt;- c(1, 2, 3)</code>, then <code>y &lt;- x</code>, then modify <code>y[1] &lt;- 99</code>. How many copies happen?</li>
 </ol>
 </section>
 </section>
@@ -968,7 +968,7 @@ Figure&nbsp;28.1: Flame graph of <code>slow_analysis(5e4)</code>, with identical
 </section>
 <section id="sec-columnar-engines" class="level2" data-number="28.5">
 <h2 data-number="28.5" class="anchored" data-anchor-id="sec-columnar-engines"><span class="header-section-number">28.5</span> Columnar engines: Arrow and DuckDB</h2>
-<p>A grouped <code>summarise()</code> on 50 million rows can take minutes and turn your laptop fan into a jet engine. <code>read.csv()</code> on a 10 GB file can eat all available RAM and crash the session without producing a single result. The data is not even big by industry standards; with <code>read.csv()</code> your machine still has to hold it all at once and churn through it.</p>
+<p><code>read.csv()</code> on a 10 GB file can eat all available RAM and crash the session without producing a single result. The data is not even big by industry standards, but every row and column has to sit in memory before you can ask the first question, even one that needs only three columns.</p>
 <p>The <code>arrow</code> package reads Parquet and Feather files and processes them with dplyr syntax. Operations are lazy: they build a query plan, which Arrow executes when you call <code>collect()</code>, reading only the columns you need:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(arrow)</span>

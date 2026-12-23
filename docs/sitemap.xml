@@ -14,19 +14,19 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch02-family-tree.html</loc>
-    <lastmod>2026-12-23T12:26:56.751Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.308Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch03-expressions-names.html</loc>
-    <lastmod>2026-12-23T12:26:56.752Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.309Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch04-vectors.html</loc>
-    <lastmod>2026-12-23T12:26:56.752Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.310Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch05-first-function.html</loc>
-    <lastmod>2026-12-23T12:26:56.753Z</lastmod>
+    <lastmod>2026-12-23T12:56:16.767Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch06-numerical-computing.html</loc>
@@ -34,11 +34,11 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch07-functions-are-values.html</loc>
-    <lastmod>2026-12-23T00:05:17.666Z</lastmod>
+    <lastmod>2026-12-23T12:56:16.770Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch08-logic-control-flow.html</loc>
-    <lastmod>2026-12-23T00:05:17.668Z</lastmod>
+    <lastmod>2026-12-23T12:56:16.766Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch09-complexity-and-algorithms.html</loc>
@@ -50,7 +50,7 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch11-data-frames.html</loc>
-    <lastmod>2026-12-23T00:05:17.670Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.311Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch12-strings-factors-dates.html</loc>
@@ -58,11 +58,11 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch13-reading-writing-data.html</loc>
-    <lastmod>2026-12-23T00:05:17.671Z</lastmod>
+    <lastmod>2026-12-23T12:56:16.770Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch14-data-transformation.html</loc>
-    <lastmod>2026-12-23T00:05:17.672Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.312Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch15-pipes-and-composition.html</loc>
@@ -90,11 +90,11 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch21-reduce-and-accumulate.html</loc>
-    <lastmod>2026-12-22T23:44:56.779Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.312Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch22-recursion-and-fixed-points.html</loc>
-    <lastmod>2026-12-22T23:45:31.972Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.313Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch23-lazy-evaluation.html</loc>
@@ -106,7 +106,7 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch25-contracts-and-defensive-code.html</loc>
-    <lastmod>2026-12-23T00:05:17.676Z</lastmod>
+    <lastmod>2026-12-23T12:56:16.772Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch26-metaprogramming.html</loc>
@@ -114,23 +114,23 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch27-building-a-dsl.html</loc>
-    <lastmod>2026-12-22T23:51:06.943Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.314Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch28-performance.html</loc>
-    <lastmod>2026-12-23T12:27:10.441Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.315Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch29-r-internals.html</loc>
-    <lastmod>2026-12-23T00:05:17.678Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.316Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch30-r-as-mathematics.html</loc>
-    <lastmod>2026-12-22T23:56:41.816Z</lastmod>
+    <lastmod>2026-12-23T12:56:16.769Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch31-connecting-to-other-languages.html</loc>
-    <lastmod>2026-12-23T00:05:17.678Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.317Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch32-building-packages.html</loc>
@@ -138,10 +138,10 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch33-reproducibility-and-workflow.html</loc>
-    <lastmod>2026-12-23T00:05:17.679Z</lastmod>
+    <lastmod>2026-12-23T12:49:50.317Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/afterword.html</loc>
-    <lastmod>2026-12-22T23:32:12.027Z</lastmod>
+    <lastmod>2026-12-23T12:59:15.288Z</lastmod>
   </url>
 </urlset>

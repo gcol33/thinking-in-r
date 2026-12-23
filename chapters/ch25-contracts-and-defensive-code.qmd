@@ -60,7 +60,7 @@ A study of seven NASA spacecraft, published in 2004, found the same shape in a q
 ## The type theory connection
 In R you check a precondition like `is.numeric(price)` when the function runs.
 
-Under the Curry-Howard correspondence (@sec-programs-and-proofs), types are propositions, programs are proofs, and a function with signature `A -> B` is a proof that "if A then B." Dependently typed languages (Idris, Agda) encode preconditions in the type system itself, making runtime checks for those conditions unnecessary. For example, a function that returns the first element of a list can require a proof that the list is non-empty.
+Under the Curry-Howard correspondence (@sec-curry-howard), types are propositions, programs are proofs, and a function with signature `A -> B` is a proof that "if A then B." Dependently typed languages (Idris, Agda) encode preconditions in the type system itself, making runtime checks for those conditions unnecessary. For example, a function that returns the first element of a list can require a proof that the list is non-empty.
 :::
 
 

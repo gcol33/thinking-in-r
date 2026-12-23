@@ -350,7 +350,7 @@ R's approach is looser: nothing stops you from ignoring `NA`, and you will not f
 
 1. What does `c(1, NA, 3) > 2` return? What happens to the `NA`?
 2. How many missing values are in `readings`? (Hint: combine `sum()` and `is.na()`.)
-3. What does `NA | TRUE` return? What about `NA & FALSE`? One of each pair is not `NA`. Why?
+3. What do `NA | TRUE` and `NA | FALSE` return? What about `NA & TRUE` and `NA & FALSE`? Why do only two of the four give `NA`?
 
 
 ## Meet penguins {#sec-meet-penguins}

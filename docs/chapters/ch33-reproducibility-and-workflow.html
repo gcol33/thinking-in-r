@@ -660,7 +660,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>You finished an analysis six months ago, and now a reviewer wants you to re-run it with one variable removed. You open the project, hit “Source,” and nothing works: a package updated, a file path points to a folder that no longer exists, and you cannot remember whether you were supposed to run the cleaning script before or after the script that fills in missing values. The analysis produced correct results once. It may never produce them again.</p>
+<p>You finished an analysis six months ago, and now a reviewer wants you to re-run it with one variable removed. You open the project, hit “Source,” and nothing works: a package updated, a file path points to a folder that no longer exists, and you cannot remember whether you were supposed to run the cleaning script before or after the script that fills in missing values. The analysis produced correct results once. It will never produce them again.</p>
 <p>Five tools prevent this: <code>here</code>, <code>renv</code>, Quarto, <code>targets</code>, and Git.</p>
 <section id="sec-what-reproducibility-means" class="level2" data-number="33.1">
 <h2 data-number="33.1" class="anchored" data-anchor-id="sec-what-reproducibility-means"><span class="header-section-number">33.1</span> What reproducibility means</h2>
@@ -689,7 +689,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Works regardless of where the script lives in the project</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"penguins.csv"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>here::here()</code> returns an absolute path on the fly, something like <code>"C:/Users/me/analysis/data/penguins.csv"</code>, but you never type that path yourself. When you load <code>here</code>, it searches upward from the working directory for the project root (a directory containing an <code>.Rproj</code> file, <code>.here</code>, or <code>.git</code>) and builds every path relative to it, so the same line works on any OS (forward slashes on Windows too), from any subdirectory, in Quarto documents, in test files, and in interactive sessions. It even works when you <code>source()</code> a script from a different directory within the project, because it looks for the root, not for the script’s location.</p>
+<p><code>here::here()</code> returns an absolute path on the fly, something like <code>"C:/analysis/data/penguins.csv"</code>, but you never type that path yourself. When you load <code>here</code>, it searches upward from the working directory for the project root (a directory containing an <code>.Rproj</code> file, <code>.here</code>, or <code>.git</code>) and builds every path relative to it, so the same line works on any OS (forward slashes on Windows too), from any subdirectory, in Quarto documents, in test files, and in interactive sessions. It even works when you <code>source()</code> a script from a different directory within the project, because it looks for the root, not for the script’s location.</p>
 <p>Hardcoded absolute paths in <code>setwd()</code> or <code>source()</code> tie the code to one computer and one person’s folder layout; a <code>source("C:/Users/me/Desktop/functions.R")</code> line breaks on a machine without that path. A clean project layout looks like this:</p>
 <pre><code>my_analysis/
 ├── my_analysis.Rproj
@@ -698,7 +698,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 ├── analysis/           # scripts or Quarto documents
 ├── output/             # results, figures, tables
 └── renv.lock           # dependency lockfile</code></pre>
-<p>Raw data is sacred: never modify it. Read it, transform it in code, write outputs elsewhere. If someone asks “where did this number come from?”, you can trace it from the output file back through the code to the raw data, and that traceability can break when code and data live in different places.</p>
+<p>Raw data is sacred: never modify it. Read it, transform it in code, write outputs elsewhere. If someone asks “where did this number come from?”, you can trace it from the output file back through the code to the raw data, and that traceability breaks the moment code and data live in different places.</p>
 <p>A common mistake is placing data-cleaning code in a different project from the analysis, so that reproducing the analysis requires finding and running a separate project first. Keep everything in one project, or use <code>targets</code> (<a href="#sec-targets" class="quarto-xref"><span>Section 33.5</span></a>) to formalize the dependency.</p>
 <p>Another common mistake: using <code>rm(list = ls())</code> at the top of a script to “clean up.” This removes the names listed by <code>ls()</code> but does not restart R, so hidden state (names starting with a dot, loaded packages, modified options, changed working directories) persists. Instead, restart R (Ctrl+Shift+F10 in RStudio) without restoring a saved workspace.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
@@ -725,7 +725,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-renv" class="level2" data-number="33.3">
 <h2 data-number="33.3" class="anchored" data-anchor-id="sec-renv"><span class="header-section-number">33.3</span> renv: locking dependencies</h2>
-<p><code>install.packages("dplyr")</code> today may give you a different version than six months from now, and when your code breaks or your results silently change, nothing in your source files will explain why.</p>
+<p><code>install.packages("dplyr")</code> today gives you a different version than six months from now, and when your code breaks or your results silently change, nothing in your source files will explain why.</p>
 <p><code>renv</code> isolates your project’s package library:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">init</span>()       <span class="co"># create a project-local library</span></span>
@@ -937,7 +937,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="unnumbered anchored" data-anchor-id="commit-messages">Commit messages</h3>
 <p>Write commit messages that describe <em>why</em> you changed something, not <em>what</em> you changed. Git already records every added and deleted line; your message adds the reasoning that the diff cannot show.</p>
 <p>Good: “Remove species interaction term (Akaike information criterion higher by 4.2).” Bad: “Update analysis.R.” Good: “Fix off-by-one in bootstrap loop causing n+1 resamples.” Bad: “Bug fix.”</p>
-<p>Your future self will search through <code>git log</code> when something breaks, and those messages may be the only documentation of your decision-making process.</p>
+<p>Your future self will search through <code>git log</code> when something breaks, and those messages are the only documentation of your decision-making process.</p>
 </section>
 <section id="going-further" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="going-further">Going further</h3>
@@ -971,7 +971,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-reproducibility-stack" class="level2" data-number="33.8">
 <h2 data-number="33.8" class="anchored" data-anchor-id="sec-reproducibility-stack"><span class="header-section-number">33.8</span> The reproducibility stack</h2>
-<p>An RStudio project with <code>here</code> costs nothing and belongs in everything, and Git belongs in anything that outlives a one-off exploration. The other layers arrive with the project’s needs, and one more sits beneath all of them: Docker or Nix, which can pin R itself and the system libraries.</p>
+<p>An RStudio project with <code>here</code> costs nothing and belongs in everything, and Git belongs in anything that outlives a one-off exploration. The other layers arrive with the project’s needs, and one more sits beneath all of them: Docker or Nix, which pin R itself and the system libraries.</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">

@@ -36,7 +36,7 @@ Every hardcoded path assumes the directory structure will never change. An RStud
 data <- read.csv(here::here("data", "penguins.csv"))
 ```
 
-`here::here()` returns an absolute path on the fly, something like `"C:/Users/me/analysis/data/penguins.csv"`, but you never type that path yourself. When you load `here`, it searches upward from the working directory for the project root (a directory containing an `.Rproj` file, `.here`, or `.git`) and builds every path relative to it, so the same line works on any OS (forward slashes on Windows too), from any subdirectory, in Quarto documents, in test files, and in interactive sessions. It even works when you `source()` a script from a different directory within the project, because it looks for the root, not for the script's location.
+`here::here()` returns an absolute path on the fly, something like `"C:/analysis/data/penguins.csv"`, but you never type that path yourself. When you load `here`, it searches upward from the working directory for the project root (a directory containing an `.Rproj` file, `.here`, or `.git`) and builds every path relative to it, so the same line works on any OS (forward slashes on Windows too), from any subdirectory, in Quarto documents, in test files, and in interactive sessions. It even works when you `source()` a script from a different directory within the project, because it looks for the root, not for the script's location.
 
 Hardcoded absolute paths in `setwd()` or `source()` tie the code to one computer and one person's folder layout; a `source("C:/Users/me/Desktop/functions.R")` line breaks on a machine without that path. A clean project layout looks like this:
 

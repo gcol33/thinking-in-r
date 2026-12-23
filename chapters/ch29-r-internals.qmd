@@ -168,7 +168,7 @@ y <- x
 .Internal(inspect(x))
 ```
 
-After `y <- x`, the count goes up but the address stays the same. Both names share the same data.
+After `y <- x`, the count goes up but the address stays the same. Both names share the same data. The counts printed here are higher than you might expect because the software that builds this book holds references of its own. Run the same lines with `Rscript` and you get `REF(1)`, then `REF(2)`.
 
 ::: {.callout-note collapse="true"}
 ## Before reference counting

@@ -632,26 +632,27 @@ window.Quarto = {
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
-  <li><a href="#sec-call-c" id="toc-sec-call-c" class="nav-link active" data-scroll-target="#sec-call-c"><span class="header-section-number">31.1</span> C via <code>.Call()</code></a>
+  <li><a href="#sec-compiler-setup" id="toc-sec-compiler-setup" class="nav-link active" data-scroll-target="#sec-compiler-setup"><span class="header-section-number">31.1</span> Installing a compiler</a></li>
+  <li><a href="#sec-call-c" id="toc-sec-call-c" class="nav-link" data-scroll-target="#sec-call-c"><span class="header-section-number">31.2</span> C via <code>.Call()</code></a>
   <ul class="collapse">
   <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises">Exercises</a></li>
   </ul></li>
-  <li><a href="#sec-rcpp" id="toc-sec-rcpp" class="nav-link" data-scroll-target="#sec-rcpp"><span class="header-section-number">31.2</span> C++ via Rcpp</a>
+  <li><a href="#sec-rcpp" id="toc-sec-rcpp" class="nav-link" data-scroll-target="#sec-rcpp"><span class="header-section-number">31.3</span> C++ via Rcpp</a>
   <ul class="collapse">
   <li><a href="#exercises-1" id="toc-exercises-1" class="nav-link" data-scroll-target="#exercises-1">Exercises</a></li>
   </ul></li>
-  <li><a href="#sec-extendr" id="toc-sec-extendr" class="nav-link" data-scroll-target="#sec-extendr"><span class="header-section-number">31.3</span> Rust via extendr</a>
+  <li><a href="#sec-extendr" id="toc-sec-extendr" class="nav-link" data-scroll-target="#sec-extendr"><span class="header-section-number">31.4</span> Rust via extendr</a>
   <ul class="collapse">
   <li><a href="#exercises-2" id="toc-exercises-2" class="nav-link" data-scroll-target="#exercises-2">Exercises</a></li>
   </ul></li>
-  <li><a href="#sec-reticulate" id="toc-sec-reticulate" class="nav-link" data-scroll-target="#sec-reticulate"><span class="header-section-number">31.4</span> Python via reticulate</a>
+  <li><a href="#sec-reticulate" id="toc-sec-reticulate" class="nav-link" data-scroll-target="#sec-reticulate"><span class="header-section-number">31.5</span> Python via reticulate</a>
   <ul class="collapse">
   <li><a href="#exercises-3" id="toc-exercises-3" class="nav-link" data-scroll-target="#exercises-3">Exercises</a></li>
   </ul></li>
-  <li><a href="#sec-fortran" id="toc-sec-fortran" class="nav-link" data-scroll-target="#sec-fortran"><span class="header-section-number">31.5</span> Fortran</a></li>
-  <li><a href="#sec-language-choice" id="toc-sec-language-choice" class="nav-link" data-scroll-target="#sec-language-choice"><span class="header-section-number">31.6</span> When to use what</a></li>
-  <li><a href="#sec-ffi-packages" id="toc-sec-ffi-packages" class="nav-link" data-scroll-target="#sec-ffi-packages"><span class="header-section-number">31.7</span> Packages worth studying</a></li>
-  <li><a href="#references-and-sources" id="toc-references-and-sources" class="nav-link" data-scroll-target="#references-and-sources"><span class="header-section-number">31.8</span> References and sources</a></li>
+  <li><a href="#sec-fortran" id="toc-sec-fortran" class="nav-link" data-scroll-target="#sec-fortran"><span class="header-section-number">31.6</span> Fortran</a></li>
+  <li><a href="#sec-language-choice" id="toc-sec-language-choice" class="nav-link" data-scroll-target="#sec-language-choice"><span class="header-section-number">31.7</span> When to use what</a></li>
+  <li><a href="#sec-ffi-packages" id="toc-sec-ffi-packages" class="nav-link" data-scroll-target="#sec-ffi-packages"><span class="header-section-number">31.8</span> Packages worth studying</a></li>
+  <li><a href="#references-and-sources" id="toc-references-and-sources" class="nav-link" data-scroll-target="#references-and-sources"><span class="header-section-number">31.9</span> References and sources</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/gcol33/thinking-in-r/edit/main/chapters/ch31-connecting-to-other-languages.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/gcol33/thinking-in-r/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -680,8 +681,13 @@ window.Quarto = {
 
 <p>Call <code>sum()</code> in R and you are calling C. Call <code>qr()</code> on a real matrix and by default you are calling <code>dqrdc2</code>, a Fortran routine adapted from the linear algebra library LINPACK. The numerical core of the language, from matrix multiplication to sorting to random number generation, lives in compiled code that R orchestrates from above. R was designed as a glue language.</p>
 <p><a href="ch28-performance.html#sec-compiled-code" class="quarto-xref"><span>Section 28.6</span></a> covered when compiled code is worth the trouble; here the question is how, starting with the interface that underlies Rcpp and extendr.</p>
-<section id="sec-call-c" class="level2" data-number="31.1">
-<h2 data-number="31.1" class="anchored" data-anchor-id="sec-call-c"><span class="header-section-number">31.1</span> C via <code>.Call()</code></h2>
+<section id="sec-compiler-setup" class="level2" data-number="31.1">
+<h2 data-number="31.1" class="anchored" data-anchor-id="sec-compiler-setup"><span class="header-section-number">31.1</span> Installing a compiler</h2>
+<p>The examples in this chapter need a compiler, which R does not include. On Windows, install <a href="https://cran.r-project.org/bin/windows/Rtools/">Rtools</a> in the version that matches your R. On macOS, run <code>xcode-select --install</code> in a terminal; the Fortran example also needs <a href="https://mac.r-project.org/tools/">GNU Fortran</a>. On Linux, install your distribution’s build tools. The Rust examples need Rust itself, from <a href="https://rustup.rs">rustup.rs</a>.</p>
+<p>To check the setup for C, C++, and Fortran, run <code>pkgbuild::has_build_tools(debug = TRUE)</code>.</p>
+</section>
+<section id="sec-call-c" class="level2" data-number="31.2">
+<h2 data-number="31.2" class="anchored" data-anchor-id="sec-call-c"><span class="header-section-number">31.2</span> C via <code>.Call()</code></h2>
 <p><code>.Call()</code> is one of R’s native foreign function interfaces, the third of the three roads in <a href="ch29-r-internals.html#sec-three-roads" class="quarto-xref"><span>Section 29.10</span></a>. When Rcpp generates a wrapper or extendr produces a binding, what R loads and dispatches is a <code>.Call()</code> entry point.</p>
 <p>A C function called through <code>.Call()</code> takes <code>SEXP</code> arguments and returns a <code>SEXP</code>. A <code>SEXP</code> is a pointer to an R object. If the function allocates an R object and needs to keep it across another allocation, the first object has to be shielded from the garbage collector with <code>PROTECT</code> and released with <code>UNPROTECT</code> before returning (<a href="ch29-r-internals.html#sec-gc" class="quarto-xref"><span>Section 29.6</span></a>).</p>
 <p>Here is a complete example: a C function that computes the sum of a vector of doubles.</p>
@@ -708,7 +714,7 @@ window.Quarto = {
 </div>
 <p><code>R CMD SHLIB</code> invokes the system C compiler with the correct flags and include paths, <code>dyn.load()</code> loads the shared library into R’s process, and <code>.Call()</code> dispatches to the function by name.</p>
 <p>Inside the function, <code>REAL(x)</code> gives you a C <code>double*</code> pointing to the doubles in <code>x</code>; <code>ScalarReal()</code> wraps a C double back into a SEXP. Because the function returns that new R object immediately, there is nothing to <code>PROTECT</code>. If you allocated a result vector via <code>allocVector(REALSXP, n)</code> and then allocated another R object, you would need to <code>PROTECT</code> the result and <code>UNPROTECT(1)</code> before returning.</p>
-<p>Getting that count wrong is the classic bug in hand-written extensions: one <code>PROTECT</code> too few and the collector can free your object mid-computation, one <code>UNPROTECT</code> too few and R warns of a stack imbalance. The higher-level interfaces exist to take this bookkeeping away, but the accessor macros underneath them are still worth knowing.</p>
+<p>Getting that count wrong is the classic bug in hand-written extensions: one <code>PROTECT</code> too few and the collector frees your object mid-computation, one <code>UNPROTECT</code> too few and R warns of a stack imbalance. The higher-level interfaces exist to take this bookkeeping away, but the accessor macros underneath them are still worth knowing.</p>
 <p>Other accessors follow the same pattern: <code>INTEGER(x)</code> for integer vectors, <code>LOGICAL(x)</code> for logical vectors, <code>STRING_ELT(x, i)</code> for string vectors (which are arrays of <code>CHARSXP</code> pointers, not C strings), <code>VECTOR_ELT(x, i)</code> for list elements.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -731,8 +737,8 @@ window.Quarto = {
 </ol>
 </section>
 </section>
-<section id="sec-rcpp" class="level2" data-number="31.2">
-<h2 data-number="31.2" class="anchored" data-anchor-id="sec-rcpp"><span class="header-section-number">31.2</span> C++ via Rcpp</h2>
+<section id="sec-rcpp" class="level2" data-number="31.3">
+<h2 data-number="31.3" class="anchored" data-anchor-id="sec-rcpp"><span class="header-section-number">31.3</span> C++ via Rcpp</h2>
 <p>Rcpp wraps R’s C API in C++ classes that manage type conversion and memory: no protection macros, no <code>SEXP</code> arithmetic, no accessor juggling. You write ordinary C++ and Rcpp generates the <code>.Call()</code> machinery underneath.</p>
 <p>The same sum function, rewritten:</p>
 <div class="cell">
@@ -794,8 +800,8 @@ window.Quarto = {
 </ol>
 </section>
 </section>
-<section id="sec-extendr" class="level2" data-number="31.3">
-<h2 data-number="31.3" class="anchored" data-anchor-id="sec-extendr"><span class="header-section-number">31.3</span> Rust via extendr</h2>
+<section id="sec-extendr" class="level2" data-number="31.4">
+<h2 data-number="31.4" class="anchored" data-anchor-id="sec-extendr"><span class="header-section-number">31.4</span> Rust via extendr</h2>
 <p>The C API gives you <code>PROTECT</code>/<code>UNPROTECT</code> and hopes you get the count right. In safe Rust, the compiler flatly rejects code that would let you use a dangling pointer to read memory already freed. Rust needs no garbage collector of its own.</p>
 <p>The <code>extendr</code> project provides the <code>extendr-api</code> crate (Rust library) that bridges Rust and R, and the R package <code>rextendr</code> provides the interactive workflow:</p>
 <div class="cell">
@@ -852,8 +858,8 @@ window.Quarto = {
 </ol>
 </section>
 </section>
-<section id="sec-reticulate" class="level2" data-number="31.4">
-<h2 data-number="31.4" class="anchored" data-anchor-id="sec-reticulate"><span class="header-section-number">31.4</span> Python via reticulate</h2>
+<section id="sec-reticulate" class="level2" data-number="31.5">
+<h2 data-number="31.5" class="anchored" data-anchor-id="sec-reticulate"><span class="header-section-number">31.5</span> Python via reticulate</h2>
 <p>The reason to call Python from R is access: scikit-learn, PyTorch, TensorFlow, Hugging Face Transformers, spaCy, and hundreds of other libraries are available without waiting for someone to write an R interface. When a new deep learning architecture appears, the Python implementation often comes first.</p>
 <p>The <code>reticulate</code> package embeds a Python interpreter inside R’s process, with no inter-process communication overhead; R and Python share the same memory space.</p>
 <p>reticulate can use the system Python, a virtualenv, or a conda environment. Say which before importing anything:</p>
@@ -909,8 +915,8 @@ window.Quarto = {
 </ol>
 </section>
 </section>
-<section id="sec-fortran" class="level2" data-number="31.5">
-<h2 data-number="31.5" class="anchored" data-anchor-id="sec-fortran"><span class="header-section-number">31.5</span> Fortran</h2>
+<section id="sec-fortran" class="level2" data-number="31.6">
+<h2 data-number="31.6" class="anchored" data-anchor-id="sec-fortran"><span class="header-section-number">31.6</span> Fortran</h2>
 <p>Every time you have used <code>lm()</code> to estimate coefficients, you have run Fortran code. <code>svd()</code> and <code>chol()</code> call LAPACK, and matrix multiplication (<code>%*%</code>) normally uses BLAS. The original routines were written in Fortran, a language that predates C by over a decade, and numerical analysts have been optimizing them for decades. Fortran is also the oldest language in R’s foreign function toolkit. Its interface explains why R’s numerical performance is competitive with “faster” languages: R does not do the numerical work itself.</p>
 <p>The <code>.Fortran()</code> interface passes R vectors to Fortran subroutines:</p>
 <div class="cell">
@@ -939,11 +945,11 @@ window.Quarto = {
 <span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>result<span class="sc">$</span>result</span>
 <span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 130</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>.Fortran()</code> returns a list with all arguments, including outputs, and keeps the names you supplied. Copying shared input vectors can be wasteful for large data; the newer <code>.Call()</code> interface with C wrappers around Fortran code can avoid the copies.</p>
+<p><code>.Fortran()</code> returns a list with all arguments, including outputs, and keeps the names you supplied. Copying shared input vectors can be wasteful for large data; the newer <code>.Call()</code> interface with C wrappers around Fortran code avoids the copies.</p>
 <p>You will rarely write new Fortran for R. The interface matters for two reasons: reading legacy code (many statistical packages on CRAN have Fortran backends dating to the 1990s), and understanding why R’s numerical performance is strong despite its interpreted overhead. When someone says “R is slow,” they are talking about R’s interpreter loop, not the compiled Fortran that does the actual linear algebra.</p>
 </section>
-<section id="sec-language-choice" class="level2" data-number="31.6">
-<h2 data-number="31.6" class="anchored" data-anchor-id="sec-language-choice"><span class="header-section-number">31.6</span> When to use what</h2>
+<section id="sec-language-choice" class="level2" data-number="31.7">
+<h2 data-number="31.7" class="anchored" data-anchor-id="sec-language-choice"><span class="header-section-number">31.7</span> When to use what</h2>
 <p>If you need speed in a tight loop, profile first (<a href="ch28-performance.html#sec-profile-first" class="quarto-xref"><span>Section 28.1</span></a>). If the bottleneck is a loop that cannot be vectorized, use Rcpp (largest ecosystem, quick turnaround) or Rust via extendr (memory safety, better for large codebases), or raw C via <code>.Call()</code> if you want zero dependencies.</p>
 <p>If you need a library that only exists in Python, use reticulate. You can also use it for deep learning (PyTorch, TensorFlow), natural language processing (spaCy, Transformers), and computer vision. Do not rewrite Python libraries in R; call them.</p>
 <p>If you need numerical linear algebra beyond base R, RcppArmadillo and RcppEigen both support dense and sparse matrices. To call a specific LAPACK routine from C, include <code>R_ext/Lapack.h</code> and link against LAPACK.</p>
@@ -964,19 +970,19 @@ window.Quarto = {
 </div>
 </div>
 </section>
-<section id="sec-ffi-packages" class="level2" data-number="31.7">
-<h2 data-number="31.7" class="anchored" data-anchor-id="sec-ffi-packages"><span class="header-section-number">31.7</span> Packages worth studying</h2>
+<section id="sec-ffi-packages" class="level2" data-number="31.8">
+<h2 data-number="31.8" class="anchored" data-anchor-id="sec-ffi-packages"><span class="header-section-number">31.8</span> Packages worth studying</h2>
 <p>Each of the following packages is open source, and its <code>src/</code> directory (<code>R/</code> for the Python bridges) shows one of these interfaces in a large codebase.</p>
 <p>data.table’s grouping, joining, and sorting engine is C, and its <code>fread()</code> and <code>fwrite()</code> are C implementations of CSV reading and writing; the <code>src/</code> directory is a course in high-performance C against R’s API. stringi wraps the ICU (International Components for Unicode) C and C++ library for Unicode normalization, collation, regular expressions, and transliteration.</p>
 <p>Among C++ backends, arrow binds the Apache Arrow C++ library, which lets systems exchange columnar data in memory without copying it; torch binds LibTorch, PyTorch’s C++ backend, with no Python dependency; and dplyr’s grouped operations run through C++ on top of vctrs, whose own core is C.</p>
 <p>The <code>polars</code> package (R bindings to the Polars data frame library, distributed through R-universe) and <code>prqlr</code> use another Rust interface, <code>savvy</code>. gifski (GIF encoding) calls a Rust crate through a hand-written C interface instead, a small example of the plain FFI (foreign function interface) route.</p>
 <p>The Python bridges include tensorflow and keras3, which use reticulate to call TensorFlow and Keras with an R API that mirrors the Python one, and spacyr, which wraps spaCy.</p>
-<p>The pattern across all of these is the same: R provides the user-facing API (function names, argument handling, documentation, S3 dispatch), while the backend provides the computation. The interface layer is often thin.</p>
+<p>The pattern across all of these is the same: R provides the user-facing API (function names, argument handling, documentation, S3 dispatch), while the backend provides the computation. The interface layer is thin.</p>
 <p><a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a> described two traditions, Church’s expressions and Turing’s instructions. R descends from Church and calls into Turing’s world every time it invokes C, Fortran, or Rust: you write the logic in R, composing functions, passing closures, piping transformations, and the inner loops run in a language that manipulates memory directly. <code>.Call()</code> is one way to cross the boundary between the two, and R was designed with that boundary in mind.</p>
 <p>The next chapter turns from a single compiled function to a whole project: how R code, compiled or not, is packaged so that other people can install it.</p>
 </section>
-<section id="references-and-sources" class="level2" data-number="31.8">
-<h2 data-number="31.8" class="anchored" data-anchor-id="references-and-sources"><span class="header-section-number">31.8</span> References and sources</h2>
+<section id="references-and-sources" class="level2" data-number="31.9">
+<h2 data-number="31.9" class="anchored" data-anchor-id="references-and-sources"><span class="header-section-number">31.9</span> References and sources</h2>
 <p><strong>C (the foundation):</strong></p>
 <ul>
 <li>R Core Team, <em>Writing R Extensions</em>, chapter 5 (“System and foreign language interfaces”). The official guide to <code>.C()</code>, <code>.Call()</code>, <code>.External()</code>.</li>

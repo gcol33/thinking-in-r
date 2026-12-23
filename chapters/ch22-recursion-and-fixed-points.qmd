@@ -121,6 +121,7 @@ A *tail-recursive*\index{tail recursion} version eliminates that pending work by
 
 ```{r}
 factorial_tail <- function(n, acc = 1) {
+  force(acc)
   if (n == 0) return(acc)
   factorial_tail(n - 1, acc * n)
 }
@@ -128,9 +129,11 @@ factorial_tail <- function(n, acc = 1) {
 factorial_tail(6)
 ```
 
+`force(acc)` makes R carry out each multiplication right away. Function arguments in R are not evaluated until they are used (@sec-lazy-evaluation), so without it the multiplications would still pile up, waiting inside `acc`.
+
 When the recursive call sits in *tail position* (nothing happens after it), a compiler can reuse the current frame instead of allocating a new one, converting O(n) stack usage to O(1). This is *tail-call optimization*\index{tail-call optimization} (TCO). Scheme guarantees it and the Glasgow Haskell Compiler can provide it, but R does not do it automatically, so `factorial_tail(10000)` still hits the evaluation limit even though the function is logically a loop.
 
-Since R 4.4.0 you can ask for it explicitly with the experimental `Tailcall()` function. In `count_down`, replace `count_down(n - 1)` with `Tailcall(count_down, n - 1)` and try `count_down(10000)` again.
+Since R 4.4.0 you can ask for it explicitly with the experimental `Tailcall()` function. In `count_down`, replace `count_down(n - 1)` with `Tailcall(count_down, n - 1)` and try `count_down(10000)` again. The same change works in `factorial_tail`, because `force(acc)` leaves no multiplication pending.
 
 The accumulator pattern is still worth having. It makes the intent visible (the accumulator carries the "answer so far"), it works well with trampolining (next section), and it can convert exponential algorithms into linear ones. Here is Fibonacci rewritten with two accumulators, running in linear time instead of exponential:
 
@@ -165,7 +168,7 @@ factorial_thunk <- function(n, acc = 1) {
 }
 ```
 
-Calling `factorial_thunk(10)` now returns a function rather than a number. Without `force(acc)`, R would put off evaluating `acc * n` until the base case, when it would have to work through a whole chain of unevaluated multiplications at once.
+Calling `factorial_thunk(10)` now returns a function rather than a number. `force(acc)` does the same job as in `factorial_tail`.
 
 A loop keeps calling whatever comes back until the result is no longer a function:
 

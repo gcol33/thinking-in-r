@@ -44,7 +44,7 @@ data.table collapses the whole pipeline into a single expression. `DT[i, j, by]`
 ### Exercises {.unnumbered}
 
 1. Type `ggplot2::aes` at the console (no parentheses) and read the source. Where does it capture the user's expressions? What function does it use?
-2. Print the S3 method for `+` on plot objects with `getS3method("+", "gg")`. What does `+` actually do to a ggplot object?
+2. When you write `p + layer`, ggplot2 calls its generic `update_ggplot()`. Print `ggplot2::update_ggplot` to list the kinds of object you can add to a plot. Which one handles `labs()`?
 3. Set `df <- data.frame(x = c(3, 6, 5), y = 1:3)`. Compare `dplyr::filter(df, x > 5)` to `df[df$x > 5, ]`. What does dplyr's version gain from NSE? What does it cost?
 
 

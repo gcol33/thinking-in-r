@@ -102,7 +102,7 @@ y
 
 `x <- 7` did not change the 3. R made a new value, 7, and moved the label `x` onto it; the 3 is still there, because `y` still points at it. Ordinary R values, such as numbers, text, and the lists and data frames built from them, never change once they exist\index{referential transparency}. When you "change" something, R creates a new value and moves the name, and a value that no name points to any more is reclaimed by R's garbage collector\index{garbage collection}, the mechanism inherited from Lisp (@sec-lisp).
 
-This is why two names for the same data do not surprise each other in R. If names were containers, `y <- x` might make two containers share the same contents, and a change through one would show up in the other. With labels on values that never change, there is nothing to share and nothing to corrupt. The exception is the *environment*, an object that can be changed in place; you will meet it in @sec-environments.
+This is why two names for the same data do not surprise each other in R. If names were containers, `y <- x` would have to fill a second container with a copy. With labels, both names point at the same value, and sharing it is safe because the value never changes. The exception is the *environment*, an object that can be changed in place; you will meet it in @sec-environments.
 
 ::: {.callout-note collapse="true"}
 ## What this rules out

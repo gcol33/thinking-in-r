@@ -653,6 +653,12 @@ window.Quarto = {
   <li><a href="#exercises-4" id="toc-exercises-4" class="nav-link" data-scroll-target="#exercises-4">Exercises</a></li>
   </ul></li>
   <li><a href="#sec-switch" id="toc-sec-switch" class="nav-link" data-scroll-target="#sec-switch"><span class="header-section-number">8.6</span> <code>switch()</code></a></li>
+  <li><a href="#sec-loops" id="toc-sec-loops" class="nav-link" data-scroll-target="#sec-loops"><span class="header-section-number">8.7</span> Loops</a>
+  <ul class="collapse">
+  <li><a href="#when-you-dont-know-how-many-passes" id="toc-when-you-dont-know-how-many-passes" class="nav-link" data-scroll-target="#when-you-dont-know-how-many-passes"><span class="header-section-number">8.7.1</span> When you don’t know how many passes</a></li>
+  <li><a href="#do-you-need-the-loop" id="toc-do-you-need-the-loop" class="nav-link" data-scroll-target="#do-you-need-the-loop"><span class="header-section-number">8.7.2</span> Do you need the loop?</a></li>
+  <li><a href="#exercises-5" id="toc-exercises-5" class="nav-link" data-scroll-target="#exercises-5">Exercises</a></li>
+  </ul></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/gcol33/thinking-in-r/edit/main/chapters/ch08-logic-control-flow.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/gcol33/thinking-in-r/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -893,7 +899,7 @@ Figure&nbsp;8.1: Standard logic gate symbols. Inputs enter from the left, output
 </figcaption>
 </figure>
 </div>
-<div id="fig-half-adder" class="quarto-float quarto-figure quarto-figure-left anchored" alt="Circuit diagram of a half adder showing one XOR gate producing Sum and one AND gate producing Carry, with inputs A and B." data-fig-align="left">
+<div id="fig-half-adder" class="quarto-float quarto-figure quarto-figure-left anchored" data-fig-align="left" alt="Circuit diagram of a half adder showing one XOR gate producing Sum and one AND gate producing Carry, with inputs A and B.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-half-adder-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="../images/half_adder.png" class="img-fluid quarto-figure quarto-figure-left figure-img" style="width:65.0%" alt="Circuit diagram of a half adder showing one XOR gate producing Sum and one AND gate producing Carry, with inputs A and B.">
@@ -973,7 +979,7 @@ Cin    00   01   11   10
 <p>Much simpler than the four-term canonical form. For Sum, the K-map shows no adjacent groups (the 1s form a checkerboard), so we cannot combine any minterms this way. The sum bit is 1 when an odd number of inputs are 1:</p>
 <pre><code>Sum = A XOR B XOR Cin</code></pre>
 <p><strong>Step 4: build the circuit.</strong> The Sum formula chains two XOR gates. We can reuse the output of the first, <code>p = A XOR B</code>, to compute Cout. If A and B are both 1, we have a carry regardless of Cin. Otherwise we get a carry only when exactly one of A and B is 1 and Cin is also 1. So <code>Cout = (A AND B) OR (p AND Cin)</code>. The final circuit uses five gates: two XOR, two AND, one OR.</p>
-<div id="fig-full-adder" class="quarto-float quarto-figure quarto-figure-left anchored" alt="Circuit diagram of a full adder showing two XOR gates, two AND gates, and one OR gate connected with labeled wires for A, B, Cin, Sum, and Cout." data-fig-align="left">
+<div id="fig-full-adder" class="quarto-float quarto-figure quarto-figure-left anchored" data-fig-align="left" alt="Circuit diagram of a full adder showing two XOR gates, two AND gates, and one OR gate connected with labeled wires for A, B, Cin, Sum, and Cout.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-full-adder-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <img src="../images/full_adder.png" class="img-fluid quarto-figure quarto-figure-left figure-img" style="width:65.0%" alt="Circuit diagram of a full adder showing two XOR gates, two AND gates, and one OR gate connected with labeled wires for A, B, Cin, Sum, and Cout.">
@@ -1176,9 +1182,104 @@ Figure&nbsp;8.3: A full adder built from five logic gates. Two XOR gates compute
 </div>
 <p>Each name is matched against the input. <code>Saturday =</code> with no value falls through to the next case (<code>Sunday</code>), so both return <code>"weekend"</code>. The unnamed last entry is the default.</p>
 <p><code>switch()</code> only works with a single string (or number, but string dispatch is the common use). For vector operations, use <code>case_when()</code>. For complex branching logic, use <code>if/else if</code>. <code>switch()</code> fills the narrow gap where you have one value and several named options, and it fills it well.</p>
+</section>
+<section id="sec-loops" class="level2" data-number="8.7">
+<h2 data-number="8.7" class="anchored" data-anchor-id="sec-loops"><span class="header-section-number">8.7</span> Loops</h2>
+<p>Put 1000 euros in a savings account that pays 5% a year. Each year’s balance depends on the balance of the year before, so you repeat the same step, starting every time from the last result. That is a <em>loop</em>, and R’s basic one is <code>for</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>balance <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (year <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>) {</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  balance <span class="ot">&lt;-</span> balance <span class="sc">*</span> <span class="fl">1.05</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(balance)</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1050</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1102.5</span></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1157.625</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>R runs the code in braces once for each element of <code>1:3</code>. On the first pass <code>year</code> is 1, on the second 2, on the third 3. The loop body is not a function and has no environment of its own, so <code>balance</code> in the body is the same <code>balance</code> you created above, and each pass replaces its value.</p>
+<p>To keep every value, make a vector of the right length first and fill in one element per pass:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>balance <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>history <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">5</span>)</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="dv">5</span>)) {</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  balance <span class="ot">&lt;-</span> balance <span class="sc">*</span> <span class="fl">1.05</span> <span class="sc">-</span> <span class="dv">20</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>  history[i] <span class="ot">&lt;-</span> balance</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>history</span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1030.000 1061.500 1094.575 1129.304 1165.769</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>numeric(5)</code> creates five zeros, and <code>seq_len(5)</code> gives 1, 2, 3, 4, 5. Here the bank also charges 20 euros a year.</p>
+<p>To loop over the elements of a vector <code>x</code>, use <code>seq_along(x)</code>, which gives one position per element. You will also see <code>1:length(x)</code>. The two agree until <code>x</code> is empty:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">0</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">seq_along</span>(x)</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; integer(0)</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span><span class="sc">:</span><span class="fu">length</span>(x)</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>1:0</code> counts down, so a loop over <code>1:length(x)</code> would run twice on a vector with nothing in it.</p>
+<section id="when-you-dont-know-how-many-passes" class="level3" data-number="8.7.1">
+<h3 data-number="8.7.1" class="anchored" data-anchor-id="when-you-dont-know-how-many-passes"><span class="header-section-number">8.7.1</span> When you don’t know how many passes</h3>
+<p>How many years until the 1000 euros have doubled? You can’t write the number of passes in advance, because it is the answer. <code>while</code> repeats as long as a condition holds:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>balance <span class="ot">&lt;-</span> <span class="dv">1000</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>years <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> (balance <span class="sc">&lt;</span> <span class="dv">2000</span>) {</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>  balance <span class="ot">&lt;-</span> balance <span class="sc">*</span> <span class="fl">1.05</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>  years <span class="ot">&lt;-</span> years <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>years</span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>R tests the condition before each pass and stops the first time it is <code>FALSE</code>. If nothing in the body can make it <code>FALSE</code>, the loop never ends. Press Esc in RStudio, or Ctrl+C in a terminal, to interrupt it.</p>
+<p>Two keywords change the course of a loop from inside. <code>next</code> skips to the next pass, and <code>break</code> leaves the loop. Suppose a sensor writes <code>NA</code> when it misses a reading and <code>-999</code> when it fails for good:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>readings <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">12.1</span>, <span class="cn">NA</span>, <span class="fl">11.8</span>, <span class="sc">-</span><span class="dv">999</span>, <span class="fl">12.4</span>)</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>total <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (r <span class="cf">in</span> readings) {</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.na</span>(r)) <span class="cf">next</span></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (r <span class="sc">==</span> <span class="sc">-</span><span class="dv">999</span>) <span class="cf">break</span></span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>  total <span class="ot">&lt;-</span> total <span class="sc">+</span> r</span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a>total</span>
+<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 23.9</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The loop skips the <code>NA</code>, adds 12.1 and 11.8, and stops at the fourth reading.</p>
+</section>
+<section id="do-you-need-the-loop" class="level3" data-number="8.7.2">
+<h3 data-number="8.7.2" class="anchored" data-anchor-id="do-you-need-the-loop"><span class="header-section-number">8.7.2</span> Do you need the loop?</h3>
+<p>This loop doubles every element of a vector:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">8</span>, <span class="dv">5</span>)</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">length</span>(x))</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(x)) {</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>  y[i] <span class="ot">&lt;-</span> x[i] <span class="sc">*</span> <span class="dv">2</span></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>y</span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1]  6 16 10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>x * 2</code> does the same (<a href="ch04-vectors.html#sec-vectorized-ops" class="quarto-xref"><span>Section 4.4</span></a>). No element needs the result of another, and that is the case vectorized operations are made for. In the savings account, each year needs the year before, and a loop says so directly. <a href="ch19-iteration-without-loops.html" class="quarto-xref"><span>Chapter 19</span></a> and <a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a> show how to write both kinds with functions.</p>
 <p>For a million rows, a filter like <code>x &gt; 2 &amp; x &lt; 6</code> makes two comparisons per row and combines the results with <code>&amp;</code>. In <a href="ch09-complexity-and-algorithms.html" class="quarto-xref"><span>Chapter 9</span></a> we examine how the amount of work grows with the size of the input.</p>
+</section>
+<section id="exercises-5" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="exercises-5">Exercises</h3>
+<ol type="1">
+<li>Write a loop that stores the largest value seen so far at each position of <code>c(3, 1, 4, 1, 5, 9, 2, 6)</code>. Compare your result with <code>cummax()</code>.</li>
+<li>Start with 27. If the number is even, halve it; if it is odd, multiply it by 3 and add 1. How many steps does it take to reach 1? (<code>n %% 2 == 0</code> is <code>TRUE</code> when <code>n</code> is even.)</li>
+<li>In the savings loop with the yearly charge, at what starting balance does the account stop growing? Work it out on paper, then check it with the loop.</li>
+</ol>
 
 
+</section>
 </section>
 
 </main> <!-- /main -->

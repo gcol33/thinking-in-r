@@ -272,7 +272,12 @@ masses <- data.frame(mass = c(3750, 5200))
 cbind(ids, masses)
 ```
 
-Even with matching row counts, reversing the order of `masses` would give `A1` the mass of `G1`. Check `names()` and `nrow()` before combining, and you will save yourself a frustrating debugging session.
+`cbind()` pairs rows by position, so reversing the order of `masses` would give `A1` the mass of `G1` without a warning. When both tables have an identifier, match on it with `merge()`\index{merge()} instead:
+
+```{r}
+masses <- data.frame(id = c("G1", "A1"), mass = c(5200, 3750))
+merge(ids, masses, by = "id")
+```
 
 
 

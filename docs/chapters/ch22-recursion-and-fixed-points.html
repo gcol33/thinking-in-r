@@ -792,15 +792,17 @@ window.Quarto = {
 <p>A <em>tail-recursive</em> version eliminates that pending work by threading the partial answer through an accumulator argument, so the recursive call becomes the very last operation the function performs:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>factorial_tail <span class="ot">&lt;-</span> <span class="cf">function</span>(n, <span class="at">acc =</span> <span class="dv">1</span>) {</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (n <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(acc)</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">factorial_tail</span>(n <span class="sc">-</span> <span class="dv">1</span>, acc <span class="sc">*</span> n)</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="fu">factorial_tail</span>(<span class="dv">6</span>)</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 720</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">force</span>(acc)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (n <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(acc)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">factorial_tail</span>(n <span class="sc">-</span> <span class="dv">1</span>, acc <span class="sc">*</span> n)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="fu">factorial_tail</span>(<span class="dv">6</span>)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 720</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p><code>force(acc)</code> makes R carry out each multiplication right away. Function arguments in R are not evaluated until they are used (<a href="ch23-lazy-evaluation.html" class="quarto-xref"><span>Chapter 23</span></a>), so without it the multiplications would still pile up, waiting inside <code>acc</code>.</p>
 <p>When the recursive call sits in <em>tail position</em> (nothing happens after it), a compiler can reuse the current frame instead of allocating a new one, converting O(n) stack usage to O(1). This is <em>tail-call optimization</em> (TCO). Scheme guarantees it and the Glasgow Haskell Compiler can provide it, but R does not do it automatically, so <code>factorial_tail(10000)</code> still hits the evaluation limit even though the function is logically a loop.</p>
-<p>Since R 4.4.0 you can ask for it explicitly with the experimental <code>Tailcall()</code> function. In <code>count_down</code>, replace <code>count_down(n - 1)</code> with <code>Tailcall(count_down, n - 1)</code> and try <code>count_down(10000)</code> again.</p>
+<p>Since R 4.4.0 you can ask for it explicitly with the experimental <code>Tailcall()</code> function. In <code>count_down</code>, replace <code>count_down(n - 1)</code> with <code>Tailcall(count_down, n - 1)</code> and try <code>count_down(10000)</code> again. The same change works in <code>factorial_tail</code>, because <code>force(acc)</code> leaves no multiplication pending.</p>
 <p>The accumulator pattern is still worth having. It makes the intent visible (the accumulator carries the “answer so far”), it works well with trampolining (next section), and it can convert exponential algorithms into linear ones. Here is Fibonacci rewritten with two accumulators, running in linear time instead of exponential:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fib_tail <span class="ot">&lt;-</span> <span class="cf">function</span>(n, <span class="at">a =</span> <span class="dv">0</span>, <span class="at">b =</span> <span class="dv">1</span>) {</span>
@@ -831,7 +833,7 @@ window.Quarto = {
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">function</span>() <span class="fu">factorial_thunk</span>(n <span class="sc">-</span> <span class="dv">1</span>, acc <span class="sc">*</span> n)</span>
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Calling <code>factorial_thunk(10)</code> now returns a function rather than a number. Without <code>force(acc)</code>, R would put off evaluating <code>acc * n</code> until the base case, when it would have to work through a whole chain of unevaluated multiplications at once.</p>
+<p>Calling <code>factorial_thunk(10)</code> now returns a function rather than a number. <code>force(acc)</code> does the same job as in <code>factorial_tail</code>.</p>
 <p>A loop keeps calling whatever comes back until the result is no longer a function:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>trampoline <span class="ot">&lt;-</span> <span class="cf">function</span>(f, ...) {</span>

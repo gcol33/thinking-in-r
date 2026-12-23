@@ -3,6 +3,10 @@
 ```{r}
 #| include: false
 source(here::here("_common.R"))
+work <- file.path(tempdir(), "ch13")
+unlink(work, recursive = TRUE)
+dir.create(work)
+knitr::opts_knit$set(root.dir = work)
 ```
 
 Try loading a CSV you downloaded six months ago from a government portal. The accented characters in city names have turned into question marks, the column that should be numeric is full of strings because row 4,012 contains the word "pending," and the file path you hard-coded starts with `C:/Users/someone_else/`. Three lines of `read.csv()` and three different failures, none of which have anything to do with your analysis. Every data project begins here, in the gap between the file on disk and the clean data frame in memory.
@@ -33,17 +37,61 @@ The `here` package\index{here()} builds paths relative to the project root by se
 here::here("data", "penguins.csv")
 ```
 
-Once `here` finds the project root, it works on any machine, any OS, any nesting depth. Every file path in the examples below uses `here::here()`.
+Once `here` finds the project root, it works on any machine, any OS, any nesting depth. In your own projects, use it for every path. The examples below write plain relative paths to keep the lines short.
 
-To follow along, start R in your project and create three folders inside it, `data`, `output`, and `cache`. Substitute your own files for the ones in the examples.
+To follow along, start R in an empty project and run the code in this box once. It creates the folders and every file the chapter reads.
+
+::: {.callout-note collapse="true"}
+## Files for this chapter
+
+```{r}
+#| results: hide
+#| message: false
+library(readr)
+
+dir.create("data")
+dir.create("output")
+dir.create("cache")
+
+penguins <- palmerpenguins::penguins
+write_csv(penguins, "data/penguins.csv")
+arrow::write_parquet(penguins, "data/penguins.parquet")
+
+writeLines(c(
+  "id,name,score,date",
+  "1,Ana,8.5,2024-03-01",
+  "2,Ben,missing,2024-03-02",
+  "3,Cleo,pending,2024-03-03"
+), "data/survey.csv")
+
+writeLines(c("id|name", "1|Ana", "2|Ben"), "data/pipes.txt")
+
+writexl::write_xlsx(list(
+  raw_data = data.frame(id = 1:3, name = c("Ana", "Ben", "Cleo"),
+                        score = c("8.5", "N/A", "7")),
+  notes = data.frame(note = "Scores entered by hand")
+), "data/survey.xlsx")
+
+cities <- c("city,stations", "Orl\u00e9ans,12", "K\u00f6ln,7",
+            "M\u00e1laga,9", "Z\u00fcrich,15")
+writeLines(iconv(cities, "UTF-8", "latin1"), "data/european_data.csv",
+           useBytes = TRUE)
+
+con <- DBI::dbConnect(RSQLite::SQLite(), "data/example.sqlite")
+DBI::dbWriteTable(con, "measurements",
+                  data.frame(year = 2018:2024,
+                             value = c(4.1, 3.8, 4.4, 4.9, 5.2, 5.0, 5.6)))
+DBI::dbDisconnect(con)
+```
+:::
 
 Paths\index{file path}\index{absolute path} hide one more trap: slash direction. Forward slashes work everywhere in R, even on Windows, so `"data/penguins.csv"` is always valid. Backslashes need escaping (`"data\\penguins.csv"`), which you will forget exactly once before switching to forward slashes permanently.
 
-Before reading any file, verify it exists. A clear error you write yourself beats a cryptic one from deep inside `read.csv()`:
+Before reading any file, verify it exists. A clear error you write yourself names the file you were looking for:
 
 ```{r}
-#| eval: false
-path <- here::here("data", "penguins.csv")
+#| error: true
+path <- "data/penguin.csv"
 if (!file.exists(path)) stop("File not found: ", path)
 ```
 
@@ -62,8 +110,7 @@ if (!file.exists(path)) stop("File not found: ", path)
 Base R reads a file of comma-separated values (CSV)\index{CSV} with `read.csv()`\index{read.csv()}:
 
 ```{r}
-#| eval: false
-df <- read.csv(here::here("data", "penguins.csv"))
+df <- read.csv("data/penguins.csv")
 ```
 
 Its defaults come from an older R. Before R 4.0, `read.csv()` turned every string column into a factor (`stringsAsFactors = TRUE`), the same pain point from @sec-data-frames, and old scripts still carry `stringsAsFactors = FALSE` to switch it off. The current default is `FALSE`, but `read.csv()` still guesses column types without telling you what it guessed, reads large files slowly, and returns a plain data frame.
@@ -71,19 +118,25 @@ Its defaults come from an older R. Before R 4.0, `read.csv()` turned every strin
 `readr::read_csv()`\index{read\_csv()}\index{readr (package)} fixes all three:
 
 ```{r}
-#| eval: false
 library(readr)
-df <- read_csv(here::here("data", "penguins.csv"))
+df <- read_csv("data/penguins.csv")
 ```
 
-`read_csv()` prints the column types it guessed, so you catch mistakes immediately. It also leaves strings as character vectors by default, reads large files faster, and returns a tibble (@sec-tibbles) instead of a plain data frame. For most work, `read_csv()` is simply the better default.
+`read_csv()` prints the column types it guessed, so you catch mistakes immediately. It also reads large files faster, and returns a tibble (@sec-tibbles) instead of a plain data frame. For most work, `read_csv()` is simply the better default.
 
-When the guesses are wrong, or when a file uses its own spelling for missing values, you say so in the call:
+A guess can be wrong. This survey has one score marked "missing" and one still "pending":
 
 ```{r}
-#| eval: false
-df <- read_csv(
-  here::here("data", "survey.csv"),
+#| message: false
+read_csv("data/survey.csv")
+```
+
+Two words in the `score` column were enough to turn every score into text. You can declare the types and the file's own spelling for missing values in the call:
+
+```{r}
+#| warning: true
+survey <- read_csv(
+  "data/survey.csv",
   col_types = cols(
     id = col_integer(),
     name = col_character(),
@@ -92,6 +145,13 @@ df <- read_csv(
   ),
   na = c("", "NA", "missing")
 )
+survey
+```
+
+Ben's score is now a missing value and Ana's is a number. Cleo's "pending" is neither, so `read_csv()` warned and put `NA` in its place. `problems()`\index{problems()} says where:
+
+```{r}
+problems(survey)[c("row", "col", "expected", "actual")]
 ```
 
 `col_types` declares each column's type instead of letting readr guess, and `na` lists the strings to treat as missing (the default is `c("", "NA")`). Two more arguments come up often: `skip` drops header lines before the data starts, and `locale` controls decimal marks, encodings, and date formats.
@@ -108,14 +168,13 @@ Reading a file is a function: hand it a path, get back a data frame. You could w
 
 When you rerun a script that calls `read_csv()`, you often assume: this file has not changed since I last looked, the encoding is what I think it is, and the column that was numeric in row 1 is still numeric in row 4012. When any of those assumptions break, the failure is hard to diagnose because the function *looks* deterministic (same path, same call) but the world behind the path has shifted.
 
-This is why `readr` lets you specify `col_types` explicitly: you are declaring a contract for the columns, and `readr` checks the values on your behalf. Without that declaration, the function infers types from a sample of rows and hopes the rest agree. If "pending" turns up in a column you declared numeric, `read_csv()` warns you and returns `NA` for that entry. Run `problems(df)` to find the offending row. Specifying types is the functional programmer's workaround for one source of uncertainty in a function that cannot be pure.
+This is why `readr` lets you specify `col_types` explicitly: you are declaring a contract for the columns, and `readr` checks the values on your behalf. Without that declaration, the function infers types from a sample of rows and hopes the rest agree. Specifying types is the functional programmer's workaround for one source of uncertainty in a function that cannot be pure.
 :::
 
 For European CSVs where `;` is the delimiter and `,` the decimal mark, use `read_csv2()`. For tab-separated files, `read_tsv()`. For anything else, `read_delim()` lets you specify whatever delimiter the file actually uses:
 
 ```{r}
-#| eval: false
-read_delim(here::here("data", "pipes.txt"), delim = "|")
+read_delim("data/pipes.txt", delim = "|", show_col_types = FALSE)
 ```
 
 ::: {.callout-note collapse="true"}
@@ -137,8 +196,7 @@ Comma-separated values were already in use on IBM mainframes in 1968, and there 
 `readr::write_csv()`\index{write\_csv()} writes a data frame to disk:
 
 ```{r}
-#| eval: false
-write_csv(df, here::here("output", "clean_data.csv"))
+write_csv(df, "output/clean_data.csv")
 ```
 
 It always writes UTF-8 encoding and never adds row names. Both are good defaults.
@@ -146,8 +204,7 @@ It always writes UTF-8 encoding and never adds row names. Both are good defaults
 Base R's `write.csv()`, by contrast, adds row names by default, which usually just clutters the output with an unnamed first column. To leave it out:
 
 ```{r}
-#| eval: false
-write.csv(df, here::here("output", "clean_data.csv"), row.names = FALSE)
+write.csv(df, "output/clean_data_base.csv", row.names = FALSE)
 ```
 
 That `row.names = FALSE` is easy to forget, and forgetting it connects back to the same problem from @sec-data-frames: row names cause more confusion than they solve.
@@ -166,19 +223,17 @@ CSV is the right format for small to medium data that needs to be human-readable
 The `readxl`\index{readxl (package)} package reads both `.xls` and `.xlsx`\index{Excel} files with no external dependencies (no Java, no Perl, C and C++ under the hood):
 
 ```{r}
-#| eval: false
 library(readxl)
-df <- read_excel(here::here("data", "survey.xlsx"))
+read_excel("data/survey.xlsx")
 ```
 
 A workbook can have several sheets, and the data need not start in cell A1, so you can name the sheet and the block of cells you want:
 
 ```{r}
-#| eval: false
-df <- read_excel(
-  here::here("data", "survey.xlsx"),
+read_excel(
+  "data/survey.xlsx",
   sheet = "raw_data",
-  range = "A1:F100",
+  range = "B1:C4",
   na = c("", "N/A")
 )
 ```
@@ -188,16 +243,15 @@ df <- read_excel(
 When you don't know the structure of an Excel file (and with Excel files, you often don't), list the sheet names first:
 
 ```{r}
-#| eval: false
-excel_sheets(here::here("data", "survey.xlsx"))
+excel_sheets("data/survey.xlsx")
 ```
 
 To read all sheets into a list of data frames:
 
 ```{r}
-#| eval: false
-path <- here::here("data", "survey.xlsx")
+path <- "data/survey.xlsx"
 all_sheets <- purrr::map(excel_sheets(path), \(s) read_excel(path, sheet = s))
+length(all_sheets)
 ```
 
 This uses `purrr::map()` to apply `read_excel()` to each sheet name, returning a list. The full treatment of `map()` comes in @sec-iteration-without-loops.
@@ -205,8 +259,7 @@ This uses `purrr::map()` to apply `read_excel()` to each sheet name, returning a
 For writing Excel files, `writexl::write_xlsx()` is lightweight and sufficient for most cases:
 
 ```{r}
-#| eval: false
-writexl::write_xlsx(df, here::here("output", "results.xlsx"))
+writexl::write_xlsx(df, "output/results.xlsx")
 ```
 
 ::: callout-tip
@@ -226,12 +279,13 @@ Excel is a fine data source. It is a terrible data format. Merge two cells in a 
 When data lives in a database, R connects to it through the DBI (Database Interface) package, and the pattern is always the same three steps: connect, query, disconnect.
 
 ```{r}
-#| eval: false
 library(DBI)
 
-con <- dbConnect(RSQLite::SQLite(), here::here("data", "example.sqlite"))
-result <- dbGetQuery(con, "SELECT * FROM measurements LIMIT 10")
+con <- dbConnect(RSQLite::SQLite(), "data/example.sqlite")
+result <- dbGetQuery(con, "SELECT * FROM measurements LIMIT 3")
 dbDisconnect(con)
+
+result
 ```
 
 This three-step shape works with every database DBI supports: PostgreSQL, MySQL, SQL Server, DuckDB, and others. The driver and connection details change, and so can the SQL (Structured Query Language) you write inside `dbGetQuery()`.
@@ -239,7 +293,6 @@ This three-step shape works with every database DBI supports: PostgreSQL, MySQL,
 SQLite is self-contained (one file, no server, no configuration) and therefore ideal for learning:
 
 ```{r}
-#| eval: false
 con <- dbConnect(RSQLite::SQLite(), ":memory:")
 dbWriteTable(con, "mtcars", mtcars)
 dbGetQuery(con, "SELECT mpg, cyl FROM mtcars WHERE cyl = 6")
@@ -249,22 +302,26 @@ dbDisconnect(con)
 DuckDB is the modern choice for local analytical work. It stores data in columns rather than rows, runs aggregations fast, and can read Parquet and CSV files directly without an import step:
 
 ```{r}
-#| eval: false
+#| message: false
 con <- dbConnect(duckdb::duckdb())
 result <- dbGetQuery(
-  con, "SELECT * FROM read_parquet(?)",
-  params = list(here::here("data", "big_table.parquet"))
+  con,
+  "SELECT species, COUNT(*) AS n
+   FROM read_parquet('data/penguins.parquet')
+   GROUP BY species ORDER BY n DESC"
 )
 dbDisconnect(con, shutdown = TRUE)
+
+result
 ```
 
 You can also skip the SQL. With the dbplyr package installed, dplyr verbs work on a database table, and R translates them into the right SQL dialect before sending the query:
 
 ```{r}
-#| eval: false
+#| message: false
 library(dplyr)
 
-con <- dbConnect(RSQLite::SQLite(), here::here("data", "example.sqlite"))
+con <- dbConnect(RSQLite::SQLite(), "data/example.sqlite")
 tbl(con, "measurements") |>
   filter(year > 2020) |>
   summarise(mean_value = mean(value, na.rm = TRUE)) |>
@@ -288,20 +345,19 @@ Databases solve the "too big" problem by moving computation to the data.
 `saveRDS()`\index{saveRDS()} and `readRDS()`\index{readRDS()} save an R object to disk\index{RDS} and read it back:
 
 ```{r}
-#| eval: false
-saveRDS(df, here::here("cache", "processed.rds"))
-df <- readRDS(here::here("cache", "processed.rds"))
+saveRDS(df, "cache/processed.rds")
+df <- readRDS("cache/processed.rds")
 ```
 
-RDS is fast, compact, and preserves R types exactly: factors, dates, attributes, nested lists. The catch is that it was designed for R. Excel can't read it, and the moment a collaborator opens Jupyter instead of RStudio, you need a different format. For data frames, Python's pyreadr package can read RDS files directly.
+RDS is fast, compact, and preserves R types exactly: factors, dates, attributes, nested lists. The catch is that it was designed for R. Excel can't read it, and Python needs an extra package, pyreadr, which reads data frames only.
 
 CSV is human-readable, which is wonderful for debugging and terrible for performance. A CSV stores one row after another, so reading a single column means scanning every row and throwing away the rest. Parquet divides the table into groups of rows and stores each column as its own contiguous block within each group:
 
 ```{r}
-#| eval: false
+#| message: false
 library(arrow)
-write_parquet(df, here::here("data", "measurements.parquet"))
-df <- read_parquet(here::here("data", "measurements.parquet"))
+write_parquet(df, "output/penguins.parquet")
+df <- read_parquet("output/penguins.parquet")
 ```
 
 A query that needs three columns of a fifty-column Parquet file reads only those three, and because similar values sit next to each other, the file compresses far better than the same table as CSV. For large tables, Parquet files are typically a fraction of the size of the equivalent CSV, and R, Python, Spark, DuckDB, and dozens of other tools read them.
@@ -309,9 +365,8 @@ A query that needs three columns of a fifty-column Parquet file reads only those
 Arrow's Feather format reads and writes faster than Parquet and produces larger files. It uses LZ4 compression by default when available. Use Parquet for storage and sharing; use Feather for speed-critical intermediate files where disk space is cheap:
 
 ```{r}
-#| eval: false
-write_feather(df, here::here("cache", "fast_cache.feather"))
-df <- read_feather(here::here("cache", "fast_cache.feather"))
+write_feather(df, "cache/fast_cache.feather")
+df <- read_feather("cache/fast_cache.feather")
 ```
 
 When to use what:
@@ -335,7 +390,7 @@ If your CSV takes more than a few seconds to read, switch to Parquet. You will w
 
 1. Save the `mtcars` data frame as CSV, RDS, and (if you have the `arrow` package) Parquet. Compare the file sizes with `file.size()`.
 2. Read each format back and compare the result to `mtcars` with `all.equal()`.
-3. Time reading the CSV and RDS versions with `system.time()`. Which is faster?
+3. Create a data frame with a million rows, such as `data.frame(id = 1:1e6, x = rnorm(1e6))`, and save it as CSV and RDS. Time reading each one with `system.time()`. Which is faster?
 
 
 ## Encodings {#sec-encodings}
@@ -348,12 +403,25 @@ UTF-8 is the modern standard, capable of representing every character in Unicode
 
 `readr::read_csv()` assumes UTF-8. Base R's `read.csv()` assumes your system's default encoding, which since R 4.2 is also UTF-8 on recent versions of Windows. The same CSV can load perfectly on a Mac and produce garbled text on an older Windows machine in the next room.
 
-When you encounter garbled text, specify the encoding explicitly:
+Here is a file written in Latin-1, read as if it were UTF-8:
 
 ```{r}
-#| eval: false
-df <- read_csv(
-  here::here("data", "european_data.csv"),
+#| message: false
+read_csv("data/european_data.csv")
+```
+
+`readr::guess_encoding()`\index{guess\_encoding()} looks at the bytes and suggests which encodings fit:
+
+```{r}
+guess_encoding("data/european_data.csv")
+```
+
+ISO-8859-1 is the official name of Latin-1. The confidence is a hint, so check the result by eye after you pass the encoding to the reader:
+
+```{r}
+#| message: false
+read_csv(
+  "data/european_data.csv",
   locale = locale(encoding = "latin1")
 )
 ```
@@ -361,8 +429,7 @@ df <- read_csv(
 For base R:
 
 ```{r}
-#| eval: false
-df <- read.csv(here::here("data", "european_data.csv"), fileEncoding = "latin1")
+df <- read.csv("data/european_data.csv", fileEncoding = "latin1")
 ```
 
 The BOM (byte order mark) is another common irritant. Excel sometimes prepends three invisible bytes to UTF-8 files as a signature, and `read_csv()` strips them automatically. If the mark turns up in the first column name in base R, use `fileEncoding = "UTF-8-BOM"` in `read.csv()`.
@@ -372,24 +439,10 @@ The BOM (byte order mark) is another common irritant. Excel sometimes prepends t
 Save everything as UTF-8. If you receive a file in a different encoding, convert it once, save the result, and never look back. Life is too short to debug the same encoding issue twice.
 :::
 
-You can check and convert encodings with base R:
-
-```{r}
-#| eval: false
-x <- "\xe9"
-Encoding(x) <- "latin1"
-
-# Check encoding of a string
-Encoding(x)
-
-# Convert from Latin-1 to UTF-8
-x_utf8 <- iconv(x, from = "latin1", to = "UTF-8")
-```
-
 Use `readr` (it assumes UTF-8), and when characters still come out wrong, pass the correct encoding explicitly. Encoding is one of the decisions someone made for you when the file was written, and you may only notice it when the file moves to a machine that made a different choice.
 
 
 ### Exercises {.unnumbered}
 
 1. Create a CSV file in a text editor with a non-ASCII character (an accented letter, an umlaut). Read it with `read_csv()`. Does it display correctly?
-2. What does `Encoding("hello")` return? What about `Encoding("\u00e9")`?
+2. Run `guess_encoding()` on `data/penguins.csv`, which contains only English letters. What does it answer, and why can it not tell UTF-8 from Latin-1 here?

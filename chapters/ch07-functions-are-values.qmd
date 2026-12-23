@@ -16,7 +16,7 @@ In @sec-functions-are-values, you saw that a function is a value\index{first-cla
 sapply(1:5, sqrt)
 ```
 
-`sqrt` has no parentheses. You are handing the function itself to `sapply`, which calls it five times, once per element. This is the same distinction from @sec-programs-and-proofs: `fact` is the definition (a rule), while `fact(n)` is the rule applied to an argument.
+`sqrt` has no parentheses. You are handing the function itself to `sapply`, which calls it five times, once per element. `sqrt` is the function, a value like any other (@sec-functions-are-values); `sqrt(4)` is a call, which gives you a number.
 
 A loop is still running inside `sapply`, but you never had to write it. You handed over the function and let `sapply` do the iterating.
 

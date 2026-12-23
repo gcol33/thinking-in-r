@@ -688,7 +688,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
 <li>Type <code>ggplot2::aes</code> at the console (no parentheses) and read the source. Where does it capture the user’s expressions? What function does it use?</li>
-<li>Print the S3 method for <code>+</code> on plot objects with <code>getS3method("+", "gg")</code>. What does <code>+</code> actually do to a ggplot object?</li>
+<li>When you write <code>p + layer</code>, ggplot2 calls its generic <code>update_ggplot()</code>. Print <code>ggplot2::update_ggplot</code> to list the kinds of object you can add to a plot. Which one handles <code>labs()</code>?</li>
 <li>Set <code>df &lt;- data.frame(x = c(3, 6, 5), y = 1:3)</code>. Compare <code>dplyr::filter(df, x &gt; 5)</code> to <code>df[df$x &gt; 5, ]</code>. What does dplyr’s version gain from NSE? What does it cost?</li>
 </ol>
 </section>

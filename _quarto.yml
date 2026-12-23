@@ -87,7 +87,11 @@ format:
       - top=0.75in
       - bottom=0.75in
     mainfont: "Latin Modern Roman"
+    mainfontfallback:
+      - "DejaVu Serif:"
     monofont: "Latin Modern Mono"
+    monofontfallback:
+      - "DejaVu Sans Mono:"
     monofontoptions:
       - Scale=0.85
     code-block-bg: "#f5f5f5"
