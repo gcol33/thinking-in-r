@@ -5,7 +5,7 @@
 source(here::here("_common.R"))
 ```
 
-Suppose you need twelve formatting functions: one for dollars, one for euros, one for percentages, one for each of nine other currencies your client cares about. You could write twelve functions by hand, each identical except for a prefix or suffix. Or you could write one function that manufactures the other twelve. You have already built one of these: `make_adder` returns a function that remembers `n`, and @sec-closures-and-scope explained why the memory holds, because the returned function is a closure over the environment it was made in.
+Suppose you need twelve formatting functions: one for dollars, one for euros, one for percentages, and nine more for the other currencies your client cares about. You could write twelve functions by hand, each identical except for a prefix or suffix. Or you could write one function that manufactures the other twelve. You have already built one of these: `make_adder` returns a function that remembers `n`, and @sec-closures-and-scope explained why the memory holds, because the returned function is a closure over the environment it was made in.
 
 
 ## The pattern {#sec-factory-pattern}
@@ -59,7 +59,7 @@ That returns 125, not 25. R evaluates an argument the first time it is used, whi
 
 Inside `power(exp)`, `exponent` is a promise holding the expression `exp`. Nothing in the factory body uses `exponent`, so the promise stays unevaluated, and by the time `sq(5)` finally needs it, `exp` in the calling environment has become 3. The factory captured a promise, not a value. This is the *lazy evaluation trap*\index{lazy evaluation trap}. Once R has evaluated `exp`, it stores the result in the promise, so changing `exp` again has no effect on `sq`.
 
-The loop version is worse:
+A `for` loop produces the same surprise for a different reason:
 
 ```{r}
 fns <- list()
@@ -72,7 +72,7 @@ fns[[2]](2)
 fns[[3]](2)
 ```
 
-All three return 8. By the time any of them is called, `i` is 3.
+All three return 8, and no promise is involved. The loop body has no environment of its own (@sec-loops), so all three functions look up the same `i` in the global environment, and after the loop `i` is 3.
 
 The fix for `power()` is `force()`\index{force()}:
 
@@ -92,7 +92,7 @@ exp <- 3
 sq(5)
 ```
 
-25, as expected. The loop version has no argument to force: all three functions share the single `i` in the global environment. `lapply()` sidesteps the problem:
+25, as expected. The loop has no argument to force. `lapply()` sidesteps the problem:
 
 ```{r}
 fns <- lapply(1:3, \(i) function(x) x ^ i)
@@ -143,7 +143,7 @@ pct <- make_formatter("", "%")
 
 ```{r}
 usd(42)
-pct(0.15)
+pct(15)
 ```
 
 A filter can carry its cutoff:
@@ -185,7 +185,7 @@ ggplot2 works the same way. `scale_color_brewer(palette = "Set1")` calls a facto
 ### Exercises {.unnumbered}
 
 1. Write a factory `between` that takes `low` and `high` and returns a function that keeps only elements of a vector that fall in the range `(low, high)`. Test it on `1:20` with bounds 5 and 15.
-2. Write a factory `make_counter` that returns a function with no arguments. Each time the returned function is called, it should return the next integer (1, 2, 3, ...). Hint: use `<<-` to modify a variable in the enclosing environment.
+2. Write a factory `make_limiter(max)` that returns a function with no arguments. The returned function gives `TRUE` the first `max` times it is called and `FALSE` afterwards. Hint: use `<<-` to modify a variable in the enclosing environment.
 
 
 ## Memoization {#sec-memoization}
@@ -249,14 +249,12 @@ careful_log(10)
 careful_log("a")
 ```
 
-`quietly()`\index{quietly()} captures messages, warnings, and output as list components instead of printing them:
+`safely()` catches errors only: `safe_log(-1)` still prints its warning, and `$error` is `NULL`. `quietly()`\index{quietly()} captures messages, warnings, and output as list components instead of printing them:
 
 ```{r}
 quiet_log <- quietly(log)
 quiet_log(-1)
 ```
-
-If you call `safe_log(-1)`, the warning still prints and `$error` is `NULL`.
 
 You can write your own operators just as easily:
 

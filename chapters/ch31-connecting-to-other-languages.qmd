@@ -12,9 +12,9 @@ Call `sum()` in R and you are calling C. Call `qr()` on a real matrix and by def
 
 ## Installing a compiler {#sec-compiler-setup}
 
-The examples in this chapter need a compiler, which R does not include. On Windows, install [Rtools](https://cran.r-project.org/bin/windows/Rtools/) in the version that matches your R. On macOS, run `xcode-select --install` in a terminal; the Fortran example also needs [GNU Fortran](https://mac.r-project.org/tools/). On Linux, install your distribution's build tools. The Rust examples need Rust itself, from [rustup.rs](https://rustup.rs).
+The examples in this chapter need a compiler, which R does not include. On Windows, install [Rtools](https://cran.r-project.org/bin/windows/Rtools/) in the version that matches your R. On macOS, run `xcode-select --install` in a terminal; the Fortran example also needs [GNU Fortran](https://mac.r-project.org/tools/). On Linux, install your distribution's build tools (`r-base-dev` on Debian and Ubuntu). The Rust examples need Rust itself, from [rustup.rs](https://rustup.rs); `rextendr::rust_sitrep()` reports what is still missing. The Python examples need a Python installation.
 
-To check the setup for C, C++, and Fortran, run `pkgbuild::has_build_tools(debug = TRUE)`.
+To check that a C compiler is found, run `pkgbuild::has_build_tools(debug = TRUE)`. The C++ and Fortran compilers are tested by the first example that uses them.
 
 
 ## C via `.Call()` {#sec-call-c}
@@ -25,8 +25,7 @@ A C function called through `.Call()` takes `SEXP`\index{SEXP!C level} arguments
 
 Here is a complete example: a C function that computes the sum of a vector of doubles.
 
-```{r}
-#| eval: false
+```c
 // sum_c.c
 #include <R.h>
 #include <Rinternals.h>
@@ -53,7 +52,7 @@ dyn.load(paste0("sum_c", .Platform$dynlib.ext))
 
 `R CMD SHLIB` invokes the system C compiler with the correct flags and include paths, `dyn.load()` loads the shared library into R's process, and `.Call()` dispatches to the function by name.
 
-Inside the function, `REAL(x)` gives you a C `double*` pointing to the doubles in `x`; `ScalarReal()` wraps a C double back into a SEXP. Because the function returns that new R object immediately, there is nothing to `PROTECT`. If you allocated a result vector via `allocVector(REALSXP, n)` and then allocated another R object, you would need to `PROTECT` the result and `UNPROTECT(1)` before returning.
+Inside the function, `REAL(x)` gives you a C `double*` pointing to the doubles in `x`; `ScalarReal()` wraps a C double back into a SEXP. `1:1000` is an integer vector, and `REAL()` accepts only doubles, hence the `as.numeric()` in the call. Because the function returns that new R object immediately, there is nothing to `PROTECT`. If you allocated a result vector via `allocVector(REALSXP, n)` and then allocated another R object, you would need to `PROTECT` the result and `UNPROTECT(1)` before returning.
 
 Getting that count wrong is the classic bug in hand-written extensions: one `PROTECT` too few and the collector frees your object mid-computation, one `UNPROTECT` too few and R warns of a stack imbalance. The higher-level interfaces exist to take this bookkeeping away, but the accessor macros underneath them are still worth knowing.
 
@@ -66,18 +65,17 @@ Writing raw C against R's API is rarely the right choice for new code. The reaso
 
 ### Exercises {.unnumbered}
 
-1. Write a C function that takes an integer vector and returns its maximum value. Compile it with `R CMD SHLIB`, load it, and test it from R. Use `INTEGER()` instead of `REAL()`.
+1. Write a C function that takes an integer vector and returns its maximum value. Compile it with `R CMD SHLIB`, load it, and test it from R. Use `INTEGER()` instead of `REAL()`, and return the result with `ScalarInteger()`.
 2. Modify the `sum_c` function to return a length-1 numeric vector allocated with `allocVector(REALSXP, 1)` instead of using `ScalarReal()`. Use `PROTECT` and `UNPROTECT`. Verify it produces the same result.
 
 
 ## C++ via Rcpp {#sec-rcpp}
 
-Rcpp\index{Rcpp (package)} wraps R's C API in C++ classes that manage type conversion and memory: no protection macros, no `SEXP` arithmetic, no accessor juggling. You write ordinary C++ and Rcpp generates the `.Call()` machinery underneath.
+Rcpp\index{Rcpp (package)} wraps R's C API in C++ classes that manage type conversion and memory: no protection macros, no `SEXP` handling, no accessor juggling. You write ordinary C++ and Rcpp generates the `.Call()` machinery underneath.
 
 The same sum function, rewritten:
 
-```{r}
-#| eval: false
+```cpp
 // sum_rcpp.cpp
 #include <Rcpp.h>
 using namespace Rcpp;
@@ -98,17 +96,16 @@ The `// [[Rcpp::export]]` attribute tells `Rcpp::sourceCpp()`\index{sourceCpp()}
 ```{r}
 #| eval: false
 Rcpp::sourceCpp("sum_rcpp.cpp")
-sum_rcpp(as.numeric(1:1000))
+sum_rcpp(1:1000)
 ```
 
-One function call compiles, links, and loads the function; the turnaround from edit to test is seconds. The convenience extends beyond compilation, too, because Rcpp handles type conversion on both sides of the boundary.
+One function call compiles, links, and loads the function; the turnaround from edit to test is seconds. The convenience extends beyond compilation, too, because Rcpp handles type conversion on both sides of the boundary: `1:1000` is an integer vector, and Rcpp turns it into doubles for you.
 
 Rcpp provides wrapper classes for all common R types: `NumericVector`\index{NumericVector}, `IntegerVector`\index{IntegerVector}, `CharacterVector`\index{CharacterVector}, `LogicalVector`, `List`, `DataFrame`, `NumericMatrix`. These proxy the underlying SEXP without copying when the types match, and return values are converted back to R objects automatically.
 
 Rcpp also mirrors R's vectorized functions in C++, a layer it calls *sugar*:
 
-```{r}
-#| eval: false
+```cpp
 #include <Rcpp.h>
 using namespace Rcpp;
 
@@ -127,8 +124,7 @@ Sugar covers `abs`, `sum`, `mean`, `min`, `max`, `ifelse`, `any`, `all`, `pow`, 
 
 For linear algebra, RcppArmadillo adds the Armadillo library:
 
-```{r}
-#| eval: false
+```cpp
 // [[Rcpp::depends(RcppArmadillo)]]
 #include <RcppArmadillo.h>
 
@@ -140,7 +136,7 @@ arma::vec solve_system(arma::mat A, arma::vec b) {
 
 Armadillo provides matrix decompositions (QR, singular value decomposition, Cholesky, eigenvalues), sparse matrix support, and an expression template engine that fuses operations to avoid storing intermediate matrices. If your bottleneck is linear algebra beyond what R's BLAS provides, RcppArmadillo is the natural tool.
 
-Rcpp pays off for tight loops over vector elements, element-wise operations that resist vectorization in R, recursive algorithms like tree traversal or dynamic programming, and anything that needs fine-grained control over iteration. It cannot speed up the I/O itself. If your code already calls optimized C, time it first: `sum()` is already C, and rewriting it in Rcpp need not make it faster.
+Rcpp pays off for tight loops over vector elements, element-wise operations that resist vectorization in R, recursive algorithms like tree traversal or dynamic programming, and anything that needs fine-grained control over iteration. It does not help when the time goes into reading and writing files. If your code already calls optimized C, time it first: `sum()` is already C, and rewriting it in Rcpp need not make it faster.
 
 ### Exercises {.unnumbered}
 
@@ -283,12 +279,11 @@ The model object lives in Python, but you interact with it from R using `$`. Pre
 
 ## Fortran {#sec-fortran}
 
-Every time you have used `lm()` to estimate coefficients, you have run Fortran code. `svd()` and `chol()` call LAPACK, and matrix multiplication (`%*%`) normally uses BLAS. The original routines were written in Fortran, a language that predates C by over a decade, and numerical analysts have been optimizing them for decades. Fortran is also the oldest language in R's foreign function toolkit. Its interface explains why R's numerical performance is competitive with "faster" languages: R does not do the numerical work itself.
+Every time you have used `lm()` to estimate coefficients, you have run Fortran code. `svd()` and `chol()` call LAPACK, and matrix multiplication (`%*%`) normally uses BLAS. The original routines were written in Fortran, a language that predates C by over a decade, and numerical analysts have been optimizing them for decades. Fortran is also the oldest language in R's foreign function toolkit.
 
 The `.Fortran()` interface passes R vectors to Fortran subroutines:
 
-```{r}
-#| eval: false
+```fortran
 ! dot_product.f90
 subroutine dotprod(x, y, n, result)
     implicit none
@@ -317,7 +312,7 @@ result$result
 #> [1] 130
 ```
 
-`.Fortran()` returns a list with all arguments, including outputs, and keeps the names you supplied. Copying shared input vectors can be wasteful for large data; the newer `.Call()` interface with C wrappers around Fortran code avoids the copies.
+`.Fortran()` hands the subroutine copies of the vectors you pass, and returns a list with all arguments, outputs included, under the names you supplied. For large data the copies are wasteful; the newer `.Call()` interface with C wrappers around Fortran code avoids the copies.
 
 You will rarely write new Fortran for R. The interface matters for two reasons: reading legacy code (many statistical packages on CRAN have Fortran backends dating to the 1990s), and understanding why R's numerical performance is strong despite its interpreted overhead. When someone says "R is slow," they are talking about R's interpreter loop, not the compiled Fortran that does the actual linear algebra.
 
@@ -336,11 +331,6 @@ If you have legacy Fortran, wrap it with `.Fortran()` or write a thin C wrapper 
 
 The ordering from @sec-optimization-checklist still applies: profile first, vectorize, pre-allocate, check the algorithm, switch engines (data.table, Arrow, DuckDB), then compiled code. Calling another language is a cost, one that adds build dependencies, complicates installation, and makes debugging harder. Pay that cost only when the benefit is clear.
 
-::: callout-tip
-## Opinion
-R was designed from the start to sit on top of compiled code. The foreign function interface is the architecture.
-:::
-
 
 ## Packages worth studying {#sec-ffi-packages}
 
@@ -356,7 +346,7 @@ The Python bridges include tensorflow and keras3, which use reticulate to call T
 
 The pattern across all of these is the same: R provides the user-facing API (function names, argument handling, documentation, S3 dispatch), while the backend provides the computation. The interface layer is thin.
 
-@sec-two-models described two traditions, Church's expressions and Turing's instructions. R descends from Church and calls into Turing's world every time it invokes C, Fortran, or Rust: you write the logic in R, composing functions, passing closures, piping transformations, and the inner loops run in a language that manipulates memory directly. `.Call()` is one way to cross the boundary between the two, and R was designed with that boundary in mind.
+@sec-two-models described two traditions, Church's expressions and Turing's instructions. R descends from Church and calls into Turing's world every time it invokes C, Fortran, or Rust: you write the logic in R, composing functions, passing closures, piping transformations, and the inner loops run in a language that manipulates memory directly. `.Call()` is one way to cross the boundary between the two.
 
 The next chapter turns from a single compiled function to a whole project: how R code, compiled or not, is packaged so that other people can install it.
 

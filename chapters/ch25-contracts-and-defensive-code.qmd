@@ -47,7 +47,7 @@ add_tax("42", 0.2)
 
 Check inputs at the boundary, where data enters your function, not in the guts where it is consumed. The principle is short: *fail fast, fail loud, fail clear*\index{defensive programming}.
 
-R has no static type declarations for function arguments. Every precondition you want enforced must be enforced by code you write. Every assumption is visible in the function body when you revisit it six months later. `if (!is.numeric(price)) stop(...)` is verbose, but it is also impossible to miss, and it forces the caller to deal with the problem before the bad value propagates through fifty lines of downstream code.
+R has no static type declarations for function arguments. Every precondition you want enforced must be enforced by code you write. What you get in return is that every assumption stands written in the function body. `if (!is.numeric(price)) stop(...)` is verbose, but it is also impossible to miss, and it forces the caller to deal with the problem before the bad value propagates through fifty lines of downstream code.
 
 ::: {.callout-note collapse="true"}
 ## Two missing checks
@@ -66,7 +66,7 @@ Under the Curry-Howard correspondence (@sec-curry-howard), types are proposition
 
 ## `stop()`, `warning()`, and `message()` {#sec-stop-warning-message}
 
-R gives you three signalling functions, each pitched at a different severity.
+R gives you three signaling functions, each pitched at a different severity.
 
 `stop("msg")` halts execution and signals an error\index{error}. Use it when the function cannot produce a correct result.
 
@@ -293,7 +293,7 @@ For package code with many validated arguments, `checkmate` pays for itself in r
 
 ## `tryCatch()` and error handling {#sec-trycatch}
 
-Most of the discussion so far has been about signalling your own errors. But sometimes the error comes from somewhere else: a file that doesn't exist, a web API that times out, a parsing function that chokes on malformed input. You need to *catch* those errors and decide what to do about them.
+Most of the discussion so far has been about signaling your own errors. But sometimes the error comes from somewhere else: a file that doesn't exist, a web API that times out, a parsing function that chokes on malformed input. You need to *catch* those errors and decide what to do about them.
 
 `tryCatch()`\index{tryCatch()} catches an error, warning, or message and runs a *handler*, a function you supply:
 
@@ -322,9 +322,9 @@ class(result)
 For functional programming, `purrr::safely()` wraps a function to make it error-tolerant. The wrapped function returns a list with `$result` and `$error`, designed for use with `map()` when applying a function that might fail on some elements:
 
 ```{r}
-safe_log <- purrr::safely(log)
-safe_log(10)
-safe_log("a")
+log_safely <- purrr::safely(log)
+log_safely(10)
+log_safely("a")
 ```
 
 `purrr::possibly()` is a variation: it returns a default value on failure instead of the `$result`/`$error` list.
@@ -428,7 +428,7 @@ my_plot <- function(data, type = "scatter") {
 
 Both reject `"pie"`. The first version also tells the caller what the options are, in the function signature, before anything goes wrong. In the second the choices are hidden inside the body, and the caller has to read the source to discover them.
 
-The same logic applies to defaults. If a function needs a file path to work, `path` gets no default; giving it `NULL` and checking for `NULL` inside the body is validation code that you can avoid when the caller omits the argument. An explicit `NULL` still needs a check. Optional arguments get sensible defaults. The data argument goes first, so the function works in a pipe (`data |> my_func()`), and the modifiers come after.
+The same logic applies to defaults. If a function needs a file path to work, give `path` no default. A caller who leaves it out then gets R's own error, `argument "path" is missing, with no default`, and you don't have to write a check for that case. Optional arguments get sensible defaults. The data argument goes first, so the function works in a pipe (`data |> my_func()`), and the modifiers come after.
 
 Use `...` sparingly. If you use it, document what it accepts and where it gets forwarded, because a misspelled argument name disappears into `...` without an error, and a call like `mean(c(1, NA), na.mr = TRUE)` returns `NA` without a warning.
 
@@ -438,7 +438,7 @@ This connects to @sec-s3-and-s7: S7 properties with type declarations are valida
 
 ::: callout-tip
 ## Opinion
-The best validation is the kind you don't have to write. A function with a clear signature, named options via `match.arg()`, and typed S7 properties catches most mistakes before any `if`/`stop` check runs. Design the interface right, and defensive code becomes a safety net instead of a load-bearing wall.
+The best validation is the kind you don't have to write. A function with a clear signature, named options via `match.arg()`, and typed S7 properties catches most mistakes before any `if`/`stop` check runs. Design the interface well, and few checks are left to write.
 :::
 
 

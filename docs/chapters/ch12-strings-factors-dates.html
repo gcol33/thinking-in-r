@@ -658,7 +658,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>You have a column of dates in three different formats, a species column that plots in the wrong order, and a free-text field full of trailing whitespace and inconsistent capitalization. The three sections are independent; skip to whichever one is causing you trouble right now.</p>
+<p>You have a column of dates in three different formats, a species column that plots in the wrong order, and a free-text field full of trailing whitespace and inconsistent capitalization. The three parts, on text, factors, and dates, are independent; skip to whichever one is causing you trouble right now.</p>
 <p>We will use the <code>penguins</code> dataset from <code>palmerpenguins</code> throughout. Load <code>palmerpenguins</code> and the three tidyverse packages now:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(palmerpenguins)</span>
@@ -930,7 +930,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
-<li>Write a regex that matches strings starting with “G” and ending with “o”. Test it on <code>c("Gentoo", "Galileo", "Go", "Gusto", "Goo")</code>.</li>
+<li>Write a regex that matches strings starting with “G” and ending with “o”. Test it on <code>c("Gentoo", "Galileo", "Go", "Gust", "Mango")</code>.</li>
 <li>Use <code>str_extract_all()</code> to pull all words (sequences of <code>\\w+</code>) from <code>"The quick brown fox"</code>.</li>
 <li>Use <code>str_detect()</code> and a regex to find which island names in <code>penguins$island</code> contain two consecutive vowels.</li>
 </ol>
@@ -954,7 +954,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p><code>typeof()</code> returns <code>"integer"</code>, and <code>unclass()</code> strips the shell to show what is stored: <code>2, 1, 1</code> with a lookup table, <code>1 = "female"</code> and <code>2 = "male"</code>, alphabetical by default. This is a factor. The labels in the lookup table are its <em>levels</em>.</p>
 <p>The lookup table saves memory. Ten thousand observations of three species are ten thousand integers and a three-entry table. A character vector stores ten thousand pointers to the three names, and in 64-bit R a pointer takes twice as much space as an integer.</p>
 <p>The declared levels are also a contract: if you create a factor with <code>factor(species, levels = c("Adelie", "Chinstrap", "Gentoo"))</code>, a typo such as <code>"adelie"</code> becomes <code>NA</code> instead of turning into a fourth species inside a model. Assign <code>"adelie"</code> to an element later and you get a warning as well as an <code>NA</code>.</p>
-<p>By default, <code>lm()</code> drops levels absent from the subset you happen to be fitting and uses the first remaining level as the reference group. For each of the others it builds a dummy variable, a column of ones for that group and zeros for the rest.</p>
+<p>Models read the levels too. <code>lm()</code> takes the first level as the reference group, the one all others are compared with, after dropping levels that have no rows in the data. For each of the others it builds a dummy variable, a column of ones for that group and zeros for the rest.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1001,21 +1001,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Order levels by frequency in the data</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">fct_infreq</span>(penguins<span class="sc">$</span>species) <span class="sc">|&gt;</span> <span class="fu">table</span>()</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="fu">fct_infreq</span>(penguins<span class="sc">$</span>species))</span>
 <span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie    Gentoo Chinstrap </span></span>
 <span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       152       124        68</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Collapse rare levels into "Other"</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">fct_lump_n</span>(penguins<span class="sc">$</span>species, <span class="at">n =</span> <span class="dv">2</span>) <span class="sc">|&gt;</span> <span class="fu">table</span>()</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="fu">fct_lump_n</span>(penguins<span class="sc">$</span>species, <span class="at">n =</span> <span class="dv">2</span>))</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Adelie Gentoo  Other </span></span>
 <span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    152    124     68</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Rename levels</span></span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">fct_recode</span>(penguins<span class="sc">$</span>species, <span class="at">AP =</span> <span class="st">"Adelie"</span>, <span class="at">GP =</span> <span class="st">"Gentoo"</span>, <span class="at">CP =</span> <span class="st">"Chinstrap"</span>) <span class="sc">|&gt;</span> <span class="fu">head</span>()</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">fct_recode</span>(penguins<span class="sc">$</span>species, <span class="at">AP =</span> <span class="st">"Adelie"</span>, <span class="at">GP =</span> <span class="st">"Gentoo"</span>, <span class="at">CP =</span> <span class="st">"Chinstrap"</span>))</span>
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] AP AP AP AP AP AP</span></span>
 <span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Levels: AP CP GP</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1023,11 +1023,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>penguins_clean <span class="ot">&lt;-</span> penguins[<span class="sc">!</span><span class="fu">is.na</span>(penguins<span class="sc">$</span>body_mass_g), ]</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>penguins_clean <span class="ot">&lt;-</span> penguins[<span class="sc">!</span><span class="fu">is.na</span>(penguins<span class="sc">$</span>bill_length_mm), ]</span>
 <span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins_clean, <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">fct_reorder</span>(species, body_mass_g, median), <span class="at">y =</span> body_mass_g)) <span class="sc">+</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins_clean, <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">fct_reorder</span>(species, bill_length_mm, median), <span class="at">y =</span> bill_length_mm)) <span class="sc">+</span></span>
 <span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>() <span class="sc">+</span></span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Species (ordered by median body mass)"</span>, <span class="at">y =</span> <span class="st">"Body mass (g)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Species (ordered by median bill length)"</span>, <span class="at">y =</span> <span class="st">"Bill length (mm)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -1036,7 +1036,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>Without <code>fct_reorder()</code>, species appear alphabetically: Adelie, Chinstrap, Gentoo. With it, they appear in order of median body mass, and the axis now carries information about the penguins instead of about the alphabet. Here the two orders happen to agree: Adelie and Chinstrap tie at 3,700 g and Gentoo comes last at 5,000 g.</p>
+<p>Without <code>fct_reorder()</code>, species appear alphabetically: Adelie, Chinstrap, Gentoo. With it, Gentoo moves to the middle, because its median bill (47.3 mm) is longer than the Adelie’s (38.8 mm) and shorter than the Chinstrap’s (49.6 mm).</p>
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">

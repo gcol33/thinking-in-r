@@ -29,18 +29,16 @@ When you call `print(x)`, R sees that `class(x)` is `"Date"`, looks for a functi
 head(methods(print), 10)
 ```
 
-This is *functional object-oriented programming* (OOP): methods belong to generics, not to classes\index{class}. You call `print(x)`, not `x.print()`. In Java, Python, or C++, you call a method on an object by writing `object.method()`. Most S3 generics dispatch on the first argument.
+In Java, Python, or C++, a method belongs to a class\index{class}, and you call it on an object: `object.method()`. In R the method belongs to the generic: you call `print(x)`, and `print` picks the method from the class of its first argument. This style is called *functional object-oriented programming* (OOP).
 
 Anyone can add a method for any class to any generic without modifying the class. Package A defines a class, package B defines a method for it, and package A need never know that package B exists.
 
 ![S3 dispatch: R constructs a method name from the generic and the class, then calls it if it exists.](../images/s3_dispatch.png){#fig-s3-dispatch width=100%}
 
-Dispatch is R picking *which* function to call, the same principle as "everything that happens is a function call" (@sec-operators-are-functions).
-
 ::: {.callout-note collapse="true"}
 ## The type-theory connection
 
-In S3 dispatch, the class attribute determines which method runs, and the same generic can run different code for different classes. This is *ad-hoc polymorphism* (different code for different types), as opposed to the *parametric polymorphism* of Hindley-Milner type systems, where the same code works for all types. R does not have parametric polymorphism in the formal sense, but `function(x) x` behaves parametrically: it returns its argument regardless of type. Even `length()` and `c()` are generics and can run different code for different classes.
+In S3 dispatch, the class attribute determines which method runs, and the same generic can run different code for different classes. This is *ad-hoc polymorphism* (different code for different types), as opposed to the *parametric polymorphism* of languages like Haskell and ML, where the same code works for all types. R does not have parametric polymorphism in the formal sense, but `function(x) x` behaves parametrically: it returns its argument regardless of type. Even `length()` and `c()` are generics and can run different code for different classes.
 
 S3 dispatch also connects to sum types. When you give an object a class, you are tagging it. `class(x) = "penguin"` says "this object is a penguin." The generic function then looks for a method for that class, much like *pattern matching* on a sum type in Haskell (`case x of`) or Rust (`match x`): inspect the tag, run the corresponding branch. R's mechanism is informal (a string attribute instead of a compiler-checked type). Unlike the factor levels in @sec-why-factors, the possible classes aren't listed in advance.
 
@@ -79,7 +77,7 @@ You can watch this happen with `sloop::s3_dispatch()`\index{sloop (package)}:
 sloop::s3_dispatch(greet(x))
 ```
 
-The `=>` arrow marks the method that `UseMethod()` would call. The `*` marks methods that exist but wouldn't be called. This is useful for debugging inheritance chains (more on that in @sec-s3-inheritance).
+The `=>` arrow marks the method that `UseMethod()` calls. A name without a mark, like `greet.default` here, is a method R would have tried next but that does not exist. A `*` marks a method that exists but is not the one called. This is useful for debugging inheritance chains (more on that in @sec-s3-inheritance).
 
 
 ### Exercises {.unnumbered}
@@ -186,17 +184,17 @@ Keep inheritance shallow. One or two levels is usually enough. Deep hierarchies 
 
 ## Why S3 works {#sec-why-s3-works}
 
-S3 is R's dominant OOP system. By the early 1990s, S (@sec-s-language) had grown a library of statistical models, and every one of them needed `print()`, `summary()`, and `plot()` to do something different. The solution its designers chose was a naming convention: attach a class string to any object, and let the generic function find the right method by pasting the generic name and the class name together. No class registry, no formal type hierarchy, no compiler checks. It arrived in 1992 as part of the third version of S, and the system has been called S3 ever since.
+S3 is R's dominant OOP system. By the early 1990s, S (@sec-s-language) had grown a library of statistical models, and every one of them needed `print()`, `summary()`, and `plot()` to do something different. The solution its designers chose was a naming convention: attach a class string to any object, and let the generic function find the right method by pasting the generic name and the class name together. No class registry, no formal type hierarchy, no compiler checks. It arrived in 1992 with the book *Statistical Models in S*, which extended the third version of S, and the system has been called S3 ever since.
 
 In 1998, John Chambers described S4, a formal OOP system, in *Programming with Data*. The Bioconductor project adopted S4 for its genomics infrastructure, but much of the R community kept using S3.
 
-A method for an existing generic can be added by anyone, in any package, without coordination, and that is what a decentralized ecosystem of 20,000+ CRAN packages needs. A class goes on a list in one line, and the first method can follow in the next.
+A method for an existing generic can be added by anyone, in any package, without coordination, and that is what a decentralized ecosystem of 20,000+ CRAN packages needs. One line turns a list into an object of a class, and the first method can follow in the next.
 
 In exchange, S3 enforces nothing: you can create a `"penguin"` with a numeric name or negative mass, unless you write the validator yourself.
 
 ::: callout-tip
 ## Opinion
-S3 works because R programmers are disciplined. Follow the constructor/validator/helper pattern and you get most of the safety of a formal system with none of the ceremony. Skip the pattern and you get bugs that hide until production.
+S3 works when the programmer is disciplined. Follow the constructor/validator/helper pattern and you get most of the safety of a formal system with none of the ceremony. Skip the pattern and you get bugs that hide until production.
 :::
 
 
@@ -225,7 +223,7 @@ describe(a)
 
 Slots are accessed with `@` instead of `$`. Validation can be built in via the `validity` argument to `setClass()`.
 
-S4's distinctive feature is *multiple dispatch*\index{multiple dispatch}: `setMethod("combine", c("Matrix", "vector"), ...)` registers a method for the types of *both* arguments. Most S3 generics dispatch on one argument. Operators such as `+` consider both arguments separately. S3 has no direct way to say "when type A meets type B, do C." Multiple dispatch is the more expressive of the two and the harder to reason about, since the method that runs depends on a combination of classes rather than one.
+S4's distinctive feature is *multiple dispatch*\index{multiple dispatch}: `setMethod("combine", c("Matrix", "vector"), ...)` registers a method for the types of *both* arguments. Most S3 generics dispatch on one argument. Operators such as `+` are a partial exception: R looks up a method for each of the two arguments, and uses it when only one lookup finds a method or both find the same one. S3 has no direct way to say "when type A meets type B, do C." Multiple dispatch is the more expressive of the two and the harder to reason about, since the method that runs depends on a combination of classes rather than one.
 
 S4 is used extensively in Bioconductor\index{Bioconductor} and in packages distributed with R, including Matrix and methods. This book does not teach S4 in depth. If you need it, you will know: Bioconductor work, formal class hierarchies, or extending packages that already use S4. For most R programming, S3 or S7 is the right choice.
 
@@ -236,7 +234,7 @@ S7\index{S7} is a CRAN package, designed by the R Consortium's Object-Oriented P
 
 Base R has been changing underneath it: R 4.3.0 added two generics, `nameOfClass()` and `chooseOpsMethod()`, through which `inherits()` and the operator group generics consult other object systems, and R 4.4.0 renamed the internal S4 object type to a general one. R's NEWS file credits Tomasz Kalinowski for the generics and the working group for the rename, all in support of "experimenting with alternative object systems".
 
-In S7, even the classes themselves are functions you call, compose, and pass around, the same primitive this book has been building on since @sec-first-function. The objects have typed properties and built-in validation, but the machinery that defines classes, creates generics, and dispatches methods is itself just functions. A class comes from `new_class()`\index{new\_class()}:
+In S7, even the classes themselves are functions you call and pass around, the same primitive this book has been building on since @sec-first-function. The objects have typed properties and built-in validation, but the machinery that defines classes, creates generics, and dispatches methods is itself just functions. A class comes from `new_class()`\index{new\_class()}:
 
 ```{r}
 library(S7)
@@ -263,7 +261,7 @@ p <- penguin(name = "Adelie", mass = 3750)
 p
 ```
 
-Properties\index{property} are typed and validated. You access them with `@`, like S4 slots, but the syntax is cleaner. `class_double` allows a vector of any length, so we still need the validator to check that there is exactly one mass and that it is positive and finite. The validator returns an error message string (or `NULL` if valid), rather than calling `stop()`.
+Properties\index{property} are typed and validated. You access them with `@`, like S4 slots. The types are strict: `mass = 3750L`, an integer, is rejected. `class_double` allows a vector of any length, so we still need the validator to check that there is exactly one mass and that it is positive and finite. The validator returns an error message string (or `NULL` if valid), rather than calling `stop()`.
 
 Generics and methods use `new_generic()`\index{new\_generic()} and `method()`:
 
@@ -309,6 +307,6 @@ For new code, use S7 if you want validated properties and formal structure. Use 
 
 ### Exercises {.unnumbered}
 
-1. Rewrite the `"book"` class from the earlier exercise as an S7 class with properties `title` (character), `pages` (integer), and `year` (integer). Add a validator that checks `pages > 0` and `year > 0`. (You will need the S7 package installed.)
+1. Rewrite the `"book"` class from the earlier exercise as an S7 class with properties `title` (character), `pages` (integer), and `year` (integer). Add a validator that checks `pages > 0` and `year > 0`. (Pass the integers as `300L`, with the `L`.)
 2. Create an S7 generic `describe` and a method for your `book` class that returns `"Title (Year, N pages)"`.
 3. Create a child class `"ebook"` with an additional `format` property (character, e.g. `"epub"` or `"pdf"`). Verify that the `describe` method is inherited.

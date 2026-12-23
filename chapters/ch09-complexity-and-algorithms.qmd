@@ -27,7 +27,7 @@ The constants still matter in practice (a factor of 10 is still a factor of 10).
 
 `length(x)` takes constant time on an ordinary vector, because R stores the length alongside the data. Indexing by position, `x[5]`, computes a memory offset and jumps to it. Operations like these are O(1)\index{O(1)}, constant time: the same cost regardless of input size. A less obvious O(1) operation, and a more interesting one, is hash table lookup on average (@sec-hash-tables).
 
-To find where 0.5 falls in a sorted vector, you can start by splitting the vector in half, deciding which half holds the answer, and repeating the process. On a million elements that takes about 20 comparisons and on a billion about 30. This is binary search\index{binary search}, and its cost is O(log n), logarithmic time, which grows so slowly it barely registers. Here $\log_2 n$ counts the halvings. In `findInterval(0.5, sorted_x)`, checking that `sorted_x` is sorted can itself take a full pass.
+To find where 0.5 falls in a sorted vector, you can start by splitting the vector in half, deciding which half holds the answer, and repeating the process. On a million elements that takes about 20 comparisons and on a billion about 30. This is binary search\index{binary search}, and its cost is O(log n), logarithmic time, which grows so slowly it barely registers. Here $\log_2 n$ counts the halvings. R's `findInterval(0.5, sorted_x)` does this search. It first checks that `sorted_x` really is sorted, which can take a full pass, so the logarithmic part pays off when you look up many values in one call.
 
 For an ordinary vector of measurements, `sum(x)` walks the entire vector, adding each element: one pass, n additions. `which(x > 0)` also examines every element, selecting those that match. These are O(n)\index{O(n)}, linear time, and linear is often the best you can do, because you need to at least *read* all the input.
 
@@ -64,7 +64,7 @@ A set of n elements has $2^n$ subsets, because each element can be either in or 
 
 ### How to tell empirically
 
-The simplest test: double n and see what happens to the time. If the time roughly doubles, that suggests linear growth. If it roughly quadruples, that suggests quadratic growth. Time repeated runs with `system.time()`. Try this with `sum(rnorm(n))` (linear) versus the `c()` growth loop (quadratic) for n = 1000, 2000, 5000, 10000. If the time is proportional to $n^p$, doubling n multiplies the time by $2^p$. A ratio near 2.8 when you double n suggests an exponent of 1.5, and in general a ratio of r gives an estimated exponent of `log2(r)`. You can also fit a log-log regression: plot log(time) against log(n), and the slope estimates the exponent directly.
+The simplest test: double n and see what happens to the time. If the time roughly doubles, that suggests linear growth. If it roughly quadruples, that suggests quadratic growth. Time repeated runs with `system.time()`. Try this with `sum(rnorm(n))` for n = 1e6, 2e6, 4e6, 8e6 (linear), and with the `c()` growth loop for n = 10000, 20000, 40000, 80000 (quadratic); the last one takes a few seconds. If the time is proportional to $n^p$, doubling n multiplies the time by $2^p$. A ratio near 2.8 when you double n suggests an exponent of 1.5, and in general a ratio of r gives an estimated exponent of `log2(r)`. You can also fit a log-log regression: plot log(time) against log(n), and the slope estimates the exponent directly.
 
 ### Exercises {.unnumbered}
 
@@ -94,7 +94,7 @@ simple_hash("alpha", 10)
 
 Each name now maps to a slot between 1 and 10. `%%` gives the remainder after division. To store `"beta" = 2`, compute `simple_hash("beta", 10)` and put the value in that slot; to look it up later, compute the same hash, jump directly to that slot, and check the name before reading the value. A function that turns a key (here, a name) into a slot number this way is a *hash function*\index{hash table}, and it converts a search problem into an arithmetic problem.
 
-In a list, `slots[[i]]` selects one slot, which can hold both a name and a value.
+We need a container whose slots can each hold a name together with a value, and in R that is a list (@sec-lists covers lists in full). `vector("list", 10)` makes a list of ten empty slots, each holding `NULL`. `slots[[i]]` reads or replaces slot `i`, and `list(key = "beta", value = 2)` packs a name and a value into one object.
 
 ```{r}
 # Build a hash table by hand
@@ -131,7 +131,7 @@ simple_hash("ab", 10)
 simple_hash("ba", 10)
 ```
 
-Both land in slot 6, along with `"gamma"`. When two different keys land on one slot we have a *collision*, and `simple_hash` invites them, since any two strings with the same character-code sum collide. Our `insert()` would overwrite the first entry. The standard fix is *chaining*: each slot stores a list of key-value pairs, and lookup hashes to the slot, then scans the short list:
+Both land in slot 6, along with `"gamma"`. When two different keys land on one slot we have a *collision*, and `simple_hash` invites them, since any two strings with the same character-code sum collide. Our `insert()` would overwrite the first entry. The standard fix is *chaining*: each slot stores a list of key-value pairs, and lookup hashes to the slot, then scans the short list. In `insert_chain()`, `c()` adds one entry to the end of that list, and the extra `list()` around the entry keeps it in one piece:
 
 ```{r}
 # A hash table with chaining
@@ -159,7 +159,7 @@ lookup_chain(slots2, "beta", 10)
 lookup_chain(slots2, "missing", 10)
 ```
 
-In the worst case, every key hashes to the same slot, the chain has n entries, and lookup degrades to O(n). With n keys and n slots, the average chain length is 1 even then, because all the other slots are empty. A good hash function spreads the keys evenly enough to keep the expected lookup time O(1).
+In the worst case, every key hashes to the same slot: that chain has n entries, and lookup degrades to O(n). A good hash function spreads the keys evenly, so the chain you land in is short and the expected lookup time stays O(1).
 
 R uses exactly this mechanism for the environments that hold many names. The global environment, package namespaces, and environments you make with `new.env()` by default use hash tables mapping names to values, so when you write `e$beta`, R hashes the string `"beta"`, jumps to the right slot, and returns the value. A function's execution environment, which usually holds a handful of names, generally uses a plain list of bindings that R scans in order.
 
@@ -183,7 +183,7 @@ With a fixed number of slots, the chains get longer and lookup degrades toward O
 
 1. Find two keys other than `"ab"` and `"ba"` that collide under `simple_hash` with 10 slots. Insert both into `slots2` with `insert_chain()` and confirm that `lookup_chain()` still returns the right value for each.
 2. Our hand-built hash table has a fixed number of slots. What happens as you insert many more keys than slots? How does the average chain length change?
-3. Use `system.time()` to compare `x %in% y` versus a loop with `any(y == x[i])` for `x <- sample(1e6)` and `y <- sample(1e4)`. The first builds a hash table; the second does linear scans.
+3. Use `system.time()` to compare `x %in% y` versus a loop with `any(y == x[i])` for `x <- sample(1e6)` and `y <- sample(1e4)`. The first builds a hash table; the second does linear scans and takes a while.
 
 
 ## Space complexity {#sec-space-complexity}
@@ -259,7 +259,7 @@ Same ten million integers, and the shuffled copy takes about sixty thousand time
 
 ::: {.callout-note collapse="true"}
 ## Kolmogorov complexity
-The compact sequence is a small case of a general idea: the amount of information in an object is the length in bits of the shortest program in a fixed universal language that produces it. `rep(1, 1e6)` is a million elements that a few bytes describe. Even `rnorm(1e6)` is reproducible with a fixed seed in the same R session. The length of the shortest such program is called Kolmogorov complexity. It is uncomputable in general (a consequence of the halting problem in @sec-halting-problem), and a compressed file together with its decompressor gives an upper bound.
+The compact sequence is a small case of a general idea: the amount of information in an object is the length in bits of the shortest program in a fixed universal language that produces it. `rep(1, 1e6)` is a million elements that a few bytes describe. Even the million random-looking numbers from `set.seed(1); rnorm(1e6)` have a short description: that line of code. The length of the shortest such program is called Kolmogorov complexity. It is uncomputable in general (a consequence of the halting problem in @sec-halting-problem), and a compressed file together with its decompressor gives an upper bound.
 :::
 
 ### Exercises {.unnumbered}
@@ -300,11 +300,11 @@ grep("item_5", x)
 grep("item_5", x, fixed = TRUE)
 ```
 
-For repeated matching against the same pattern, pass all the strings in one call to `stringi::stri_detect_regex(x, "item_5")`.
+`grepl()` takes the whole vector in one call. Calling it once per string inside a loop repeats the setup work for the pattern every time.
 
 ### Exercises {.unnumbered}
 
-1. You need to check whether each element of a vector `x` (length 1 million) appears in a lookup table `y` (length 100). Compare `x %in% y` with a loop using `any(y == x[i])`. What are their complexities?
+1. `x` has a million elements and `y` has a hundred. What is the complexity of `x %in% y`, and of `y %in% x`? Which vector does the lookup table hold in each case?
 2. Why can `anyDuplicated(x)` stop sooner than `length(unique(x)) < length(x)`? (Hint: `anyDuplicated()` returns the position of the first duplicate.)
 3. You have a sorted numeric vector of length 10 million. You need to find where 1000 query values fall. Compare `findInterval(queries, sorted_vec)` with `match(queries, sorted_vec)`. Which is appropriate here, and why?
 
@@ -315,9 +315,9 @@ Everything above assumes the problem *can* be solved, that some algorithm exists
 
 ### The halting problem {#sec-halting-problem}
 
-Between 1874 and 1889, Georg Cantor showed that some infinite sets are larger than others, Gottlob Frege wrote down a formal logic, and Giuseppe Peano reduced arithmetic to five axioms. Every time someone asked "can we make this rigorous?" the answer had been yes.
+Between 1874 and 1889, Georg Cantor showed that some infinite sets are larger than others, Gottlob Frege wrote down a formal logic, and Giuseppe Peano gave axioms for arithmetic. One part of mathematics after another was being put on a formal footing.
 
-David Hilbert had watched this happen for thirty years, and in 1928 he and Wilhelm Ackermann posed the *Entscheidungsproblem*\index{Entscheidungsproblem}, the decision problem. Could you build a mechanical procedure that takes any statement of formal logic and tells you whether it follows from the axioms? If such a procedure existed, every conjecture you could write down in that logic could be settled by turning a crank.
+In 1928 David Hilbert and Wilhelm Ackermann posed the *Entscheidungsproblem*\index{Entscheidungsproblem}, the decision problem. Could you build a mechanical procedure that takes any statement of formal logic and tells you whether it follows from the axioms? If such a procedure existed, every conjecture you could write down in that logic could be settled by turning a crank.
 
 In 1936 Alan Turing, the twenty-three-year-old mathematician whose tape machine we met in @sec-turing, showed that it does not exist. In the form we use today, his argument says that no algorithm can decide, for an arbitrary program and input, whether that program will eventually halt or run forever\index{halting problem}.
 
@@ -410,7 +410,7 @@ The class **P** contains yes-or-no problems solvable in polynomial time, meaning
 
 Every problem in P is also in NP, since you can always check the answer by solving the problem. Whether P = NP\index{P vs NP} is still open. If P ≠ NP, some problems are fundamentally harder to solve than to check.
 
-The subset sum problem makes the gap concrete. Given a set of integers, does any subset sum to a target value? Verifying a proposed subset is O(n), just add the numbers. Finding one by brute force can mean checking all $2^n$ subsets. Each bit of `i - 1` tells us whether to include one element. For non-negative integers we can also try taking the largest remaining value that fits:
+The subset sum problem makes the gap concrete. Given a set of integers, does any subset sum to a target value? Verifying a proposed subset is O(n), just add the numbers. Finding one by brute force can mean checking all $2^n$ subsets. The function below counts from 0 to $2^n - 1$. Written in binary, each of these numbers has n bits, and bit k says whether element k is in the subset; `intToBits()` returns those bits. For non-negative integers we can also try taking the largest remaining value that fits:
 
 ```{r}
 #| eval: false

@@ -92,7 +92,7 @@ devtools::test()        # run all tests (Ctrl+Shift+T)
 devtools::check()       # run R CMD check (Ctrl+Shift+E)
 ```
 
-`load_all()` sources every file in `R/`, makes even the internal functions available by default, and simulates a fresh install without installing anything, so the cycle becomes: edit a function, hit `Ctrl+Shift+L`, try it, repeat. Editing the source files leaves the installed package alone; `load_all()` lets you try each change, and installing freezes the result. Without it, you would rebuild and reinstall the whole package after every change.
+`load_all()` sources every file in `R/`, makes even the internal functions available by default, and simulates a fresh install without installing anything, so the cycle becomes: edit a function, hit `Ctrl+Shift+L`, try it, repeat. Without it, you would rebuild and reinstall the whole package after every change.
 
 The `usethis::use_*()` functions handle setup tasks:
 
@@ -150,7 +150,7 @@ Markdown in roxygen is enabled by adding `Roxygen: list(markdown = TRUE)` to `DE
 
 ::: callout-tip
 ## Opinion
-Document the "why", not just the "what". `@param x A numeric vector` tells me the type. `@param x Body mass in grams; must be positive` tells me how to use it.
+Document what an argument means as well as its type. `@param x A numeric vector` tells me the type. `@param x Body mass in grams; must be positive` tells me how to use it.
 :::
 
 A common pattern in real packages is documenting multiple related functions on the same help page using `@rdname`:
@@ -237,7 +237,7 @@ test_that("bmi rejects invalid input", {
 })
 ```
 
-`expect_equal()` compares with a tolerance, which is what you want for floating-point results; `expect_identical()` compares exactly and suits integers, strings, and logicals. `expect_true()` and `expect_false()` check a condition, `expect_error()`, `expect_warning()`, and `expect_message()` check that a condition is signalled, and `expect_length()` and `expect_named()` check shape. For output that is hard to specify by hand, `expect_snapshot()` records it once and compares later runs against the stored copy.
+`expect_equal()` compares with a tolerance, which is what you want for floating-point results; `expect_identical()` compares exactly and suits integers, strings, and logicals. `expect_true()` and `expect_false()` check a condition, `expect_error()`, `expect_warning()`, and `expect_message()` check that a condition is signaled, and `expect_length()` and `expect_named()` check shape. For output that is hard to specify by hand, `expect_snapshot()` records it once and compares later runs against the stored copy.
 
 `devtools::test()` runs all tests. `devtools::test_active_file()` runs the tests for the file you are editing.
 
@@ -312,7 +312,7 @@ The YAML header is boilerplate; the content is yours. Both code blocks here use 
 devtools::check()
 ```
 
-Each finding comes back at one of three levels. An ERROR means something is broken and must be fixed. A WARNING means something is wrong; CRAN normally expects a clean check, and you should fix it anyway. A NOTE means something is unusual: fix it if you can, explain it if you cannot. The goal is 0 errors, 0 warnings, 0 notes. The strictness reflects the cost of breakage on CRAN, where about 22,800 active packages (September 2025) depend on each other.
+Each finding comes back at one of three levels. An ERROR means something is broken and must be fixed. A WARNING means something is wrong; fix it even if you never submit to CRAN, which normally expects a clean check. A NOTE means something is unusual: fix it if you can, explain it if you cannot. The goal is 0 errors, 0 warnings, 0 notes. The strictness reflects the cost of breakage on CRAN, where thousands of packages depend on each other.
 
 "Undocumented arguments" means a `@param` tag is missing. "Undefined global functions or variables" usually means you called a function from another package without `::`; write `dplyr::filter()` or add `@importFrom dplyr filter`.
 

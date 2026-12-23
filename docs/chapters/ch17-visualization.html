@@ -669,7 +669,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;     penguins, penguins_raw</span></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>This ggplot2 call needs three things:</p>
+<p>A ggplot2 call is built from three things:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins, <span class="fu">aes</span>(<span class="at">x =</span> bill_length_mm, <span class="at">y =</span> body_mass_g)) <span class="sc">+</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -683,7 +683,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><code>ggplot()</code> takes the data and sets up the coordinate system, <code>aes()</code> maps bill length to the x-axis and body mass to the y-axis, and <code>geom_point()</code> draws one point per row with both measurements. The <code>+</code> adds the geom as a layer. Those three pieces, the data, an <em>aesthetic mapping</em> and a <em>geom</em>, are enough for most plots.</p>
 <p>Four more refine them when the defaults fall short: a <em>stat</em> transforms the data before drawing (a histogram counts before it draws bars), <em>scales</em> decide how data values become colors, sizes and axis positions, <em>facets</em> split one plot into panels, and a <em>theme</em> styles everything that is not data.</p>
-<p>This way of describing a plot comes from a 1999 book, <em>The Grammar of Graphics</em>, in which the statistician Leland Wilkinson argued that a plot is a mapping from data to visual properties, drawn by geometric objects in a coordinate system, and that “bar chart” or “scatterplot” are names for particular choices. Hadley Wickham turned the argument into software in 2005, and ggplot2 is the result: plots built by composing those independent components.</p>
+<p>This way of describing a plot comes from a 1999 book, <em>The Grammar of Graphics</em>, in which the statistician Leland Wilkinson argued that a plot is a mapping from data to visual properties, drawn by geometric objects in a coordinate system, and that “bar chart” or “scatterplot” are names for particular choices. Hadley Wickham began turning the argument into software in 2005, and ggplot2, released in 2007, is the result: plots built by composing those independent components.</p>
 </section>
 <section id="sec-aesthetics" class="level2" data-number="17.2">
 <h2 data-number="17.2" class="anchored" data-anchor-id="sec-aesthetics"><span class="header-section-number">17.2</span> Aesthetics: data to visuals</h2>
@@ -959,7 +959,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Always label your axes with units. A plot with <code>bill_length_mm</code> on the axis is a working draft; a plot with “Bill length (mm)” is communication. The difference is thirty seconds of typing and the entirety of your audience’s comprehension.</p>
+<p>Always label your axes with units. A plot with <code>bill_length_mm</code> on the axis is a working draft; a plot with “Bill length (mm)” is communication. It takes thirty seconds of typing, and the reader no longer has to decode a column name.</p>
 </div>
 </div>
 <section id="exercises-2" class="level3 unnumbered">
@@ -1000,9 +1000,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>By default, all panels share the same axis scales. You can free them with <code>scales = "free_y"</code> or <code>scales = "free"</code>, but use this cautiously: free scales make comparison across panels harder, which is the whole point of small multiples in the first place. With <code>facet_grid()</code>, panels in the same column still share an x-axis and panels in the same row share a y-axis.</p>
+<p>By default, all panels share the same axis scales. You can free them with <code>scales = "free_y"</code> or <code>scales = "free"</code>, but use this cautiously: free scales make it harder to compare panels, and comparing panels is the reason to draw small multiples. With <code>facet_grid()</code>, panels in the same column still share an x-axis and panels in the same row share a y-axis.</p>
 <p>Facet when the groups would overlap too much for color to separate them, or when you want each group’s pattern to stand on its own without visual interference. Color works when groups are few, visually separable, and you want to see them in the same coordinate space.</p>
-<p>Either way, one <code>facet_wrap()</code> call produces every panel with shared axes, where a loop or copy-paste would have built the same plot three times.</p>
+<p>When you do facet, one <code>facet_wrap()</code> call produces every panel with shared axes, where a loop or copy-paste would have built the same plot three times.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -1092,7 +1092,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>The pipe feeds data into <code>ggplot()</code>, and after that <code>+</code> composes the layers. Each line adds one component, so you can read the full specification top to bottom. Most plots follow that shape: start with the data, pipe it through whatever filtering or summarising it needs, hand it to <code>ggplot()</code> with the aesthetic mappings, add geoms, then refine with scales, facets, labels, and a theme. Each step is independent: swap <code>geom_point()</code> for <code>geom_jitter()</code> and nothing else in the specification changes.</p>
+<p>The pipe feeds data into <code>ggplot()</code>, and after that <code>+</code> composes the layers. Each line adds one component, so you can read the full specification top to bottom. Most plots follow that shape: start with the data, pipe it through whatever filtering or summarizing it needs, hand it to <code>ggplot()</code> with the aesthetic mappings, add geoms, then refine with scales, facets, labels, and a theme. Each step is independent: swap <code>geom_point()</code> for <code>geom_jitter()</code> and nothing else in the specification changes.</p>
 <p>Base R’s <code>plot()</code>, <code>barplot()</code>, and <code>hist()</code> are self-contained functions, each with its own parameter names and its own assumptions about data shape. Adding a fitted line to a scatterplot means calling <code>abline()</code> after <code>plot()</code>, a second function that depends on the first having already drawn to the graphics device. There is no plot object to inspect or modify; the drawing has already happened. In ggplot2 each layer is an independent object, and adding one to a plot with <code>+</code> produces a new plot object you can store, modify, and pass around before anything touches the screen. The result is a value you can pass to the next call, just as in a pipe chain (<a href="ch15-pipes-and-composition.html" class="quarto-xref"><span>Chapter 15</span></a>).</p>
 <p>When the plot object is finally drawn, ggplot2 applies scale transformations before the stat runs. A histogram counts observations on the transformed scale. If you add <code>scale_x_log10()</code> to the example above, ggplot2 fits body mass against the logarithm of bill length.</p>
 <p>Mapping <code>species</code> to color divides the data into groups, so <code>geom_smooth()</code> fits a separate line for each species in each panel. After fitting the lines, ggplot2 works out the final axis ranges and assigns colors and line types. The coordinate system determines where the points and lines go in each panel, and the geoms draw them. Each step takes a data structure and returns one, so the whole thing is function composition.</p>
@@ -1126,7 +1126,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="sec-common-mistakes" class="level2" data-number="17.8">
 <h2 data-number="17.8" class="anchored" data-anchor-id="sec-common-mistakes"><span class="header-section-number">17.8</span> Common mistakes</h2>
 <p>A variable inside <code>aes()</code> creates a mapping; a value outside <code>aes()</code> sets a constant. If your legend looks unexpected, check which side of <code>aes()</code> your arguments are on (<a href="#sec-aesthetics" class="quarto-xref"><span>Section 17.2</span></a>).</p>
-<p>The pipe feeds data into <code>ggplot()</code>, but after that first call every addition uses <code>+</code>. Writing <code>|&gt;</code> where <code>+</code> belongs trips up every beginner exactly once, and ggplot2 now recognises the slip: the error says that <code>mapping</code> must be created by <code>aes()</code> and asks whether you used <code>|&gt;</code> instead of <code>+</code>. ggplot2 uses <code>+</code> partly for historical reasons (it predates magrittr by seven years and the native pipe by fourteen) and partly because the two operators mean different things: the pipe passes data through a sequence of transformations, while <code>+</code> accumulates structure into one object.</p>
+<p>The pipe feeds data into <code>ggplot()</code>, but after that first call every addition uses <code>+</code>. Writing <code>|&gt;</code> where <code>+</code> belongs trips up every beginner exactly once, and ggplot2 now recognizes the slip: the error says that <code>mapping</code> must be created by <code>aes()</code> and asks whether you used <code>|&gt;</code> instead of <code>+</code>. ggplot2 uses <code>+</code> partly for historical reasons (it predates magrittr by seven years and the native pipe by fourteen) and partly because the two operators mean different things: the pipe passes data through a sequence of transformations, while <code>+</code> accumulates structure into one object.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Wrong</span></span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(penguins, <span class="fu">aes</span>(<span class="at">x =</span> bill_length_mm, <span class="at">y =</span> body_mass_g)) <span class="sc">|&gt;</span></span>

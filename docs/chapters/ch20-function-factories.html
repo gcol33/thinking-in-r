@@ -650,7 +650,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>Suppose you need twelve formatting functions: one for dollars, one for euros, one for percentages, one for each of nine other currencies your client cares about. You could write twelve functions by hand, each identical except for a prefix or suffix. Or you could write one function that manufactures the other twelve. You have already built one of these: <code>make_adder</code> returns a function that remembers <code>n</code>, and <a href="ch18-closures-and-scope.html" class="quarto-xref"><span>Chapter 18</span></a> explained why the memory holds, because the returned function is a closure over the environment it was made in.</p>
+<p>Suppose you need twelve formatting functions: one for dollars, one for euros, one for percentages, and nine more for the other currencies your client cares about. You could write twelve functions by hand, each identical except for a prefix or suffix. Or you could write one function that manufactures the other twelve. You have already built one of these: <code>make_adder</code> returns a function that remembers <code>n</code>, and <a href="ch18-closures-and-scope.html" class="quarto-xref"><span>Chapter 18</span></a> explained why the memory holds, because the returned function is a closure over the environment it was made in.</p>
 <section id="sec-factory-pattern" class="level2" data-number="20.1">
 <h2 data-number="20.1" class="anchored" data-anchor-id="sec-factory-pattern"><span class="header-section-number">20.1</span> The pattern</h2>
 <p>Start with one that raises numbers to a power:</p>
@@ -707,7 +707,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>That returns 125, not 25. R evaluates an argument the first time it is used, which can be long after the call, and until then it stores the unevaluated expression in an object called a <em>promise</em> (<a href="ch23-lazy-evaluation.html#sec-promises" class="quarto-xref"><span>Section 23.1</span></a> has the full mechanism).</p>
 <p>Inside <code>power(exp)</code>, <code>exponent</code> is a promise holding the expression <code>exp</code>. Nothing in the factory body uses <code>exponent</code>, so the promise stays unevaluated, and by the time <code>sq(5)</code> finally needs it, <code>exp</code> in the calling environment has become 3. The factory captured a promise, not a value. This is the <em>lazy evaluation trap</em>. Once R has evaluated <code>exp</code>, it stores the result in the promise, so changing <code>exp</code> again has no effect on <code>sq</code>.</p>
-<p>The loop version is worse:</p>
+<p>A <code>for</code> loop produces the same surprise for a different reason:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fns <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>) {</span>
@@ -721,7 +721,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>fns[[<span class="dv">3</span>]](<span class="dv">2</span>)</span>
 <span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 8</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>All three return 8. By the time any of them is called, <code>i</code> is 3.</p>
+<p>All three return 8, and no promise is involved. The loop body has no environment of its own (<a href="ch08-logic-control-flow.html#sec-loops" class="quarto-xref"><span>Section 8.7</span></a>), so all three functions look up the same <code>i</code> in the global environment, and after the loop <code>i</code> is 3.</p>
 <p>The fix for <code>power()</code> is <code>force()</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>power <span class="ot">&lt;-</span> <span class="cf">function</span>(exponent) {</span>
@@ -737,7 +737,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sq</span>(<span class="dv">5</span>)</span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 25</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>25, as expected. The loop version has no argument to force: all three functions share the single <code>i</code> in the global environment. <code>lapply()</code> sidesteps the problem:</p>
+<p>25, as expected. The loop has no argument to force. <code>lapply()</code> sidesteps the problem:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>fns <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, \(i) <span class="cf">function</span>(x) x <span class="sc">^</span> i)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -792,8 +792,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">usd</span>(<span class="dv">42</span>)</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "$42"</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">pct</span>(<span class="fl">0.15</span>)</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "0.15%"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">pct</span>(<span class="dv">15</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "15%"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A filter can carry its cutoff:</p>
 <div class="cell">
@@ -831,7 +831,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
 <li>Write a factory <code>between</code> that takes <code>low</code> and <code>high</code> and returns a function that keeps only elements of a vector that fall in the range <code>(low, high)</code>. Test it on <code>1:20</code> with bounds 5 and 15.</li>
-<li>Write a factory <code>make_counter</code> that returns a function with no arguments. Each time the returned function is called, it should return the next integer (1, 2, 3, …). Hint: use <code>&lt;&lt;-</code> to modify a variable in the enclosing environment.</li>
+<li>Write a factory <code>make_limiter(max)</code> that returns a function with no arguments. The returned function gives <code>TRUE</code> the first <code>max</code> times it is called and <code>FALSE</code> afterwards. Hint: use <code>&lt;&lt;-</code> to modify a variable in the enclosing environment.</li>
 </ol>
 </section>
 </section>
@@ -851,10 +851,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">system.time</span>(<span class="fu">fast_square</span>(<span class="dv">10</span>))</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    user  system elapsed </span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    0.00    0.00    1.03</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    0.00    0.00    1.01</span></span>
 <span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="fu">system.time</span>(<span class="fu">fast_square</span>(<span class="dv">10</span>))</span>
 <span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    user  system elapsed </span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    0.01    0.00    0.00</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    0.00    0.00    0.02</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The first call takes about a second. The second is instant: <code>memoise()</code> remembered the argument and returned the result from its <em>cache</em> of stored values without running the body. Wrapping a function so that it caches its results this way is <em>memoization</em>. <code>forget()</code> clears the cache:</p>
 <div class="cell">
@@ -900,7 +900,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="fu">careful_log</span>(<span class="st">"a"</span>)</span>
 <span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>quietly()</code> captures messages, warnings, and output as list components instead of printing them:</p>
+<p><code>safely()</code> catches errors only: <code>safe_log(-1)</code> still prints its warning, and <code>$error</code> is <code>NULL</code>. <code>quietly()</code> captures messages, warnings, and output as list components instead of printing them:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>quiet_log <span class="ot">&lt;-</span> <span class="fu">quietly</span>(log)</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">quiet_log</span>(<span class="sc">-</span><span class="dv">1</span>)</span>
@@ -916,7 +916,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; $messages</span></span>
 <span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; character(0)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>If you call <code>safe_log(-1)</code>, the warning still prints and <code>$error</code> is <code>NULL</code>.</p>
 <p>You can write your own operators just as easily:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>with_logging <span class="ot">&lt;-</span> <span class="cf">function</span>(f) {</span>

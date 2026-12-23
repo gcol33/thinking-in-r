@@ -632,8 +632,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul class="collapse">
   <li><a href="#exercises-4" id="toc-exercises-4" class="nav-link" data-scroll-target="#exercises-4">Exercises</a></li>
   </ul></li>
-  <li><a href="#sec-reproducibility-stack" id="toc-sec-reproducibility-stack" class="nav-link" data-scroll-target="#sec-reproducibility-stack"><span class="header-section-number">33.8</span> The reproducibility stack</a></li>
-  <li><a href="#sec-nix-docker" id="toc-sec-nix-docker" class="nav-link" data-scroll-target="#sec-nix-docker"><span class="header-section-number">33.9</span> Beyond renv: full-stack reproducibility</a></li>
+  <li><a href="#sec-nix-docker" id="toc-sec-nix-docker" class="nav-link" data-scroll-target="#sec-nix-docker"><span class="header-section-number">33.8</span> Beyond renv: full-stack reproducibility</a></li>
+  <li><a href="#sec-reproducibility-stack" id="toc-sec-reproducibility-stack" class="nav-link" data-scroll-target="#sec-reproducibility-stack"><span class="header-section-number">33.9</span> The reproducibility stack</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/gcol33/thinking-in-r/edit/main/chapters/ch33-reproducibility-and-workflow.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/gcol33/thinking-in-r/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -660,13 +660,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>You finished an analysis six months ago, and now a reviewer wants you to re-run it with one variable removed. You open the project, hit “Source,” and nothing works: a package updated, a file path points to a folder that no longer exists, and you cannot remember whether you were supposed to run the cleaning script before or after the script that fills in missing values. The analysis produced correct results once. It will never produce them again.</p>
+<p>You finished an analysis six months ago, and now a reviewer wants you to re-run it with one variable removed. You open the project, hit “Source,” and nothing works: a package updated, a file path points to a folder that no longer exists, and you cannot remember whether you were supposed to run the cleaning script before or after the script that fills in missing values. The analysis produced correct results once, and you can no longer get them back.</p>
 <p>Five tools prevent this: <code>here</code>, <code>renv</code>, Quarto, <code>targets</code>, and Git.</p>
 <section id="sec-what-reproducibility-means" class="level2" data-number="33.1">
 <h2 data-number="33.1" class="anchored" data-anchor-id="sec-what-reproducibility-means"><span class="header-section-number">33.1</span> What reproducibility means</h2>
 <p>Same code plus same data should equal the same results. That is reproducibility, and if you squint, it looks like referential transparency at the project level: the analysis is an expression, and if it is reproducible you can replace it with its value, the results, without changing the rest of the calculation. A non-reproducible analysis can behave like a function that depends on state you never declared.</p>
-<p>Replicability asks a bigger question: same research question, new data, similar conclusions. Reproducibility is the lower bar, and many analyses fail it anyway. When <em>Nature</em> surveyed 1,576 researchers in 2016, more than 70% had tried and failed to reproduce another scientist’s experiment, and more than half had failed to reproduce their own.</p>
-<p>In 2022, Ana Trisovic and colleagues took more than 9,000 R files from over 2,000 replication datasets deposited at Harvard Dataverse between 2010 and 2020 and ran them. In their abstract they report that 74% failed to run without error, and 56% still failed after automated cleaning of the most common problems.</p>
+<p>Replicability asks a bigger question: same research question, new data, similar conclusions. It often fails: when <em>Nature</em> surveyed 1,576 researchers in 2016, more than 70% had tried and failed to repeat another scientist’s experiment, and more than half had failed to repeat their own.</p>
+<p>Reproducibility is the lower bar, and many analyses fail it too. In 2022, Ana Trisovic and colleagues took more than 9,000 R files from over 2,000 replication datasets deposited at Harvard Dataverse between 2010 and 2020 and ran them. In their abstract they report that 74% failed to run without error, and 56% still failed after automated cleaning of the most common problems.</p>
 <p>The state that never gets declared is the same handful of things every time: a file path hardcoded to <code>"C:/Users/me/Desktop/data.csv"</code>, a package version nobody recorded (dplyr 1.0 behaves differently from dplyr 1.1), a manual step between scripts (“run this, then open Excel, then paste the table”), a random seed never set, and outputs stored apart from the code that produced them. Do not rely on discipline (“I will remember to run script 3 first”); build a system that makes the wrong thing hard.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -689,7 +689,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Works regardless of where the script lives in the project</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"penguins.csv"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>here::here()</code> returns an absolute path on the fly, something like <code>"C:/analysis/data/penguins.csv"</code>, but you never type that path yourself. When you load <code>here</code>, it searches upward from the working directory for the project root (a directory containing an <code>.Rproj</code> file, <code>.here</code>, or <code>.git</code>) and builds every path relative to it, so the same line works on any OS (forward slashes on Windows too), from any subdirectory, in Quarto documents, in test files, and in interactive sessions. It even works when you <code>source()</code> a script from a different directory within the project, because it looks for the root, not for the script’s location.</p>
+<p>The result could be <code>"C:/analysis/data/penguins.csv"</code>: <code>here::here()</code> returns an absolute path, but you never type it yourself. When you load <code>here</code>, it searches upward from the working directory for the project root (a directory containing an <code>.Rproj</code> file, <code>.here</code>, or <code>.git</code>) and builds every path relative to it, so the same line works on any OS (forward slashes on Windows too), from any subdirectory, in Quarto documents, in test files, and in interactive sessions. It even works when you <code>source()</code> a script from a different directory within the project, because it looks for the root, not for the script’s location.</p>
 <p>Hardcoded absolute paths in <code>setwd()</code> or <code>source()</code> tie the code to one computer and one person’s folder layout; a <code>source("C:/Users/me/Desktop/functions.R")</code> line breaks on a machine without that path. A clean project layout looks like this:</p>
 <pre><code>my_analysis/
 ├── my_analysis.Rproj
@@ -734,7 +734,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><code>init()</code> gives the project a private library, so its package versions are separate from every other project on your machine. <code>snapshot()</code> writes <code>renv.lock</code>, a JSON file listing the R version and, by default, the exact versions of the packages used in the project and their dependencies. <code>restore()</code> reads that file and installs those versions, so a collaborator who opens a copy of the project and runs <code>renv::restore()</code> gets the same packages you used.</p>
 <p>The workflow: <code>init()</code> once, <code>snapshot()</code> after adding or updating packages you use, commit <code>renv.lock</code>, <code>.Rprofile</code>, <code>renv/activate.R</code>, and <code>renv/settings.json</code> to Git. That is all. Switching between projects that use renv needs nothing special: each project has its own library, and renv activates it when you open the project. Packages installed in one project are invisible to another, so updating a package for one analysis cannot break a different one.</p>
-<p>renv does not install R itself. If the R version matters, document it, or pin it with Docker or Nix (<a href="#sec-nix-docker" class="quarto-xref"><span>Section 33.9</span></a>). The <code>renv/library/</code> directory, which holds the installed packages, is normally git-ignored.</p>
+<p>renv does not install R itself. If the R version matters, document it, or pin it with Docker or Nix (<a href="#sec-nix-docker" class="quarto-xref"><span>Section 33.8</span></a>). The <code>renv/library/</code> directory, which holds the installed packages, is normally git-ignored.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -745,14 +745,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p><code>renv.lock</code> is boring. That is the point. Boring is reproducible.</p>
+<p><code>renv.lock</code> is a boring file, and it should stay one: let <code>renv::snapshot()</code> write it, and never edit it by hand.</p>
 </div>
 </div>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
 <li>Run <code>renv::init()</code> in a project. Install a package with <code>install.packages()</code> and save a script that loads it with <code>library()</code>. Run <code>renv::snapshot()</code>. Open <code>renv.lock</code> and find the package and its version number.</li>
-<li>Delete the package from your project library (simulate a fresh machine). Run <code>renv::restore()</code>. Verify the package is back.</li>
+<li>Delete the package from your project library with <code>remove.packages()</code> (simulate a fresh machine). Run <code>renv::restore()</code>. Verify the package is back.</li>
 <li>Open <code>renv.lock</code> in a text editor. What information does it store besides package names and versions?</li>
 </ol>
 </section>
@@ -776,11 +776,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>()</span>
 <span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>No separate script that makes the figures, no separate Word document that describes them. If the data changes, re-render and the figures update. To render the document, run from the terminal:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>quarto render analysis.qmd           <span class="co"># defaults to the format in the YAML header</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>quarto render analysis.qmd <span class="sc">--</span>to pdf  <span class="co"># override the output format</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>quarto render analysis.qmd <span class="sc">--</span>to docx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render analysis.qmd           <span class="co"># defaults to the format in the YAML header</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render analysis.qmd <span class="at">--to</span> pdf  <span class="co"># override the output format</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render analysis.qmd <span class="at">--to</span> docx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The <code>format</code> field in the YAML header sets the default (html, pdf, docx, revealjs for slides), and the <code>--to</code> flag overrides it. HTML needs no extra software. PDF requires a LaTeX installation; <code>quarto install tinytex</code> handles that. Word output produces a <code>.docx</code> that collaborators who do not use R can read and comment on. In RStudio, the “Render” button (Ctrl+Shift+K) does the same thing without the terminal.</p>
 <p>Quarto is the successor to R Markdown, and if you know one you mostly know the other. Quarto takes chunk options from <code>#|</code> lines or the chunk header, runs Python, Julia, and Observable alongside R, and has better defaults for academic output (cross-references, citations, callouts).</p>
 <div class="callout callout-style-simple callout-note callout-titled">
@@ -851,15 +849,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># _targets.R</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(targets)</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/functions.R"</span>)</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="fu">tar_option_set</span>(<span class="at">packages =</span> <span class="fu">c</span>(<span class="st">"dplyr"</span>, <span class="st">"ggplot2"</span>))</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="fu">list</span>(</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(csv_file, here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"penguins.csv"</span>), <span class="at">format =</span> <span class="st">"file"</span>),</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(raw_data, <span class="fu">read.csv</span>(csv_file)),</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(clean_data, <span class="fu">clean_penguins</span>(raw_data)),</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(model, <span class="fu">lm</span>(body_mass_g <span class="sc">~</span> species, <span class="at">data =</span> clean_data)),</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(fig, <span class="fu">plot_results</span>(model), <span class="at">format =</span> <span class="st">"file"</span>)</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">list</span>(</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(csv_file, here<span class="sc">::</span><span class="fu">here</span>(<span class="st">"data"</span>, <span class="st">"penguins.csv"</span>), <span class="at">format =</span> <span class="st">"file"</span>),</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(raw_data, <span class="fu">read.csv</span>(csv_file)),</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(clean_data, <span class="fu">clean_penguins</span>(raw_data)),</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(model, <span class="fu">lm</span>(body_mass_g <span class="sc">~</span> species, <span class="at">data =</span> clean_data)),</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tar_target</span>(fig, <span class="fu">plot_results</span>(model), <span class="at">format =</span> <span class="st">"file"</span>)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>With <code>format = "file"</code>, <code>targets</code> tracks changes to the file at the returned path. Editing <code>penguins.csv</code> makes <code>targets</code> read it again.</p>
 <p>In the console, load <code>targets</code> with <code>library(targets)</code>. <code>tar_make()</code> runs the pipeline. <code>tar_read(model)</code> retrieves a cached result. With <code>visNetwork</code> installed, <code>tar_visnetwork()</code> draws the dependency graph, with up-to-date targets in green, outdated ones in blue, and errored ones in red, which makes a stuck pipeline far easier to debug than a folder of numbered scripts.</p>
@@ -895,28 +892,24 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="the-daily-workflow" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="the-daily-workflow">The daily workflow</h3>
 <p>Git has many commands. Here are six for a project connected to GitHub:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>git status                              <span class="co"># what has changed?</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>git add file.R                          <span class="co"># stage a file for the next commit</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>git commit <span class="sc">-</span>m <span class="st">"Add bootstrap analysis"</span>  <span class="co"># record the snapshot</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>git log <span class="sc">--</span>oneline                       <span class="co"># see recent history</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>git diff                                <span class="co"># see unstaged changes line by line</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>git push                                <span class="co"># send commits to GitHub</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status                              <span class="co"># what has changed?</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add file.R                          <span class="co"># stage a file for the next commit</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">"Add bootstrap analysis"</span>  <span class="co"># record the snapshot</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> log <span class="at">--oneline</span>                       <span class="co"># see recent history</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff                                <span class="co"># see unstaged changes line by line</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push                                <span class="co"># send commits to GitHub</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The mental model: you make changes to files, <code>git add</code> selects which changes to include in the next snapshot, <code>git commit</code> takes the snapshot with a message, and <code>git push</code> sends it to a remote server. <code>git pull</code> does the reverse, fetching commits from the remote and incorporating them into your local copy.</p>
 <p>RStudio has a built-in Git pane that shows modified files, lets you stage changes, write commit messages, and push to GitHub without touching the terminal. For initial setup, <code>usethis::use_git()</code> initializes a repository, and <code>usethis::use_github()</code> creates a remote on GitHub and pushes your code in one step.</p>
 </section>
 <section id="branching" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="branching">Branching</h3>
 <p>Branches let you try something without risking the main line of work:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>git branch try<span class="sc">-</span>new<span class="sc">-</span>model     <span class="co"># create a branch</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>git checkout try<span class="sc">-</span>new<span class="sc">-</span>model   <span class="co"># switch to it</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> branch try-new-model     <span class="co"># create a branch</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout try-new-model   <span class="co"># switch to it</span></span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"># ... make changes, commit ...</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>git checkout main            <span class="co"># switch back</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>git merge try<span class="sc">-</span>new<span class="sc">-</span>model      <span class="co"># incorporate the branch's changes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>If the experiment works, merge it; if it does not, delete the branch. Until you merge, the main branch is untouched.</p>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout main            <span class="co"># switch back</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> merge try-new-model      <span class="co"># incorporate the branch's changes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>If the experiment works, merge it; if it does not, delete the branch with <code>git branch -D try-new-model</code>. Until you merge, the main branch is untouched.</p>
 </section>
 <section id="what-belongs-in-git" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="what-belongs-in-git">What belongs in Git</h3>
@@ -936,7 +929,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="commit-messages" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="commit-messages">Commit messages</h3>
 <p>Write commit messages that describe <em>why</em> you changed something, not <em>what</em> you changed. Git already records every added and deleted line; your message adds the reasoning that the diff cannot show.</p>
-<p>Good: “Remove species interaction term (Akaike information criterion higher by 4.2).” Bad: “Update analysis.R.” Good: “Fix off-by-one in bootstrap loop causing n+1 resamples.” Bad: “Bug fix.”</p>
+<ul>
+<li>Good: “Remove species interaction term (Akaike information criterion higher by 4.2).”</li>
+<li>Bad: “Update analysis.R.”</li>
+<li>Good: “Fix off-by-one in bootstrap loop causing n+1 resamples.”</li>
+<li>Bad: “Bug fix.”</li>
+</ul>
 <p>Your future self will search through <code>git log</code> when something breaks, and those messages are the only documentation of your decision-making process.</p>
 </section>
 <section id="going-further" class="level3 unnumbered">
@@ -953,7 +951,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 49 65 25 74 18</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Without <code>set.seed()</code>, runs usually produce different numbers. With it, the same seed produces the same sequence for the same generator and calls. Place it at the top of your script or Quarto document; the specific number does not matter (42, 123, 2024, anything), but it must be fixed and documented.</p>
-<p>One subtlety: R 3.6.0 changed how <code>sample()</code> draws from the generator, so the example above gives a different result under R 3.5 with the same seed. To reproduce the old sequence, ask for the old method with <code>set.seed(42, sample.kind = "Rounding")</code>, and record the R version next to the seed in any case. R warns that this method can give some values a better chance of being drawn than others.</p>
+<p>One subtlety: R 3.6.0 changed how <code>sample()</code> draws from the generator, so the example above gives a different result under R 3.5 with the same seed. To reproduce the old sequence, ask for the old method with <code>set.seed(42, sample.kind = "Rounding")</code>; R warns that this method can give some values a better chance of being drawn than others. Record the R version next to the seed in any case.</p>
 <p>At the end of reports, record your environment:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span>
@@ -969,8 +967,36 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ol>
 </section>
 </section>
-<section id="sec-reproducibility-stack" class="level2" data-number="33.8">
-<h2 data-number="33.8" class="anchored" data-anchor-id="sec-reproducibility-stack"><span class="header-section-number">33.8</span> The reproducibility stack</h2>
+<section id="sec-nix-docker" class="level2" data-number="33.8">
+<h2 data-number="33.8" class="anchored" data-anchor-id="sec-nix-docker"><span class="header-section-number">33.8</span> Beyond renv: full-stack reproducibility</h2>
+<p><code>renv</code> captures R package versions. It does not install R itself, system libraries (libcurl, libxml2), or the C compiler that built them. When your code depends on any of these (and spatial code, for instance, often depends on GDAL, the Geospatial Data Abstraction Library), <code>renv</code> alone leaves a gap.</p>
+<p>Docker fills it by bundling R, system libraries, packages, and your code into an image you run as a container. The Rocker project (rocker-project.org) provides pre-built R images:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode dockerfile code-with-copy"><code class="sourceCode dockerfile"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Dockerfile</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> rocker/r-ver:4.4.0</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">install2.r</span> dplyr ggplot2</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="kw">WORKDIR</span> /analysis</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> . .</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="kw">CMD</span> [<span class="st">"Rscript"</span>, <span class="st">"analysis/main.R"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>A Dockerfile is a recipe for building an image. If you rebuild the image later, even the <code>4.4.0</code> tag can point to an updated base image. Build once and reuse that image on compatible machines. The trade-off is complexity: Docker adds a layer of tooling (images, containers, registries) that takes time to learn.</p>
+<p>Nix, a package manager, treats every package as a pure function from its inputs (source code, dependencies, compiler flags) to its output (the built artifact). The aim is a deterministic output for fixed inputs, the same referential transparency that makes pure functions predictable in R.</p>
+<p>The <code>rix</code> R package makes Nix accessible from R. Try this in a fresh directory, since <code>rix</code> writes its own <code>.Rprofile</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rix)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rix</span>(</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">r_ver =</span> <span class="st">"4.4.0"</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">r_pkgs =</span> <span class="fu">c</span>(<span class="st">"dplyr"</span>, <span class="st">"ggplot2"</span>, <span class="st">"palmerpenguins"</span>),</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">system_pkgs =</span> <span class="cn">NULL</span>,</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">ide =</span> <span class="st">"none"</span>,</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">project_path =</span> <span class="st">"."</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>This generates a <code>default.nix</code> file that pins the following: R version, package versions, system libraries, even the C compiler. Run <code>nix-build</code> to build the environment and <code>nix-shell</code> to work in it. With <code>ide = "rstudio"</code>, RStudio is installed inside the environment too; on macOS that needs R 4.4.3 or later.</p>
+<p>Nix has a steep learning curve and runs natively on Linux and macOS (Windows needs the Windows Subsystem for Linux, WSL); Docker is more widely used and runs on all three platforms.</p>
+<p>For most R users, <code>renv</code> is sufficient. Add Docker or Nix when your results depend on system-level components, when you need to reproduce an environment across operating systems, or when a collaborator reports “it doesn’t work on my machine” and the problem turns out to be something no R package can fix.</p>
+</section>
+<section id="sec-reproducibility-stack" class="level2" data-number="33.9">
+<h2 data-number="33.9" class="anchored" data-anchor-id="sec-reproducibility-stack"><span class="header-section-number">33.9</span> The reproducibility stack</h2>
 <p>An RStudio project with <code>here</code> costs nothing and belongs in everything, and Git belongs in anything that outlives a one-off exploration. The other layers arrive with the project’s needs, and one more sits beneath all of them: Docker or Nix, which pin R itself and the system libraries.</p>
 <table class="caption-top table">
 <thead>
@@ -1007,36 +1033,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p>Each layer solves one failure mode.</p>
-</section>
-<section id="sec-nix-docker" class="level2" data-number="33.9">
-<h2 data-number="33.9" class="anchored" data-anchor-id="sec-nix-docker"><span class="header-section-number">33.9</span> Beyond renv: full-stack reproducibility</h2>
-<p><code>renv</code> captures R package versions. It does not install R itself, system libraries (libcurl, libxml2), or the C compiler that built them. When your code depends on any of these (and spatial code, for instance, often depends on GDAL, the Geospatial Data Abstraction Library), <code>renv</code> alone leaves a gap.</p>
-<p>Docker fills it by bundling R, system libraries, packages, and your code into an image you run as a container. The Rocker project (rocker-project.org) provides pre-built R images:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Dockerfile</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>FROM rocker<span class="sc">/</span>r<span class="sc">-</span>ver<span class="sc">:</span><span class="dv">4</span>.<span class="fl">4.0</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>RUN install2.r dplyr ggplot2</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>WORKDIR <span class="sc">/</span>analysis</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>COPY . .</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>CMD [<span class="st">"Rscript"</span>, <span class="st">"analysis/main.R"</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>A Dockerfile is a recipe for building an image. If you rebuild the image later, even the <code>4.4.0</code> tag can point to an updated base image. Build once and reuse that image on compatible machines. The trade-off is complexity: Docker adds a layer of tooling (images, containers, registries) that takes time to learn.</p>
-<p>Nix, a package manager, treats every package as a pure function from its inputs (source code, dependencies, compiler flags) to its output (the built artifact). The aim is a deterministic output for fixed inputs, the same referential transparency that makes pure functions predictable in R.</p>
-<p>The <code>rix</code> R package makes Nix accessible from R. Try this in a fresh directory, since <code>rix</code> writes its own <code>.Rprofile</code>:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rix)</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="fu">rix</span>(</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">r_ver =</span> <span class="st">"4.4.0"</span>,</span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">r_pkgs =</span> <span class="fu">c</span>(<span class="st">"dplyr"</span>, <span class="st">"ggplot2"</span>, <span class="st">"palmerpenguins"</span>),</span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">system_pkgs =</span> <span class="cn">NULL</span>,</span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">ide =</span> <span class="st">"rstudio"</span>,</span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">project_path =</span> <span class="st">"."</span></span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>This generates a <code>default.nix</code> file that pins the following: R version, package versions, system libraries, even the C compiler. Run <code>nix-build</code> to build the environment and <code>nix-shell</code> to work in it.</p>
-<p>Nix has a steep learning curve and runs natively on Linux and macOS (Windows needs the Windows Subsystem for Linux, WSL); Docker is more widely used and runs on all three platforms. On macOS, the RStudio option in <code>rix</code> requires R 4.4.3 or later, so for R 4.4.0 use <code>ide = "none"</code>.</p>
-<p>For most R users, <code>renv</code> is sufficient. Add Docker or Nix when your results depend on system-level components, when you need to reproduce an environment across operating systems, or when a collaborator reports “it doesn’t work on my machine” and the problem turns out to be something no R package can fix.</p>
 
 
 </section>

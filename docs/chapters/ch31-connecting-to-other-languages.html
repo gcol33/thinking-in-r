@@ -683,29 +683,27 @@ window.Quarto = {
 <p><a href="ch28-performance.html#sec-compiled-code" class="quarto-xref"><span>Section 28.6</span></a> covered when compiled code is worth the trouble; here the question is how, starting with the interface that underlies Rcpp and extendr.</p>
 <section id="sec-compiler-setup" class="level2" data-number="31.1">
 <h2 data-number="31.1" class="anchored" data-anchor-id="sec-compiler-setup"><span class="header-section-number">31.1</span> Installing a compiler</h2>
-<p>The examples in this chapter need a compiler, which R does not include. On Windows, install <a href="https://cran.r-project.org/bin/windows/Rtools/">Rtools</a> in the version that matches your R. On macOS, run <code>xcode-select --install</code> in a terminal; the Fortran example also needs <a href="https://mac.r-project.org/tools/">GNU Fortran</a>. On Linux, install your distribution’s build tools. The Rust examples need Rust itself, from <a href="https://rustup.rs">rustup.rs</a>.</p>
-<p>To check the setup for C, C++, and Fortran, run <code>pkgbuild::has_build_tools(debug = TRUE)</code>.</p>
+<p>The examples in this chapter need a compiler, which R does not include. On Windows, install <a href="https://cran.r-project.org/bin/windows/Rtools/">Rtools</a> in the version that matches your R. On macOS, run <code>xcode-select --install</code> in a terminal; the Fortran example also needs <a href="https://mac.r-project.org/tools/">GNU Fortran</a>. On Linux, install your distribution’s build tools (<code>r-base-dev</code> on Debian and Ubuntu). The Rust examples need Rust itself, from <a href="https://rustup.rs">rustup.rs</a>; <code>rextendr::rust_sitrep()</code> reports what is still missing. The Python examples need a Python installation.</p>
+<p>To check that a C compiler is found, run <code>pkgbuild::has_build_tools(debug = TRUE)</code>. The C++ and Fortran compilers are tested by the first example that uses them.</p>
 </section>
 <section id="sec-call-c" class="level2" data-number="31.2">
 <h2 data-number="31.2" class="anchored" data-anchor-id="sec-call-c"><span class="header-section-number">31.2</span> C via <code>.Call()</code></h2>
 <p><code>.Call()</code> is one of R’s native foreign function interfaces, the third of the three roads in <a href="ch29-r-internals.html#sec-three-roads" class="quarto-xref"><span>Section 29.10</span></a>. When Rcpp generates a wrapper or extendr produces a binding, what R loads and dispatches is a <code>.Call()</code> entry point.</p>
 <p>A C function called through <code>.Call()</code> takes <code>SEXP</code> arguments and returns a <code>SEXP</code>. A <code>SEXP</code> is a pointer to an R object. If the function allocates an R object and needs to keep it across another allocation, the first object has to be shielded from the garbage collector with <code>PROTECT</code> and released with <code>UNPROTECT</code> before returning (<a href="ch29-r-internals.html#sec-gc" class="quarto-xref"><span>Section 29.6</span></a>).</p>
 <p>Here is a complete example: a C function that computes the sum of a vector of doubles.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="sc">/</span><span class="er">/</span> sum_c.c</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">#include &lt;R.h&gt;</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">#include &lt;Rinternals.h&gt;</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode c code-with-copy"><code class="sourceCode c"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// sum_c.c</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;R.h&gt;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;Rinternals.h&gt;</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>SEXP <span class="fu">sum_c</span>(SEXP x) {</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    int n <span class="ot">=</span> <span class="fu">length</span>(x);</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    double <span class="sc">*</span>px <span class="ot">=</span> <span class="fu">REAL</span>(x);</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    double total <span class="ot">=</span> <span class="fl">0.0</span>;</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (int <span class="at">i =</span> <span class="dv">0</span>; i <span class="sc">&lt;</span> n; i<span class="sc">++</span>) {</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        total <span class="sc">+</span><span class="er">=</span> px[i];</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    return <span class="fu">ScalarReal</span>(total);</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>SEXP sum_c<span class="op">(</span>SEXP x<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> n <span class="op">=</span> length<span class="op">(</span>x<span class="op">);</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> <span class="op">*</span>px <span class="op">=</span> REAL<span class="op">(</span>x<span class="op">);</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> total <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> n<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        total <span class="op">+=</span> px<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> ScalarReal<span class="op">(</span>total<span class="op">);</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Compile and load it from R:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">system</span>(<span class="st">"R CMD SHLIB sum_c.c"</span>)</span>
@@ -713,7 +711,7 @@ window.Quarto = {
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">.Call</span>(<span class="st">"sum_c"</span>, <span class="fu">as.numeric</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">1000</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>R CMD SHLIB</code> invokes the system C compiler with the correct flags and include paths, <code>dyn.load()</code> loads the shared library into R’s process, and <code>.Call()</code> dispatches to the function by name.</p>
-<p>Inside the function, <code>REAL(x)</code> gives you a C <code>double*</code> pointing to the doubles in <code>x</code>; <code>ScalarReal()</code> wraps a C double back into a SEXP. Because the function returns that new R object immediately, there is nothing to <code>PROTECT</code>. If you allocated a result vector via <code>allocVector(REALSXP, n)</code> and then allocated another R object, you would need to <code>PROTECT</code> the result and <code>UNPROTECT(1)</code> before returning.</p>
+<p>Inside the function, <code>REAL(x)</code> gives you a C <code>double*</code> pointing to the doubles in <code>x</code>; <code>ScalarReal()</code> wraps a C double back into a SEXP. <code>1:1000</code> is an integer vector, and <code>REAL()</code> accepts only doubles, hence the <code>as.numeric()</code> in the call. Because the function returns that new R object immediately, there is nothing to <code>PROTECT</code>. If you allocated a result vector via <code>allocVector(REALSXP, n)</code> and then allocated another R object, you would need to <code>PROTECT</code> the result and <code>UNPROTECT(1)</code> before returning.</p>
 <p>Getting that count wrong is the classic bug in hand-written extensions: one <code>PROTECT</code> too few and the collector frees your object mid-computation, one <code>UNPROTECT</code> too few and R warns of a stack imbalance. The higher-level interfaces exist to take this bookkeeping away, but the accessor macros underneath them are still worth knowing.</p>
 <p>Other accessors follow the same pattern: <code>INTEGER(x)</code> for integer vectors, <code>LOGICAL(x)</code> for logical vectors, <code>STRING_ELT(x, i)</code> for string vectors (which are arrays of <code>CHARSXP</code> pointers, not C strings), <code>VECTOR_ELT(x, i)</code> for list elements.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
@@ -732,65 +730,59 @@ window.Quarto = {
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
-<li>Write a C function that takes an integer vector and returns its maximum value. Compile it with <code>R CMD SHLIB</code>, load it, and test it from R. Use <code>INTEGER()</code> instead of <code>REAL()</code>.</li>
+<li>Write a C function that takes an integer vector and returns its maximum value. Compile it with <code>R CMD SHLIB</code>, load it, and test it from R. Use <code>INTEGER()</code> instead of <code>REAL()</code>, and return the result with <code>ScalarInteger()</code>.</li>
 <li>Modify the <code>sum_c</code> function to return a length-1 numeric vector allocated with <code>allocVector(REALSXP, 1)</code> instead of using <code>ScalarReal()</code>. Use <code>PROTECT</code> and <code>UNPROTECT</code>. Verify it produces the same result.</li>
 </ol>
 </section>
 </section>
 <section id="sec-rcpp" class="level2" data-number="31.3">
 <h2 data-number="31.3" class="anchored" data-anchor-id="sec-rcpp"><span class="header-section-number">31.3</span> C++ via Rcpp</h2>
-<p>Rcpp wraps R’s C API in C++ classes that manage type conversion and memory: no protection macros, no <code>SEXP</code> arithmetic, no accessor juggling. You write ordinary C++ and Rcpp generates the <code>.Call()</code> machinery underneath.</p>
+<p>Rcpp wraps R’s C API in C++ classes that manage type conversion and memory: no protection macros, no <code>SEXP</code> handling, no accessor juggling. You write ordinary C++ and Rcpp generates the <code>.Call()</code> machinery underneath.</p>
 <p>The same sum function, rewritten:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="sc">/</span><span class="er">/</span> sum_rcpp.cpp</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#include &lt;Rcpp.h&gt;</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>using namespace Rcpp;</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode cpp code-with-copy"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// sum_rcpp.cpp</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;Rcpp.h&gt;</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> Rcpp<span class="op">;</span></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="sc">/</span><span class="er">/</span> [[Rcpp<span class="sc">::</span>export]]</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>double <span class="fu">sum_rcpp</span>(NumericVector x) {</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    int n <span class="ot">=</span> <span class="fu">x.size</span>();</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    double total <span class="ot">=</span> <span class="fl">0.0</span>;</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (int <span class="at">i =</span> <span class="dv">0</span>; i <span class="sc">&lt;</span> n; i<span class="sc">++</span>) {</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        total <span class="sc">+</span><span class="er">=</span> x[i];</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    return total;</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co">// [[Rcpp::export]]</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> sum_rcpp<span class="op">(</span>NumericVector x<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> n <span class="op">=</span> x<span class="op">.</span>size<span class="op">();</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> total <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> n<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        total <span class="op">+=</span> x<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> total<span class="op">;</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The <code>// [[Rcpp::export]]</code> attribute tells <code>Rcpp::sourceCpp()</code> to generate the <code>.Call()</code> wrapper automatically. From R:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>Rcpp<span class="sc">::</span><span class="fu">sourceCpp</span>(<span class="st">"sum_rcpp.cpp"</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sum_rcpp</span>(<span class="fu">as.numeric</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">1000</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sum_rcpp</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">1000</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>One function call compiles, links, and loads the function; the turnaround from edit to test is seconds. The convenience extends beyond compilation, too, because Rcpp handles type conversion on both sides of the boundary.</p>
+<p>One function call compiles, links, and loads the function; the turnaround from edit to test is seconds. The convenience extends beyond compilation, too, because Rcpp handles type conversion on both sides of the boundary: <code>1:1000</code> is an integer vector, and Rcpp turns it into doubles for you.</p>
 <p>Rcpp provides wrapper classes for all common R types: <code>NumericVector</code>, <code>IntegerVector</code>, <code>CharacterVector</code>, <code>LogicalVector</code>, <code>List</code>, <code>DataFrame</code>, <code>NumericMatrix</code>. These proxy the underlying SEXP without copying when the types match, and return values are converted back to R objects automatically.</p>
 <p>Rcpp also mirrors R’s vectorized functions in C++, a layer it calls <em>sugar</em>:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">#include &lt;Rcpp.h&gt;</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>using namespace Rcpp;</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode cpp code-with-copy"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;Rcpp.h&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> Rcpp<span class="op">;</span></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="sc">/</span><span class="er">/</span> [[Rcpp<span class="sc">::</span>export]]</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>NumericVector <span class="fu">abs_diff</span>(NumericVector x, NumericVector y) {</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    return <span class="fu">abs</span>(x <span class="sc">-</span> y);  <span class="sc">/</span><span class="er">/</span> sugar<span class="sc">:</span> vectorized, no explicit loop</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">// [[Rcpp::export]]</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>NumericVector abs_diff<span class="op">(</span>NumericVector x<span class="op">,</span> NumericVector y<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> abs<span class="op">(</span>x <span class="op">-</span> y<span class="op">);</span>  <span class="co">// sugar: vectorized, no explicit loop</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="sc">/</span><span class="er">/</span> [[Rcpp<span class="sc">::</span>export]]</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>LogicalVector <span class="fu">above_threshold</span>(NumericVector x, double threshold) {</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    return x <span class="sc">&gt;</span> threshold;  <span class="sc">/</span><span class="er">/</span> sugar<span class="sc">:</span> vectorized comparison</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co">// [[Rcpp::export]]</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>LogicalVector above_threshold<span class="op">(</span>NumericVector x<span class="op">,</span> <span class="dt">double</span> threshold<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> x <span class="op">&gt;</span> threshold<span class="op">;</span>  <span class="co">// sugar: vectorized comparison</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Sugar covers <code>abs</code>, <code>sum</code>, <code>mean</code>, <code>min</code>, <code>max</code>, <code>ifelse</code>, <code>any</code>, <code>all</code>, <code>pow</code>, <code>sqrt</code>, and many more. When sugar is sufficient, your C++ code looks almost identical to R but runs at compiled speed.</p>
 <p>For linear algebra, RcppArmadillo adds the Armadillo library:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="sc">/</span><span class="er">/</span> [[Rcpp<span class="sc">::</span><span class="fu">depends</span>(RcppArmadillo)]]</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#include &lt;RcppArmadillo.h&gt;</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode cpp code-with-copy"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">// [[Rcpp::depends(RcppArmadillo)]]</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;RcppArmadillo.h&gt;</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="sc">/</span><span class="er">/</span> [[Rcpp<span class="sc">::</span>export]]</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>arma<span class="sc">::</span>vec <span class="fu">solve_system</span>(arma<span class="sc">::</span>mat A, arma<span class="sc">::</span>vec b) {</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    return arma<span class="sc">::</span><span class="fu">solve</span>(A, b);</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">// [[Rcpp::export]]</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>arma<span class="op">::</span>vec solve_system<span class="op">(</span>arma<span class="op">::</span>mat A<span class="op">,</span> arma<span class="op">::</span>vec b<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> arma<span class="op">::</span>solve<span class="op">(</span>A<span class="op">,</span> b<span class="op">);</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Armadillo provides matrix decompositions (QR, singular value decomposition, Cholesky, eigenvalues), sparse matrix support, and an expression template engine that fuses operations to avoid storing intermediate matrices. If your bottleneck is linear algebra beyond what R’s BLAS provides, RcppArmadillo is the natural tool.</p>
-<p>Rcpp pays off for tight loops over vector elements, element-wise operations that resist vectorization in R, recursive algorithms like tree traversal or dynamic programming, and anything that needs fine-grained control over iteration. It cannot speed up the I/O itself. If your code already calls optimized C, time it first: <code>sum()</code> is already C, and rewriting it in Rcpp need not make it faster.</p>
+<p>Rcpp pays off for tight loops over vector elements, element-wise operations that resist vectorization in R, recursive algorithms like tree traversal or dynamic programming, and anything that needs fine-grained control over iteration. It does not help when the time goes into reading and writing files. If your code already calls optimized C, time it first: <code>sum()</code> is already C, and rewriting it in Rcpp need not make it faster.</p>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
@@ -917,22 +909,20 @@ window.Quarto = {
 </section>
 <section id="sec-fortran" class="level2" data-number="31.6">
 <h2 data-number="31.6" class="anchored" data-anchor-id="sec-fortran"><span class="header-section-number">31.6</span> Fortran</h2>
-<p>Every time you have used <code>lm()</code> to estimate coefficients, you have run Fortran code. <code>svd()</code> and <code>chol()</code> call LAPACK, and matrix multiplication (<code>%*%</code>) normally uses BLAS. The original routines were written in Fortran, a language that predates C by over a decade, and numerical analysts have been optimizing them for decades. Fortran is also the oldest language in R’s foreign function toolkit. Its interface explains why R’s numerical performance is competitive with “faster” languages: R does not do the numerical work itself.</p>
+<p>Every time you have used <code>lm()</code> to estimate coefficients, you have run Fortran code. <code>svd()</code> and <code>chol()</code> call LAPACK, and matrix multiplication (<code>%*%</code>) normally uses BLAS. The original routines were written in Fortran, a language that predates C by over a decade, and numerical analysts have been optimizing them for decades. Fortran is also the oldest language in R’s foreign function toolkit.</p>
 <p>The <code>.Fortran()</code> interface passes R vectors to Fortran subroutines:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="sc">!</span> dot_product.f90</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>subroutine <span class="fu">dotprod</span>(x, y, n, result)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    implicit none</span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    integer, <span class="fu">intent</span>(<span class="cf">in</span>) <span class="sc">::</span> n</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    double precision, <span class="fu">intent</span>(<span class="cf">in</span>) <span class="sc">::</span> <span class="fu">x</span>(n), <span class="fu">y</span>(n)</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    double precision, <span class="fu">intent</span>(out) <span class="sc">::</span> result</span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    integer <span class="sc">::</span> i</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    result <span class="ot">=</span> <span class="fl">0.0</span>d0</span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    do i <span class="ot">=</span> <span class="dv">1</span>, n</span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        result <span class="ot">=</span> result <span class="sc">+</span> <span class="fu">x</span>(i) <span class="sc">*</span> <span class="fu">y</span>(i)</span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    end do</span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>end subroutine</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode fortran code-with-copy"><code class="sourceCode fortranfixed"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co">! dot_product.f90</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">subroutine</span> dotprod(x, y, n, <span class="kw">result</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">implicit</span> <span class="kw">none</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">integer</span>, <span class="dt">intent(in)</span> <span class="dt">::</span> n</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double precision</span>, <span class="dt">intent(in)</span> <span class="dt">::</span> x(n), y(n)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double precision</span>, <span class="dt">intent(out)</span> <span class="dt">::</span> <span class="kw">result</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">integer</span> <span class="dt">::</span> i</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">result</span> <span class="kw">=</span> <span class="fl">0.0d0</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">do</span> i <span class="kw">=</span> <span class="dv">1</span>, n</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">result</span> <span class="kw">=</span> <span class="kw">result</span> <span class="kw">+</span> x(i) <span class="kw">*</span> y(i)</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">end do</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="kw">end subroutine</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">system</span>(<span class="st">"R CMD SHLIB dot_product.f90"</span>)</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dyn.load</span>(<span class="fu">paste0</span>(<span class="st">"dot_product"</span>, .Platform<span class="sc">$</span>dynlib.ext))</span>
@@ -945,7 +935,7 @@ window.Quarto = {
 <span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>result<span class="sc">$</span>result</span>
 <span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 130</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>.Fortran()</code> returns a list with all arguments, including outputs, and keeps the names you supplied. Copying shared input vectors can be wasteful for large data; the newer <code>.Call()</code> interface with C wrappers around Fortran code avoids the copies.</p>
+<p><code>.Fortran()</code> hands the subroutine copies of the vectors you pass, and returns a list with all arguments, outputs included, under the names you supplied. For large data the copies are wasteful; the newer <code>.Call()</code> interface with C wrappers around Fortran code avoids the copies.</p>
 <p>You will rarely write new Fortran for R. The interface matters for two reasons: reading legacy code (many statistical packages on CRAN have Fortran backends dating to the 1990s), and understanding why R’s numerical performance is strong despite its interpreted overhead. When someone says “R is slow,” they are talking about R’s interpreter loop, not the compiled Fortran that does the actual linear algebra.</p>
 </section>
 <section id="sec-language-choice" class="level2" data-number="31.7">
@@ -956,19 +946,6 @@ window.Quarto = {
 <p>If you are building a package with substantial compiled code, consider Rust if the team knows it or is willing to learn. The compile-time checks catch bugs that would otherwise surface as sporadic segfaults in users’ R sessions. For smaller amounts of compiled code, Rcpp is fine.</p>
 <p>If you have legacy Fortran, wrap it with <code>.Fortran()</code> or write a thin C wrapper and use <code>.Call()</code>.</p>
 <p>The ordering from <a href="ch28-performance.html#sec-optimization-checklist" class="quarto-xref"><span>Section 28.7</span></a> still applies: profile first, vectorize, pre-allocate, check the algorithm, switch engines (data.table, Arrow, DuckDB), then compiled code. Calling another language is a cost, one that adds build dependencies, complicates installation, and makes debugging harder. Pay that cost only when the benefit is clear.</p>
-<div class="callout callout-style-simple callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Opinion
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>R was designed from the start to sit on top of compiled code. The foreign function interface is the architecture.</p>
-</div>
-</div>
 </section>
 <section id="sec-ffi-packages" class="level2" data-number="31.8">
 <h2 data-number="31.8" class="anchored" data-anchor-id="sec-ffi-packages"><span class="header-section-number">31.8</span> Packages worth studying</h2>
@@ -978,7 +955,7 @@ window.Quarto = {
 <p>The <code>polars</code> package (R bindings to the Polars data frame library, distributed through R-universe) and <code>prqlr</code> use another Rust interface, <code>savvy</code>. gifski (GIF encoding) calls a Rust crate through a hand-written C interface instead, a small example of the plain FFI (foreign function interface) route.</p>
 <p>The Python bridges include tensorflow and keras3, which use reticulate to call TensorFlow and Keras with an R API that mirrors the Python one, and spacyr, which wraps spaCy.</p>
 <p>The pattern across all of these is the same: R provides the user-facing API (function names, argument handling, documentation, S3 dispatch), while the backend provides the computation. The interface layer is thin.</p>
-<p><a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a> described two traditions, Church’s expressions and Turing’s instructions. R descends from Church and calls into Turing’s world every time it invokes C, Fortran, or Rust: you write the logic in R, composing functions, passing closures, piping transformations, and the inner loops run in a language that manipulates memory directly. <code>.Call()</code> is one way to cross the boundary between the two, and R was designed with that boundary in mind.</p>
+<p><a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a> described two traditions, Church’s expressions and Turing’s instructions. R descends from Church and calls into Turing’s world every time it invokes C, Fortran, or Rust: you write the logic in R, composing functions, passing closures, piping transformations, and the inner loops run in a language that manipulates memory directly. <code>.Call()</code> is one way to cross the boundary between the two.</p>
 <p>The next chapter turns from a single compiled function to a whole project: how R code, compiled or not, is packaged so that other people can install it.</p>
 </section>
 <section id="references-and-sources" class="level2" data-number="31.9">

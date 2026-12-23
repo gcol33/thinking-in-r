@@ -116,7 +116,7 @@ multiplier <- 10
 scale(5)
 ```
 
-`scale` never snapshots the value of `multiplier` at definition time; it reaches into the enclosing environment fresh on every call, which is *dynamic lookup*\index{dynamic lookup}. Occasionally useful. More often, a source of bugs: someone modifies a global variable, and a seemingly unrelated function starts returning different results, with nothing at the call site to explain why.
+`scale` never snapshots the value of `multiplier` at definition time; it reaches into the enclosing environment fresh on every call, which is *dynamic lookup*\index{dynamic lookup}. (Dynamic lookup is about when R looks a value up; dynamic scoping, above, is about where.) Occasionally useful. More often, a source of bugs: someone modifies a global variable, and a seemingly unrelated function starts returning different results, with nothing at the call site to explain why.
 
 
 ### Exercises {.unnumbered}
@@ -152,21 +152,7 @@ scale(5)
 
 ## Execution environments {#sec-execution-environments}
 
-Every time you call a function you wrote, R creates a new environment (the *execution environment*\index{execution environment}) with the function's arguments and local variables as bindings. That is why the counter at the top of this chapter never advances:
-
-```{r}
-f <- function() {
-  n <- 0
-  n <- n + 1
-  n
-}
-
-f()
-f()
-f()
-```
-
-Call it ten times, a hundred times; you always get 1, because each call gets its own execution environment with its own `n`, and the previous call's `n` is out of reach.
+Every time you call a function you wrote, R creates a new environment (the *execution environment*\index{execution environment}) with the function's arguments and local variables as bindings. That is why the counter at the top of this chapter never advances: each call gets its own execution environment with its own `n`, and the previous call's `n` is out of reach.
 
 The parent of this fresh execution environment is not the environment where the function was *called*; it is the environment where the function was *defined* (the enclosing environment\index{enclosing environment}). This is what makes scoping lexical: the parent chain is determined by the structure of the source code, not by which function happened to call which at runtime.
 
@@ -187,7 +173,7 @@ outer()
 
 ### Exercises {.unnumbered}
 
-1. Write a function `fresh()` that creates a local variable `n <- 0`, increments it, and returns it. Call it three times and verify you always get 1.
+1. Let `f <- function(n) { n <- n + 1; n }` and `n <- 10`. What do `f(n)`, a second `f(n)`, and then `n` return? Predict all three, then run them.
 2. Predict the output:
 
     ```r
@@ -326,7 +312,7 @@ running_mean <- function(x) {
 
 This version pollutes the global environment with `total` and `count`, which any other code can read or modify; you cannot have two independent running means with those same two variables; and if you forget to reset them, your next analysis starts with stale state. The closure version has none of these problems, and the same shape carries well beyond counters.
 
-Function factories (@sec-function-factories) build parameterized families of functions, `make_adder` and `make_multiplier` and their cousins in ggplot2 themes and statistical tests. A closure can cache expensive results so they are computed only once, which is memoization. In a web application built with the Shiny package, a *callback* (a function called later in response to an event) can carry its context in a closure instead of in globals.
+Function factories (@sec-function-factories) build families of related functions, such as `make_adder` and `make_multiplier`, or the palette functions behind ggplot2's color scales. A closure can cache expensive results so they are computed only once, which is memoization. In a web application built with the Shiny package, a *callback* (a function called later in response to an event) can carry its context in a closure instead of in globals.
 
 And a list of closures sharing one private environment behaves like an object with methods (the functions) and private fields (the variables they share):
 
@@ -353,7 +339,7 @@ acct$check()
 
 Three closures share a single environment containing one private variable, `balance`. From the outside, `acct` behaves like an object with methods; from the inside, it is functions closing over a shared environment.
 
-In a 2003 discussion about Scheme, Anton van Straaten credited Norman Adams with "objects are a poor man's closures" and Christian Queinnec's *Lisp in Small Pieces* with the reverse. He folded both into a koan whose student is enlightened only once he accepts both at the same time.
+Scheme programmers have a pair of sayings for this: "objects are a poor man's closures" and "closures are a poor man's objects". In a 2003 discussion, Anton van Straaten credited Norman Adams with the first and Christian Queinnec's *Lisp in Small Pieces* with the second.
 
 Objects from the R6 package work this way: each one is an environment, and its methods are closures that reach it through a variable named `self`.
 

@@ -17,7 +17,7 @@ library(palmerpenguins)
 library(ggplot2)
 ```
 
-This ggplot2 call needs three things:
+A ggplot2 call is built from three things:
 
 ```{r}
 #| warning: false
@@ -29,7 +29,7 @@ ggplot(penguins, aes(x = bill_length_mm, y = body_mass_g)) +
 
 Four more refine them when the defaults fall short: a *stat*\index{stat} transforms the data before drawing (a histogram counts before it draws bars), *scales*\index{scale} decide how data values become colors, sizes and axis positions, *facets*\index{facet} split one plot into panels, and a *theme*\index{theme} styles everything that is not data.
 
-This way of describing a plot comes from a 1999 book, *The Grammar of Graphics*\index{grammar of graphics}, in which the statistician Leland Wilkinson argued that a plot is a mapping from data to visual properties, drawn by geometric objects in a coordinate system, and that "bar chart" or "scatterplot" are names for particular choices. Hadley Wickham turned the argument into software in 2005, and ggplot2 is the result: plots built by composing those independent components.
+This way of describing a plot comes from a 1999 book, *The Grammar of Graphics*\index{grammar of graphics}, in which the statistician Leland Wilkinson argued that a plot is a mapping from data to visual properties, drawn by geometric objects in a coordinate system, and that "bar chart" or "scatterplot" are names for particular choices. Hadley Wickham began turning the argument into software in 2005, and ggplot2, released in 2007, is the result: plots built by composing those independent components.
 
 
 ## Aesthetics: data to visuals {#sec-aesthetics}
@@ -204,7 +204,7 @@ ggplot(penguins, aes(x = bill_length_mm, y = body_mass_g, fill = species, shape 
 
 ::: callout-tip
 ## Opinion
-Always label your axes with units. A plot with `bill_length_mm` on the axis is a working draft; a plot with "Bill length (mm)" is communication. The difference is thirty seconds of typing and the entirety of your audience's comprehension.
+Always label your axes with units. A plot with `bill_length_mm` on the axis is a working draft; a plot with "Bill length (mm)" is communication. It takes thirty seconds of typing, and the reader no longer has to decode a column name.
 :::
 
 
@@ -236,11 +236,11 @@ ggplot(penguins |> dplyr::filter(!is.na(sex)),
   facet_grid(sex ~ island)
 ```
 
-By default, all panels share the same axis scales. You can free them with `scales = "free_y"` or `scales = "free"`, but use this cautiously: free scales make comparison across panels harder, which is the whole point of small multiples in the first place. With `facet_grid()`, panels in the same column still share an x-axis and panels in the same row share a y-axis.
+By default, all panels share the same axis scales. You can free them with `scales = "free_y"` or `scales = "free"`, but use this cautiously: free scales make it harder to compare panels, and comparing panels is the reason to draw small multiples. With `facet_grid()`, panels in the same column still share an x-axis and panels in the same row share a y-axis.
 
 Facet when the groups would overlap too much for color to separate them, or when you want each group's pattern to stand on its own without visual interference. Color works when groups are few, visually separable, and you want to see them in the same coordinate space.
 
-Either way, one `facet_wrap()` call produces every panel with shared axes, where a loop or copy-paste would have built the same plot three times.
+When you do facet, one `facet_wrap()` call produces every panel with shared axes, where a loop or copy-paste would have built the same plot three times.
 
 
 ### Exercises {.unnumbered}
@@ -322,7 +322,7 @@ penguins |>
   theme_minimal()
 ```
 
-The pipe feeds data into `ggplot()`, and after that `+` composes the layers. Each line adds one component, so you can read the full specification top to bottom. Most plots follow that shape: start with the data, pipe it through whatever filtering or summarising it needs, hand it to `ggplot()` with the aesthetic mappings, add geoms, then refine with scales, facets, labels, and a theme. Each step is independent: swap `geom_point()` for `geom_jitter()` and nothing else in the specification changes.
+The pipe feeds data into `ggplot()`, and after that `+` composes the layers. Each line adds one component, so you can read the full specification top to bottom. Most plots follow that shape: start with the data, pipe it through whatever filtering or summarizing it needs, hand it to `ggplot()` with the aesthetic mappings, add geoms, then refine with scales, facets, labels, and a theme. Each step is independent: swap `geom_point()` for `geom_jitter()` and nothing else in the specification changes.
 
 Base R's `plot()`, `barplot()`, and `hist()` are self-contained functions, each with its own parameter names and its own assumptions about data shape. Adding a fitted line to a scatterplot means calling `abline()` after `plot()`, a second function that depends on the first having already drawn to the graphics device. There is no plot object to inspect or modify; the drawing has already happened. In ggplot2 each layer is an independent object, and adding one to a plot with `+` produces a new plot object you can store, modify, and pass around before anything touches the screen. The result is a value you can pass to the next call, just as in a pipe chain (@sec-pipes-and-composition).
 
@@ -352,7 +352,7 @@ Start with `p <- ggplot(penguins, aes(bill_length_mm, body_mass_g))`. Then `` Re
 
 A variable inside `aes()` creates a mapping; a value outside `aes()` sets a constant. If your legend looks unexpected, check which side of `aes()` your arguments are on (@sec-aesthetics).
 
-The pipe feeds data into `ggplot()`, but after that first call every addition uses `+`. Writing `|>` where `+` belongs trips up every beginner exactly once, and ggplot2 now recognises the slip: the error says that `mapping` must be created by `aes()` and asks whether you used `|>` instead of `+`. ggplot2 uses `+` partly for historical reasons (it predates magrittr by seven years and the native pipe by fourteen) and partly because the two operators mean different things: the pipe passes data through a sequence of transformations, while `+` accumulates structure into one object.
+The pipe feeds data into `ggplot()`, but after that first call every addition uses `+`. Writing `|>` where `+` belongs trips up every beginner exactly once, and ggplot2 now recognizes the slip: the error says that `mapping` must be created by `aes()` and asks whether you used `|>` instead of `+`. ggplot2 uses `+` partly for historical reasons (it predates magrittr by seven years and the native pipe by fourteen) and partly because the two operators mean different things: the pipe passes data through a sequence of transformations, while `+` accumulates structure into one object.
 
 ```{r}
 #| eval: false

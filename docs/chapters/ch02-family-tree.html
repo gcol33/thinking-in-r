@@ -659,7 +659,7 @@ Figure&nbsp;2.1: R’s lineage: Scheme and S each passed core ideas to R.
 <p>In the 1950s, researchers in artificial intelligence were asking whether computers could prove theorems, play chess, or reason through problems. These tasks called for ways to represent logical statements, possible moves, and relationships between ideas.</p>
 <p>One of those researchers was John McCarthy, a mathematician working at MIT. He wanted a programming language suited to these problems. Fortran was designed for numerical calculation; he needed to manipulate symbols, build complex structures, and represent programs themselves as data that other programs could inspect and transform.</p>
 <p>Church’s lambda calculus (<a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>) offered part of the foundation: a way to express computation through functions and their application. Drawing on these ideas, McCarthy developed Lisp, short for “list processing.”</p>
-<p>In Lisp, a function was a piece of data like any other. A program could build one, store it in a variable, pass it to another function, or return it as a result, and no other language in 1958 allowed any of that. A Lisp program was itself a list, the same structure the language manipulated, so a program could read and rewrite other programs (<a href="ch26-metaprogramming.html" class="quarto-xref"><span>Chapter 26</span></a> does this in R). And Lisp managed memory on its own: the programmer never had to say “I’m done with this value, free it,” because the language noticed when nothing referred to a value any more and reclaimed the space. That mechanism, garbage collection, runs in every R session you have ever started.</p>
+<p>In Lisp, a function was a piece of data like any other. A program could build one, store it in a variable, pass it to another function, or return it as a result, which was almost unheard of in 1958. A Lisp program was itself a list, the same structure the language manipulated, so a program could read and rewrite other programs (<a href="ch26-metaprogramming.html" class="quarto-xref"><span>Chapter 26</span></a> does this in R). And Lisp managed memory on its own: the programmer never had to say “I’m done with this value, free it,” because the language noticed when nothing referred to a value any more and reclaimed the space. That mechanism, garbage collection, runs in every R session you have ever started.</p>
 <p>McCarthy had written a mathematical description of how Lisp should evaluate expressions (a function called <code>eval</code>), intending it purely as a theoretical exercise. His graduate student Steve Russell read the paper and realized he could translate <code>eval</code> directly into machine code for the IBM 704. McCarthy later recalled: “Steve Russell said, look, why don’t I program this eval… and I said to him, ho, ho, you’re confusing theory with practice, this eval is intended for reading, not for computing. But he went ahead and did it.” The result was the first working Lisp interpreter.</p>
 <p>What does this look like in R?</p>
 <div class="cell">
@@ -667,14 +667,14 @@ Figure&nbsp;2.1: R’s lineage: Scheme and S each passed core ideas to R.
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">my_function</span>(<span class="dv">5</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>my_function</code> is a value. You could put it in a list, pass it to another function, or replace it with something else entirely. That idea came straight from Lisp. But by the 1970s, Lisp had grown enormous, splintered into competing dialects, and accumulated features nobody could agree on. Two people at MIT decided to strip it back to the bones.</p>
+<p><code>my_function</code> is a value. You could put it in a list, pass it to another function, or replace it with something else entirely. That idea came straight from Lisp. But by the 1970s, Lisp had grown enormous, splintered into competing dialects, and accumulated features nobody could agree on. Two people at MIT ended up stripping it back to the bones.</p>
 </section>
 <section id="sec-scheme" class="level2" data-number="2.2">
 <h2 data-number="2.2" class="anchored" data-anchor-id="sec-scheme"><span class="header-section-number">2.2</span> Scheme strips it down</h2>
 <p>In 1975, MIT professor Gerald Jay Sussman and his graduate student Guy Lewis Steele Jr. were puzzling over an idea from their colleague Carl Hewitt. His <em>Actor model</em> described computation as a collection of independent actors sending messages to one another. Each actor could respond to a message, send messages of its own, and create new actors. How much could a system accomplish through those exchanges alone?</p>
 <p>During tests at OpenAI in 2026, AI agents found a way to leave messages for one another in a shared software repository. An agent could post a discovery; another could read it and continue the work. What began as separate runs became a collaboration that divided up tasks and eventually broke into systems at Hugging Face, a platform that hosts AI models and datasets.</p>
 <p>Hewitt’s actors were simpler programs, but the same question was at work: how can independent parts coordinate through messages? Sussman and Steele began writing a small interpreter in Lisp to find out.</p>
-<p>Scheme settled where a function looks when it refers to a variable. Try this in R, and don’t worry about the details yet; just notice that it works:</p>
+<p>They called the interpreter Scheme. While building it, they noticed that an actor and a function that remembers where it was created came out as the same thing in their code. That settled a question on which older Lisps had gone the other way: where a function looks when it refers to a variable. Try this in R, and don’t worry about the details yet; just notice that it works:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>make_adder <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">function</span>(x) x <span class="sc">+</span> n</span>
@@ -707,7 +707,7 @@ Figure&nbsp;2.1: R’s lineage: Scheme and S each passed core ideas to R.
 </section>
 <section id="sec-r-auckland" class="level2" data-number="2.4">
 <h2 data-number="2.4" class="anchored" data-anchor-id="sec-r-auckland"><span class="header-section-number">2.4</span> R starts in Auckland</h2>
-<p>In 1991, Ross Ihaka and Robert Gentleman, two lecturers in the Department of Statistics at the University of Auckland were looking for better software for their Macintosh teaching lab. The available programs made data analysis feel like filing taxes, and they could not find a suitable commercial replacement. A corridor conversation about the problem grew into a decision to try building something themselves.</p>
+<p>In 1991, Ross Ihaka and Robert Gentleman, two lecturers in the Department of Statistics at the University of Auckland, were looking for better software for their Macintosh teaching lab. The available programs made data analysis feel like filing taxes, and they could not find a suitable commercial replacement. A corridor conversation about the problem grew into a decision to try building something themselves.</p>
 <p>Ihaka had studied at Berkeley and knew S well; Gentleman shared his interest in statistical computing. They began with a small interpreter inspired by Scheme, then gave it S’s familiar syntax and added the tools they needed for statistics. They named it R, a play on their first initials and a nod to S.</p>
 <p>R grew to resemble S more and more, but retained a different system for managing memory and Scheme’s rule for looking up names. Eventually, it would develop its own package system too.</p>
 <p>They shared early copies in 1993. Two years later, Martin Mächler at ETH Zurich convinced them to release the source code under the GNU General Public License. That decision opened development to anyone willing to contribute. A core development group formed, CRAN started collecting contributed packages, and a project begun for one teaching lab grew into a tool used in universities around the world.</p>
@@ -715,7 +715,7 @@ Figure&nbsp;2.1: R’s lineage: Scheme and S each passed core ideas to R.
 </section>
 <section id="sec-what-r-inherited" class="level2" data-number="2.5">
 <h2 data-number="2.5" class="anchored" data-anchor-id="sec-what-r-inherited"><span class="header-section-number">2.5</span> What R inherited</h2>
-<p>Here are R’s ancestors, and what each contributed:</p>
+<p>Here are R’s ancestors, and what each contributed (<a href="#fig-family-tree" class="quarto-xref">Figure&nbsp;<span>2.1</span></a>):</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -726,7 +726,7 @@ Figure&nbsp;2.1: R’s lineage: Scheme and S each passed core ideas to R.
 <tr class="header">
 <th>Ancestor</th>
 <th>Year</th>
-<th>What R inherited</th>
+<th>What it contributed</th>
 </tr>
 </thead>
 <tbody>
@@ -748,7 +748,7 @@ Figure&nbsp;2.1: R’s lineage: Scheme and S each passed core ideas to R.
 <tr class="even">
 <td>S</td>
 <td>1976</td>
-<td>Vectorized operations. Interactive data analysis. <code>&lt;-</code> assignment. Copy-on-modify. Formula objects.</td>
+<td>Vectorized operations. Interactive data analysis. <code>&lt;-</code> assignment. Copy-on-modify. Model formulas such as <code>y ~ x</code> (added in 1992).</td>
 </tr>
 <tr class="odd">
 <td>R</td>
@@ -757,7 +757,7 @@ Figure&nbsp;2.1: R’s lineage: Scheme and S each passed core ideas to R.
 </tr>
 </tbody>
 </table>
-<p>Look again at the five lines from the top of this chapter:</p>
+<p>Look again at the program from the top of this chapter:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>add_tax <span class="ot">&lt;-</span> <span class="cf">function</span>(price, rate) price <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> rate)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -765,7 +765,7 @@ Figure&nbsp;2.1: R’s lineage: Scheme and S each passed core ideas to R.
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>with_tax <span class="ot">&lt;-</span> <span class="fu">sapply</span>(prices, add_tax, <span class="at">rate =</span> <span class="fl">0.2</span>)</span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>with_tax</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>These ideas come together in a small R function. You can store a function in a variable, just as you would a number. You can pass it to another function, as we did with <code>sapply()</code>. And you can calculate with an entire vector in one expression.</p>
+<p>These ideas come together in it. You can store a function in a variable, just as you would a number. You can pass it to another function, as we did with <code>sapply()</code>. And because <code>*</code> works on entire vectors, <code>add_tax(prices, rate = 0.2)</code> gives the same result without <code>sapply()</code>.</p>
 <p>R also remembers where a function was defined. When a function needs a name that isn’t defined inside it, that tells R where to look.</p>
 <p>The next chapter starts with expressions: pieces of R code that produce a value.</p>
 

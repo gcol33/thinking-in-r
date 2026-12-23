@@ -27,7 +27,7 @@ If your data lives at `data/penguins.csv` and your working directory happens to 
 
 ::: callout-tip
 ## Opinion
-Don't use `setwd()`\index{setwd()}. It welds your script to one machine, one folder hierarchy, one moment in time. Use RStudio projects or the `here` package instead; they let the project root follow the project, not the other way around.
+Don't use `setwd()`\index{setwd()}. It ties your script to one folder on one machine. Use RStudio projects or the `here` package instead; the paths then still work when the project folder is moved or copied to another computer.
 :::
 
 The `here` package\index{here()} builds paths relative to the project root by searching upward from the working directory for `.Rproj` files, `.git` directories, or similar markers, so the same call works regardless of which subdirectory your script lives in:
@@ -39,7 +39,13 @@ here::here("data", "penguins.csv")
 
 Once `here` finds the project root, it works on any machine, any OS, any nesting depth. In your own projects, use it for every path. The examples below write plain relative paths to keep the lines short.
 
-To follow along, start R in an empty project and run the code in this box once. It creates the folders and every file the chapter reads.
+To follow along, start R in an empty project. This chapter needs a few packages besides the tidyverse:
+
+```r
+install.packages(c("palmerpenguins", "arrow", "writexl", "RSQLite", "duckdb"))
+```
+
+Then run the code in this box once. It creates the folders and every file the chapter reads.
 
 ::: {.callout-note collapse="true"}
 ## Files for this chapter
@@ -87,7 +93,7 @@ DBI::dbDisconnect(con)
 
 Paths\index{file path}\index{absolute path} hide one more trap: slash direction. Forward slashes work everywhere in R, even on Windows, so `"data/penguins.csv"` is always valid. Backslashes need escaping (`"data\\penguins.csv"`), which you will forget exactly once before switching to forward slashes permanently.
 
-Before reading any file, verify it exists. A clear error you write yourself names the file you were looking for:
+In a long script, check at the top that the input files exist, so that a wrong path stops the script at once and you don't find out after an hour of computation. Here the name is misspelled on purpose:
 
 ```{r}
 #| error: true
@@ -154,6 +160,8 @@ Ben's score is now a missing value and Ana's is a number. Cleo's "pending" is ne
 problems(survey)[c("row", "col", "expected", "actual")]
 ```
 
+Cleo is the third person but the row is 4, because `problems()` counts the header as line 1.
+
 `col_types` declares each column's type instead of letting readr guess, and `na` lists the strings to treat as missing (the default is `c("", "NA")`). Two more arguments come up often: `skip` drops header lines before the data starts, and `locale` controls decimal marks, encodings, and date formats.
 
 ::: callout-tip
@@ -180,7 +188,7 @@ read_delim("data/pipes.txt", delim = "|", show_col_types = FALSE)
 ::: {.callout-note collapse="true"}
 ## There is no CSV standard
 
-Comma-separated values were already in use on IBM mainframes in 1968, and there is still no single CSV standard in universal use. RFC 4180 (2005) documented common practice, but programs still disagree on quoting rules, newlines inside fields, and encoding.
+Comma-separated values were already in use on IBM mainframes in the early 1970s, and there is still no single CSV standard in universal use. RFC 4180 (2005) documented common practice, but programs still disagree on quoting rules, newlines inside fields, and encoding.
 :::
 
 
@@ -238,7 +246,7 @@ read_excel(
 )
 ```
 
-`sheet` takes a name or an index, `range` takes a cell range in Excel's own notation, and `na` works as it does in readr. A `range` overrides `skip`, and `col_types` takes a character vector of types such as `"text"` and `"numeric"`.
+`sheet` takes a name or an index, `range` takes a cell range in Excel's own notation, and `na` works as it does in readr. The scores are still text, because the cells were typed as text. Add `col_types = c("text", "numeric")` to convert them.
 
 When you don't know the structure of an Excel file (and with Excel files, you often don't), list the sheet names first:
 
@@ -315,7 +323,7 @@ dbDisconnect(con, shutdown = TRUE)
 result
 ```
 
-You can also skip the SQL. With the dbplyr package installed, dplyr verbs work on a database table, and R translates them into the right SQL dialect before sending the query:
+You can also skip the SQL. With the dbplyr package installed, dplyr verbs work on a database table, and R translates them into the right SQL dialect before sending the query. The `|>` at the end of a line passes the result on as the first argument of the next call (@sec-pipes-and-composition):
 
 ```{r}
 #| message: false
@@ -331,7 +339,7 @@ dbDisconnect(con)
 
 dplyr generates the SQL for you. `collect()` runs the query and brings the result back into R. @sec-columnar-engines covers Arrow and DuckDB.
 
-Databases solve the "too big" problem by moving computation to the data.
+The query runs inside the database and only its result comes back, so the table never has to fit in R's memory.
 
 
 ### Exercises {.unnumbered}

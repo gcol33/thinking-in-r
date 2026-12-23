@@ -73,7 +73,7 @@ factorial_traced <- function(n) {
 factorial_traced(4)
 ```
 
-`sys.nframe()` returns the current depth of the call stack, and each recursive call adds one frame. For `factorial_traced(4)`, the stack grows to depth 5 (plus whatever depth the calling context contributes), then unwinds as each call returns its result back up the chain.
+`sys.nframe()` returns the current depth of the call stack, and each recursive call adds one frame. The depths printed here start above 1 because the software that builds this book is itself many calls deep when it runs the code. At the console you would see 1 to 5. The stack then unwinds as each call returns its result back up the chain.
 
 R limits the number of nested evaluations. A single function call can involve several of them. The default is 5,000 nested evaluations, controlled by `options(expressions = ...)`, and if you exceed it you get:
 ```
@@ -83,6 +83,8 @@ If the stack used by R's underlying C code fills up first, you get:
 ```
 Error: C stack usage  <number> is too close to the limit
 ```
+
+A third message, `node stack overflow`, means the same for another of R's internal stacks.
 
 The limit is there to stop infinite recursion from crashing your R session. If your algorithm needs more than a few thousand levels, restructure the algorithm rather than raising the number.
 
@@ -131,7 +133,7 @@ factorial_tail(6)
 
 `force(acc)` makes R carry out each multiplication right away. Function arguments in R are not evaluated until they are used (@sec-lazy-evaluation), so without it the multiplications would still pile up, waiting inside `acc`.
 
-When the recursive call sits in *tail position* (nothing happens after it), a compiler can reuse the current frame instead of allocating a new one, converting O(n) stack usage to O(1). This is *tail-call optimization*\index{tail-call optimization} (TCO). Scheme guarantees it and the Glasgow Haskell Compiler can provide it, but R does not do it automatically, so `factorial_tail(10000)` still hits the evaluation limit even though the function is logically a loop.
+When the recursive call sits in *tail position* (nothing happens after it), a compiler can reuse the current frame instead of allocating a new one, converting O(n) stack usage to O(1). This is *tail-call optimization*\index{tail-call optimization} (TCO). Scheme guarantees it and the Glasgow Haskell Compiler can provide it, but R does not do it automatically, so `factorial_tail(10000)` still fails, here with `node stack overflow`, even though the function is logically a loop.
 
 Since R 4.4.0 you can ask for it explicitly with the experimental `Tailcall()` function. In `count_down`, replace `count_down(n - 1)` with `Tailcall(count_down, n - 1)` and try `count_down(10000)` again. The same change works in `factorial_tail`, because `force(acc)` leaves no multiplication pending.
 
@@ -139,6 +141,8 @@ The accumulator pattern is still worth having. It makes the intent visible (the 
 
 ```{r}
 fib_tail <- function(n, a = 0, b = 1) {
+  force(a)
+  force(b)
   if (n == 0) return(a)
   fib_tail(n - 1, b, a + b)
 }
@@ -277,7 +281,7 @@ nested <- list("a", list(1, list("b", 2, list(3, "c"))))
 find_numbers(nested)
 ```
 
-The function dispatches on type: numbers come back directly, non-list non-numbers get discarded, and lists trigger a recursive `lapply` that peels off one layer at a time. `unlist(nested)` would have flattened the same list, but it coerces everything to one type and keeps every leaf (each element that isn't a list); the hand-written version keeps only what you ask for. "Check the base cases, recurse on the structure" is the shape of recursive tree processing.
+The function branches on type: numbers come back directly, non-list non-numbers get discarded, and lists trigger a recursive `lapply` that peels off one layer at a time. `unlist(nested)` would have flattened the same list, but it coerces everything to one type and keeps every leaf (each element that isn't a list); the hand-written version keeps only what you ask for. "Check the base cases, recurse on the structure" is the shape of recursive tree processing.
 
 Base R provides `rapply()`\index{rapply()} for recursive application over lists:
 
@@ -324,12 +328,10 @@ Each function delegates to the other, peeling off one layer at a time. Nobody wo
 
 The stack cost is the same as ordinary recursion: each round trip consumes two frames and reduces `n` by two. For deep mutual recursion, trampolining works identically; just have both functions return thunks instead of calling each other directly.
 
-Both `is_even` and `is_odd` also refer to each other by name.
-
 
 ## Fixed-point combinators {#sec-fixed-point-combinators}
 
-Named functions call themselves by name, so recursion seems to require naming.
+Every recursive function so far reaches itself through a name; `is_even` and `is_odd` reach each other that way. Does recursion need names?
 
 Start with a factorial that does not call itself. Instead, it takes the function to call as an argument:
 
@@ -367,7 +369,7 @@ Z(fact_step)(6)
 
 The wrapper takes one argument and delays evaluation, the same trick the trampoline used. Both versions run in R; the second also works with eager evaluation.
 
-These two functions compute a fixed point. A *fixed point* of a function g is a value x where g(x) = x; the number 0 is a fixed point of `function(x) x^2`, because 0^2 = 0. `fact` is a fixed point of `fact_step`: feeding `fact` back into `fact_step` returns a function that behaves exactly like `fact`. `Y` and `Z` find a fixed point for factories like `fact_step`, which is why they are called *fixed-point combinators*\index{fixed point}. `Y` is the *Y combinator*\index{Y combinator}, and `Z` is the variant for languages that evaluate arguments eagerly.
+These two functions compute a fixed point. A *fixed point* of a function g is a value x where g(x) = x; the number 0 is a fixed point of `function(x) x^2`, because 0^2 = 0. `fact` is a fixed point of `fact_step`: feeding `fact` back into `fact_step` returns a function that behaves exactly like `fact`. `Y` and `Z` find a fixed point for factories like `fact_step`, which is why they are called *fixed-point combinators*\index{fixed point}. (A *combinator* is a function that uses only its own parameters and no outside names.) `Y` is the *Y combinator*\index{Y combinator}, and `Z` is the variant for languages that evaluate arguments eagerly.
 
 ::: {.callout-note collapse="true"}
 ## The lambda calculus connection
@@ -378,7 +380,7 @@ In Church's notation the Y combinator is
 Y = λf. (λx. f (x x)) (λx. f (x x))
 ```
 
-and the R version above is a transliteration. Lambda calculus has only three constructs: variables, abstraction (function definition), and application (function calling). There is no built-in recursion, no loop, and no assignment, and the fixed-point combinator is how recursion is derived from the other three. @sec-r-as-mathematics follows this thread through Church numerals and the rest of the correspondence between lambda calculus and R.
+and the R version above is a transliteration. Lambda calculus has only three constructs: variables, abstraction (function definition), and application (function calling). There is no built-in recursion, no loop, and no assignment, and the fixed-point combinator is how recursion is built from those three constructs. @sec-r-as-mathematics follows this thread through Church numerals and the rest of the correspondence between lambda calculus and R.
 :::
 
 You will never use `Y` or `Z` in production R code. Recursion needs nothing from the language beyond defining and applying anonymous functions, and the name a recursive function calls itself by was a convenience all along.
@@ -395,7 +397,7 @@ You will never use `Y` or `Z` in production R code. Recursion needs nothing from
 
 By default, R stops at 5,000 nested evaluations, keeps a frame for each ordinary tail call, and incurs extra overhead when you make a separate call per element.
 
-*Tree-shaped* problems, where the structure branches and nests (nested lists, file system traversal, parsing hierarchical data, divide-and-conquer algorithms with O(log n) depth), express naturally as recursive functions and stay within stack limits if the branches are short enough.
+*Tree-shaped* problems, where the structure branches and nests (nested lists, file system traversal, parsing hierarchical data, divide-and-conquer algorithms with O(log n) depth), express naturally as recursive functions and stay within stack limits as long as the nesting is not thousands of levels deep.
 
 *Linear* problems (summing a vector, computing a running total, filtering elements) are better handled by loops, `Reduce()` calls, or vectorized operations, and summing n elements recursively one at a time wastes n stack frames on something that `sum()` handles in a single C call.
 
@@ -427,6 +429,6 @@ LISP\index{LISP} (@sec-lisp) made recursive function calls a primary control str
 
 Peter Landin's SECD machine (1964), named for its stack, environment, control and dump, showed how to evaluate expressions with closures and recursive calls mechanically. In *Lambda: The Ultimate GOTO* (1977), Guy Steele showed that a tail call is a `goto` with arguments, so a compiler can make it as cheap as a jump. Scheme (@sec-scheme), designed by Steele and Gerald Sussman, guaranteed tail-call optimization.
 
-S was designed for interactive statistical computing, where vectorized operations do the heavy lifting. For deep tail recursion in R you can use a trampoline, `Tailcall()` or a loop.
+S was designed for interactive statistical computing, where vectorized operations do the heavy lifting, and tail calls were never guaranteed; R followed it. For deep tail recursion in R you can use a trampoline, `Tailcall()` or a loop.
 
 R did inherit a choice about evaluation from S, the one that let the Y combinator run: when you pass an argument to a function, R does not evaluate it immediately.

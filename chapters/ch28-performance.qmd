@@ -49,9 +49,9 @@ profvis::profvis({
 })
 ```
 
-`profvis` produces an interactive flame graph\index{flame graph} showing which calls eat the most time. The source pane shows memory allocated and freed by line. Use it when you do not know where the bottleneck is, which, if you are honest with yourself, is most of the time.
+`profvis` produces an interactive flame graph\index{flame graph} showing which calls eat the most time. The source pane shows memory allocated and freed by line. 
 
-The function `slow_analysis` generates data, fits a model, copies residuals in a loop (using `c()` to grow a vector), and computes a summary:
+The function `slow_analysis` generates data, fits a model, collects the residuals one by one, and computes a summary. Which step takes the time?
 
 ```{r}
 #| eval: false
@@ -61,7 +61,6 @@ slow_analysis <- function(n = 5e4) {
   df <- data.frame(x = x, y = y)
   fit <- lm(y ~ x, data = df)
 
-  # The bottleneck: growing a vector one element at a time
   residuals_copy <- c()
   for (i in seq_len(n)) {
     residuals_copy <- c(residuals_copy, fit$residuals[i])
@@ -76,13 +75,13 @@ The profile of `slow_analysis()` shows where time actually goes:
 
 ![Flame graph of `slow_analysis(5e4)`, with identical call stacks merged. Width is the share of profiler samples in which a call was running. `<GC>` is the garbage collector.](../images/flame_graph.png){#fig-flame-graph width=100%}
 
-Read from bottom to top: each block was called by the one below it. `slow_analysis` spans the full width, and almost all of that width is covered by `c()`, the call that grows the vector. Part of the time inside `c()` goes to the garbage collector, clearing away the old copies. `lm()` does not appear at all. The profiler looks at the call stack every few milliseconds, and on my machine the fit takes about two milliseconds of an eight-second run, so it can finish between two looks. Without this graph, you might guess model fitting is the whole problem. The graph says otherwise.
+Read from bottom to top: each block was called by the one below it. `slow_analysis` spans the full width, and almost all of that width is covered by `c()`, the call that grows the vector. Part of the time inside `c()` goes to the garbage collector, clearing away the old copies. `lm()` does not appear at all. By default the profiler looks at the call stack every 10 milliseconds, and on my machine the fit takes about two milliseconds of an eight-second run, so it can finish between two looks. Without this graph, you might guess model fitting is the whole problem. The graph says otherwise.
 
 The workflow is simple: run `profvis` on realistic input, find the hot spot, fix that one thing, re-profile.
 
 ::: callout-tip
 ## Opinion
-If you have not profiled, you do not have a performance problem. You have a feeling.
+Until you have profiled, you know that the code is slow but not which line makes it slow.
 :::
 
 ### Exercises {.unnumbered}
@@ -108,7 +107,7 @@ bench::mark(
 )
 ```
 
-On this machine the loop takes about fifty times longer. Both versions visit every element; the difference is where the loop runs. `x * 2` dispatches to a C routine that walks the block of doubles in compiled code, while the `for` loop steps through R's interpreter once per element, paying for a variable lookup, an index computation, and an assignment each time.\index{vectorization!performance} Both versions benefit from the way R stores vectors: the doubles sit next to each other in memory, so the processor can fetch the next block of numbers before the loop asks for it (@sec-memory-layout shows the layout).
+On this machine the loop takes well over fifty times longer. Both versions visit every element; the difference is where the loop runs. `x * 2` dispatches to a C routine that walks the block of doubles in compiled code, while the `for` loop steps through R's interpreter once per element, paying for a variable lookup, an index computation, and an assignment each time.\index{vectorization!performance} Both versions benefit from the way R stores vectors: the doubles sit next to each other in memory, so the processor can fetch the next block of numbers before the loop asks for it (@sec-memory-layout shows the layout).
 
 ::: {.callout-note collapse="true"}
 ## Where vectorization comes from
@@ -159,9 +158,7 @@ row_totals <- rowSums(mat)
 
 Not everything yields to vectorization. Iterations where each step depends on the previous result (Markov chains, recursive algorithms, some simulations) genuinely need loops, and for those @sec-compiled-code offers an escape hatch.
 
-`sapply()` and `lapply()` look like vectorization, but they are wrappers around a loop that still calls your R function once per element, often no faster than a well-written `for` loop. With `sum()`, `cumsum()`, `pmin()`, and `rowSums()`, the arithmetic or comparison runs in C. A vectorized function can itself be written in R. For example, `ifelse()` uses `which()` to find the positions to fill with each value.
-
-The distinction goes back to S (@sec-s-language), which assumed that heavy computation would happen in compiled Fortran or C routines and that the language would orchestrate them. For `sum()` and `rowSums()`, one trip into C walks the memory block and returns. `sapply(x, f)` uses `lapply()`, whose loop also runs in C. It calls your R function once per element, paying for argument matching, a new environment, and promise creation on every iteration.
+`sapply()` and `lapply()` look like vectorization, but they call your R function once per element, and every call pays for argument matching, a new environment, and promise creation. They are often no faster than a well-written `for` loop. With `sum()`, `cumsum()`, `pmin()`, and `rowSums()`, one trip into C walks the memory block and returns. The division of labor goes back to S (@sec-s-language), which assumed that heavy computation would happen in compiled Fortran or C routines and that the language would orchestrate them.
 
 ### Exercises {.unnumbered}
 
@@ -220,6 +217,8 @@ y <- x
 y[1] <- 0     # triggers a copy
 untracemem(x)
 ```
+
+The line starting with `tracemem[` is R reporting a copy: the address before the arrow is the old vector, the one after it the new one. The names that follow are the functions running at that moment, here those of the software that builds this book. At the console you see only the two addresses.
 
 When only one name references an object, R modifies it in place, which is why pre-allocated loops are fast: the result vector has a single reference, so `result[i] <- value` writes directly without triggering a copy. The subtlety is that functions create references too. When you pass `x` to a function, the function parameter and the caller's variable both point to the same object; if the function modifies the vector, R silently allocates a copy. This means helper functions called inside tight loops can trigger copies you never intended. `tracemem()` is your diagnostic tool here.
 
@@ -286,7 +285,7 @@ bench::mark(
 )
 ```
 
-On this machine (data.table 1.18.4 on 16 threads, dplyr 1.2.1) the medians were 60 ms and 159 ms: data.table about 2.7 times faster on five million rows and 26 groups. The gap widens with more groups. Reach for data.table when your data has millions of rows, when you are grouping over many categories, or when the same pipeline runs repeatedly in a loop or a Shiny app. If your data fits comfortably in memory and dplyr finishes in seconds, switching buys you nothing but a syntax change. Here both dplyr and data.table start with the whole dataset in memory.
+On this machine (data.table 1.18.4 on 16 threads, dplyr 1.2.1) the medians were 159 ms for dplyr and 60 ms for data.table, about 2.7 times faster on five million rows and 26 groups. The gap widens with more groups. Reach for data.table when your data has millions of rows, when you are grouping over many categories, or when the same pipeline runs repeatedly in a loop or a Shiny app. If your data fits comfortably in memory and dplyr finishes in seconds, switching buys you nothing but a syntax change.
 
 ### Exercises {.unnumbered}
 
@@ -333,7 +332,7 @@ The stack looks like this: Parquet files on disk, Arrow or DuckDB as the engine,
 Functional programming has had a name for a related transformation since 1988, when Philip Wadler called it *deforestation*: `map f . map g` builds an intermediate list (a tree, in the general case), and rewriting it as `map (f . g)` traverses the data once without ever growing that tree.
 :::
 
-The dplyr verbs from @sec-data-transformation were designed as a functional interface: data frame in, data frame out, no mutation of the input. data.table, Arrow, DuckDB, and Polars are different engines, written in C, C++, and Rust, with different memory layouts and optimization strategies, and the same `filter()`, `mutate()`, and `summarise()` run on a local data frame, on a Parquet file through Arrow, and on a DuckDB table through duckplyr.
+The dplyr verbs from @sec-data-transformation were designed as a functional interface: data frame in, data frame out, no mutation of the input. data.table, Arrow, and DuckDB are different engines, written in C and C++, with different memory layouts and optimization strategies, and the same `filter()`, `mutate()`, and `summarise()` run on a local data frame, on a Parquet file through Arrow, and on a DuckDB table through duckplyr.
 
 ::: callout-tip
 ## Opinion
@@ -350,8 +349,7 @@ If your data fits in memory and dplyr is fast enough, stop. If it does not fit, 
 
 Sometimes R is simply the wrong language for the inner loop. You have profiled, vectorized, pre-allocated, tried data.table, and the bottleneck is a tight loop where each iteration depends on the last, where no vectorized function exists, where the work is purely computational and measured in millions of iterations. At that point the right move is to write that loop in a compiled language and call it from R. The most common route is C++ through Rcpp\index{Rcpp (package)}, which handles type conversion and memory management so that the code looks almost like ordinary C++:
 
-```{r}
-#| eval: false
+```cpp
 // sum_cpp.cpp
 #include <Rcpp.h>
 using namespace Rcpp;

@@ -757,11 +757,12 @@ window.Quarto = {
 <span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Returning 24 for n = 4</span></span>
 <span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 24</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>sys.nframe()</code> returns the current depth of the call stack, and each recursive call adds one frame. For <code>factorial_traced(4)</code>, the stack grows to depth 5 (plus whatever depth the calling context contributes), then unwinds as each call returns its result back up the chain.</p>
+<p><code>sys.nframe()</code> returns the current depth of the call stack, and each recursive call adds one frame. The depths printed here start above 1 because the software that builds this book is itself many calls deep when it runs the code. At the console you would see 1 to 5. The stack then unwinds as each call returns its result back up the chain.</p>
 <p>R limits the number of nested evaluations. A single function call can involve several of them. The default is 5,000 nested evaluations, controlled by <code>options(expressions = ...)</code>, and if you exceed it you get:</p>
 <pre><code>Error: evaluation nested too deeply: infinite recursion / options(expressions=)?</code></pre>
 <p>If the stack used by R’s underlying C code fills up first, you get:</p>
 <pre><code>Error: C stack usage  &lt;number&gt; is too close to the limit</code></pre>
+<p>A third message, <code>node stack overflow</code>, means the same for another of R’s internal stacks.</p>
 <p>The limit is there to stop infinite recursion from crashing your R session. If your algorithm needs more than a few thousand levels, restructure the algorithm rather than raising the number.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># This will error:</span></span>
@@ -801,17 +802,19 @@ window.Quarto = {
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 720</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>force(acc)</code> makes R carry out each multiplication right away. Function arguments in R are not evaluated until they are used (<a href="ch23-lazy-evaluation.html" class="quarto-xref"><span>Chapter 23</span></a>), so without it the multiplications would still pile up, waiting inside <code>acc</code>.</p>
-<p>When the recursive call sits in <em>tail position</em> (nothing happens after it), a compiler can reuse the current frame instead of allocating a new one, converting O(n) stack usage to O(1). This is <em>tail-call optimization</em> (TCO). Scheme guarantees it and the Glasgow Haskell Compiler can provide it, but R does not do it automatically, so <code>factorial_tail(10000)</code> still hits the evaluation limit even though the function is logically a loop.</p>
+<p>When the recursive call sits in <em>tail position</em> (nothing happens after it), a compiler can reuse the current frame instead of allocating a new one, converting O(n) stack usage to O(1). This is <em>tail-call optimization</em> (TCO). Scheme guarantees it and the Glasgow Haskell Compiler can provide it, but R does not do it automatically, so <code>factorial_tail(10000)</code> still fails, here with <code>node stack overflow</code>, even though the function is logically a loop.</p>
 <p>Since R 4.4.0 you can ask for it explicitly with the experimental <code>Tailcall()</code> function. In <code>count_down</code>, replace <code>count_down(n - 1)</code> with <code>Tailcall(count_down, n - 1)</code> and try <code>count_down(10000)</code> again. The same change works in <code>factorial_tail</code>, because <code>force(acc)</code> leaves no multiplication pending.</p>
 <p>The accumulator pattern is still worth having. It makes the intent visible (the accumulator carries the “answer so far”), it works well with trampolining (next section), and it can convert exponential algorithms into linear ones. Here is Fibonacci rewritten with two accumulators, running in linear time instead of exponential:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fib_tail <span class="ot">&lt;-</span> <span class="cf">function</span>(n, <span class="at">a =</span> <span class="dv">0</span>, <span class="at">b =</span> <span class="dv">1</span>) {</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (n <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(a)</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fib_tail</span>(n <span class="sc">-</span> <span class="dv">1</span>, b, a <span class="sc">+</span> b)</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="fu">fib_tail</span>(<span class="dv">30</span>)</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 832040</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">force</span>(a)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">force</span>(b)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (n <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(a)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">fib_tail</span>(n <span class="sc">-</span> <span class="dv">1</span>, b, a <span class="sc">+</span> b)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="fu">fib_tail</span>(<span class="dv">30</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 832040</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Where the naive <code>fib()</code> needed millions of calls for <code>fib(30)</code>, this version makes exactly n recursive calls, plus the initial call. But it still can’t survive <code>fib_tail(10000)</code> on R’s stack.</p>
 <section id="exercises-2" class="level3 unnumbered">
@@ -943,7 +946,7 @@ window.Quarto = {
 <span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="fu">find_numbers</span>(nested)</span>
 <span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1 2 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The function dispatches on type: numbers come back directly, non-list non-numbers get discarded, and lists trigger a recursive <code>lapply</code> that peels off one layer at a time. <code>unlist(nested)</code> would have flattened the same list, but it coerces everything to one type and keeps every leaf (each element that isn’t a list); the hand-written version keeps only what you ask for. “Check the base cases, recurse on the structure” is the shape of recursive tree processing.</p>
+<p>The function branches on type: numbers come back directly, non-list non-numbers get discarded, and lists trigger a recursive <code>lapply</code> that peels off one layer at a time. <code>unlist(nested)</code> would have flattened the same list, but it coerces everything to one type and keeps every leaf (each element that isn’t a list); the hand-written version keeps only what you ask for. “Check the base cases, recurse on the structure” is the shape of recursive tree processing.</p>
 <p>Base R provides <code>rapply()</code> for recursive application over lists:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rapply</span>(nested, sqrt, <span class="at">classes =</span> <span class="st">"numeric"</span>, <span class="at">how =</span> <span class="st">"unlist"</span>)</span>
@@ -1004,11 +1007,10 @@ window.Quarto = {
 </div>
 <p>Each function delegates to the other, peeling off one layer at a time. Nobody would check parity this way, but the structure is identical to what a parser does when an expression rule calls a term rule that calls an expression rule again.</p>
 <p>The stack cost is the same as ordinary recursion: each round trip consumes two frames and reduces <code>n</code> by two. For deep mutual recursion, trampolining works identically; just have both functions return thunks instead of calling each other directly.</p>
-<p>Both <code>is_even</code> and <code>is_odd</code> also refer to each other by name.</p>
 </section>
 <section id="sec-fixed-point-combinators" class="level2" data-number="22.8">
 <h2 data-number="22.8" class="anchored" data-anchor-id="sec-fixed-point-combinators"><span class="header-section-number">22.8</span> Fixed-point combinators</h2>
-<p>Named functions call themselves by name, so recursion seems to require naming.</p>
+<p>Every recursive function so far reaches itself through a name; <code>is_even</code> and <code>is_odd</code> reach each other that way. Does recursion need names?</p>
 <p>Start with a factorial that does not call itself. Instead, it takes the function to call as an argument:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>fact_step <span class="ot">&lt;-</span> <span class="cf">function</span>(f) <span class="cf">function</span>(n) {</span>
@@ -1037,7 +1039,7 @@ window.Quarto = {
 <span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 720</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The wrapper takes one argument and delays evaluation, the same trick the trampoline used. Both versions run in R; the second also works with eager evaluation.</p>
-<p>These two functions compute a fixed point. A <em>fixed point</em> of a function g is a value x where g(x) = x; the number 0 is a fixed point of <code>function(x) x^2</code>, because 0^2 = 0. <code>fact</code> is a fixed point of <code>fact_step</code>: feeding <code>fact</code> back into <code>fact_step</code> returns a function that behaves exactly like <code>fact</code>. <code>Y</code> and <code>Z</code> find a fixed point for factories like <code>fact_step</code>, which is why they are called <em>fixed-point combinators</em>. <code>Y</code> is the <em>Y combinator</em>, and <code>Z</code> is the variant for languages that evaluate arguments eagerly.</p>
+<p>These two functions compute a fixed point. A <em>fixed point</em> of a function g is a value x where g(x) = x; the number 0 is a fixed point of <code>function(x) x^2</code>, because 0^2 = 0. <code>fact</code> is a fixed point of <code>fact_step</code>: feeding <code>fact</code> back into <code>fact_step</code> returns a function that behaves exactly like <code>fact</code>. <code>Y</code> and <code>Z</code> find a fixed point for factories like <code>fact_step</code>, which is why they are called <em>fixed-point combinators</em>. (A <em>combinator</em> is a function that uses only its own parameters and no outside names.) <code>Y</code> is the <em>Y combinator</em>, and <code>Z</code> is the variant for languages that evaluate arguments eagerly.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1052,7 +1054,7 @@ window.Quarto = {
 <div class="callout-body-container callout-body">
 <p>In Church’s notation the Y combinator is</p>
 <pre><code>Y = λf. (λx. f (x x)) (λx. f (x x))</code></pre>
-<p>and the R version above is a transliteration. Lambda calculus has only three constructs: variables, abstraction (function definition), and application (function calling). There is no built-in recursion, no loop, and no assignment, and the fixed-point combinator is how recursion is derived from the other three. <a href="ch30-r-as-mathematics.html" class="quarto-xref"><span>Chapter 30</span></a> follows this thread through Church numerals and the rest of the correspondence between lambda calculus and R.</p>
+<p>and the R version above is a transliteration. Lambda calculus has only three constructs: variables, abstraction (function definition), and application (function calling). There is no built-in recursion, no loop, and no assignment, and the fixed-point combinator is how recursion is built from those three constructs. <a href="ch30-r-as-mathematics.html" class="quarto-xref"><span>Chapter 30</span></a> follows this thread through Church numerals and the rest of the correspondence between lambda calculus and R.</p>
 </div>
 </div>
 </div>
@@ -1069,7 +1071,7 @@ window.Quarto = {
 <section id="sec-when-not-recurse" class="level2" data-number="22.9">
 <h2 data-number="22.9" class="anchored" data-anchor-id="sec-when-not-recurse"><span class="header-section-number">22.9</span> When not to recurse</h2>
 <p>By default, R stops at 5,000 nested evaluations, keeps a frame for each ordinary tail call, and incurs extra overhead when you make a separate call per element.</p>
-<p><em>Tree-shaped</em> problems, where the structure branches and nests (nested lists, file system traversal, parsing hierarchical data, divide-and-conquer algorithms with O(log n) depth), express naturally as recursive functions and stay within stack limits if the branches are short enough.</p>
+<p><em>Tree-shaped</em> problems, where the structure branches and nests (nested lists, file system traversal, parsing hierarchical data, divide-and-conquer algorithms with O(log n) depth), express naturally as recursive functions and stay within stack limits as long as the nesting is not thousands of levels deep.</p>
 <p><em>Linear</em> problems (summing a vector, computing a running total, filtering elements) are better handled by loops, <code>Reduce()</code> calls, or vectorized operations, and summing n elements recursively one at a time wastes n stack frames on something that <code>sum()</code> handles in a single C call.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -1134,7 +1136,7 @@ window.Quarto = {
 <p>Adding this kind of unbounded search to primitive recursion gives the <em>partial recursive functions</em>. They are partial because for some inputs the computation may never finish. The lambda calculus and Turing’s machines were shown to compute exactly these functions. A fixed-point combinator lets a system with no built-in recursion express every recursive function.</p>
 <p>LISP (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>) made recursive function calls a primary control structure of a programming language, with <code>car</code>, <code>cdr</code>, and <code>cons</code> making recursive list processing practical.</p>
 <p>Peter Landin’s SECD machine (1964), named for its stack, environment, control and dump, showed how to evaluate expressions with closures and recursive calls mechanically. In <em>Lambda: The Ultimate GOTO</em> (1977), Guy Steele showed that a tail call is a <code>goto</code> with arguments, so a compiler can make it as cheap as a jump. Scheme (<a href="ch02-family-tree.html#sec-scheme" class="quarto-xref"><span>Section 2.2</span></a>), designed by Steele and Gerald Sussman, guaranteed tail-call optimization.</p>
-<p>S was designed for interactive statistical computing, where vectorized operations do the heavy lifting. For deep tail recursion in R you can use a trampoline, <code>Tailcall()</code> or a loop.</p>
+<p>S was designed for interactive statistical computing, where vectorized operations do the heavy lifting, and tail calls were never guaranteed; R followed it. For deep tail recursion in R you can use a trampoline, <code>Tailcall()</code> or a loop.</p>
 <p>R did inherit a choice about evaluation from S, the one that let the Y combinator run: when you pass an argument to a function, R does not evaluate it immediately.</p>
 
 

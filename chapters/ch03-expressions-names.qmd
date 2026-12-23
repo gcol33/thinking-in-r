@@ -11,7 +11,7 @@ Open R. Type `1 + 1` and press Enter.
 1 + 1
 ```
 
-You just wrote a complete R program. It has no variables, no functions, no setup. It is an expression\index{expression}, and R evaluated it and printed the result. Every piece of R code you will ever write works this way: you give R an expression, R gives you back its value.
+You just wrote a complete R program. It needs no names and no setup. It is an expression\index{expression}, and R evaluated it and printed the result. Every piece of R code you will ever write works this way: you give R an expression, R gives you back its value.
 
 
 ## The REPL {#sec-repl}
@@ -100,7 +100,7 @@ x
 y
 ```
 
-`x <- 7` did not change the 3. R made a new value, 7, and moved the label `x` onto it; the 3 is still there, because `y` still points at it. Ordinary R values, such as numbers, text, and the lists and data frames built from them, never change once they exist\index{referential transparency}. When you "change" something, R creates a new value and moves the name, and a value that no name points to any more is reclaimed by R's garbage collector\index{garbage collection}, the mechanism inherited from Lisp (@sec-lisp).
+`x <- 7` did not change the 3. R made a new value, 7, and moved the label `x` onto it; the 3 is still there, because `y` still points at it. Ordinary R values, such as numbers, text, and the lists and data frames built from them, never change once they exist\index{referential transparency}. When you "change" something, R creates a new value and moves the name. For vectors this is called *copy-on-modify*: when two names share a vector and you modify it through one of them, R copies it first. A value that no name points to any more is reclaimed by R's garbage collector\index{garbage collection}, the mechanism inherited from Lisp (@sec-lisp).
 
 This is why two names for the same data do not surprise each other in R. If names were containers, `y <- x` would have to fill a second container with a copy. With labels, both names point at the same value, and sharing it is safe because the value never changes. The exception is the *environment*, an object that can be changed in place; you will meet it in @sec-environments.
 
@@ -111,7 +111,7 @@ In C, you learn to watch for *aliasing*: two pointers to the same block of memor
 
 ::: callout-tip
 ## Opinion
-Use `<-` for assignment, not `=`. Both work, but `<-` is the convention in R, and for good reason: on the Bell Labs terminals where S was designed, there was a single key that typed `<-` (@sec-s-language). The convention stuck, and almost all R code uses it. Reserve `=` for naming arguments inside function calls, like `log(8, base = 2)`.
+Use `<-` for assignment, not `=`. Both work, but `<-` is the convention in R, and for good reason: the terminals used at Bell Labs when S was designed had a single key for a left arrow. The convention stuck, and almost all R code uses it. Reserve `=` for naming arguments inside function calls, like `log(8, base = 2)`.
 :::
 
 
@@ -229,7 +229,7 @@ So is `<-`:
 w
 ```
 
-When you write `3 + 5`, R treats it as a call to a function named `+`, with `3` and `5` as its arguments. You can even write the call directly as `` `+`(3, 5) `` and get the same result. The familiar arithmetic notation is special syntax, but underneath it is a function call. This connects to the idea we met in the lambda calculus: computation through applying functions to arguments. R carries that idea into everyday code, so even adding two numbers uses the same mechanism as calling `sqrt(9)`.
+When you write `3 + 5`, R treats it as a call to a function named `+`, with `3` and `5` as its arguments. The familiar arithmetic notation is special syntax, but underneath it is a function call. This connects to the idea we met in the lambda calculus: computation through applying functions to arguments. R carries that idea into everyday code, so even adding two numbers uses the same mechanism as calling `sqrt(9)`.
 
 
 ### Exercises {.unnumbered}

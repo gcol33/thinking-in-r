@@ -678,6 +678,12 @@ Print edition coming soon
 </ol>
 <p>The book uses base R throughout; several chapters also use tidyverse packages. Install them once by running in the R console:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">"tidyverse"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Some chapters add packages of their own. You can install those now as well:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"palmerpenguins"</span>, <span class="st">"lobstr"</span>, <span class="st">"memoise"</span>, <span class="st">"sloop"</span>, <span class="st">"S7"</span>, <span class="st">"bench"</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"arrow"</span>, <span class="st">"writexl"</span>, <span class="st">"RSQLite"</span>, <span class="st">"duckdb"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The chapters on performance, internals, and other languages name anything else they need where they use it.</p>
 <p>This book is free and open source, licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. The source code is available on <a href="https://github.com/gcol33/thinking-in-r">GitHub</a>.</p>
 </section>
 <section id="citation" class="level3">

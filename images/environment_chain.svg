@@ -77,5 +77,5 @@
 
   <!-- bottom note -->
   <text x="15" y="465" class="nt" fill="#999">x = 20 lives here, but f doesn't</text>
-  <text x="15" y="480" class="nt" fill="#999">look in g's env — lexical scoping</text>
+  <text x="15" y="480" class="nt" fill="#999">look in g's environment</text>
 </svg>

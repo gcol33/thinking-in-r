@@ -29,7 +29,7 @@ The first time `f` actually touches the argument, R opens the promise: it takes 
 
 When you pass arguments on with `...` (@sec-arguments-defaults), they travel as promises too.
 
-Evaluating a promise is called *forcing* it. Promises are almost invisible from R code. Base R has no `is.promise()`, `str()` on an argument forces the promise it was asked to inspect, and you can build one by hand with `delayedAssign()`. Inspecting a promise's value means evaluating it, which changes program behavior.
+Evaluating a promise is called *forcing* it. Promises are almost invisible from R code. Base R has no `is.promise()`, and `str()` on an argument forces the promise it was asked to inspect. (You can build a promise by hand with `delayedAssign()`.) Inspecting a promise's value means evaluating it, which changes program behavior.
 
 ::: {.callout-note collapse="true"}
 ## Where laziness comes from
@@ -155,12 +155,12 @@ The definition of `force()` is just `x`, which accesses the argument and thereby
 
 1. Predict: does `quiet(log(-1))` produce a warning? Why or why not? (Use the `quiet` function defined above.)
 
-2. Write a function `greet(name = "stranger")` that returns `paste("Hello,", name)`. Call it with and without an argument. Explain which default mechanism makes this work.
+2. Write a function `greet(name = "stranger")` that returns `paste("Hello,", name)`. Call it with and without an argument. When is the default `"stranger"` evaluated, and when is it not?
 
 
 ## What is non-standard evaluation? {#sec-nse}
 
-Because arguments travel as unevaluated promises, a function can look at the expression before R reduces it to a value. Ordinarily it does not. When you write `mean(c(1, 2, 3))`, R passes a promise to `mean`, which needs the vector `[1] 1 2 3` and so forces the promise.
+Because arguments travel as unevaluated promises, a function can look at the expression before R reduces it to a value. Ordinarily it does not. When you write `mean(c(1, 2, 3))`, R passes a promise to `mean`, which needs the values and so forces the promise.
 
 Now try `subset(df, x > 3)`. If R evaluated `x > 3` in your environment before passing it to `subset`, the call would fail: there is no `x` in your workspace. Instead, `subset` reaches into the promise, extracts the *expression* before evaluation, and decides for itself where that expression should run:
 
@@ -229,7 +229,7 @@ filter(penguins, col == "Adelie")
 
 To look up the column whose name is stored in `col`, use `filter(penguins, .data[[col]] == "Adelie")`.
 
-To see the mechanism concretely, here is a simplified `filter()` you could write yourself in about ten lines:
+To see the mechanism concretely, here is a simplified `filter()` you could write yourself in a few lines:
 
 ```{r}
 my_filter <- function(.data, expr) {
@@ -244,8 +244,6 @@ my_filter(df, x > 3)
 ```
 
 `substitute(expr)` captures the caller's expression (`x > 3`) without evaluating it, exactly as a promise holds an unevaluated expression (@sec-promises). `list2env(.data, parent = parent.frame())` creates a new environment whose bindings are the columns of the data frame, with the caller's environment as the parent so that variables not in the data frame are still found. `eval(e, envir = env)` evaluates the expression in that constructed environment, where `x` resolves to the column rather than to anything in the global environment. `dplyr::filter()` uses the same lookup order, with more machinery for tidy evaluation, error handling, and grouped data frames layered on top.
-
-Data masking is optimized for the common case (interactive analysis) at the expense of the less common case (writing reusable functions).
 
 
 ### Exercises {.unnumbered}
@@ -316,7 +314,7 @@ For most dplyr wrapper functions, `{{ }}` is sufficient. The full tidy evaluatio
 
 Promises enable NSE, NSE enables data masking, and `{{ }}` makes data masking programmable. Each link adds a layer of indirection.
 
-`filter(df, x > 5)` is concise and readable, but if a variable `x` exists in your environment *and* a column `x` exists in your data frame, the column wins without a message. When that's wrong, nothing tells you.
+`filter(df, x > 5)` is concise and readable, but if a variable `x` exists in your environment *and* a column `x` exists in your data frame, the column wins without a message.
 
 NSE is optimized for the console, where you type `select(penguins, species, island)` and it works. Writing a function that wraps `select` often involves `{{ }}`, an extra concept that sits between you and the dplyr you already know. The interactive user pays nothing; the programmer pays, and the price scales with the complexity of the interface you're building.
 

@@ -28,9 +28,11 @@ sapply(c(-3, 0, 4, -1, 7), abs)
 sapply(c("hello", "world"), nchar)
 ```
 
+The words above the counts are names: `sapply` labels the results with the input when the input is text.
+
 Any function that can take each element as its only argument works here: `abs` computes absolute values, `nchar` counts characters, and you can pass either to `sapply` with the same syntax.
 
-`sapply` applies your function to each element and then tries to simplify the results into a vector. Every example above returned one value per input, so a vector came back. Different types can be coerced to a common type. When the results differ in length, `sapply` returns a list instead, and `lapply()`\index{lapply()} always returns a list; @sec-iteration-without-loops covers when each is the right choice.
+`sapply` applies your function to each element and then tries to simplify the results into a vector. Every example above returned one value per input, so a vector came back. If the results have different types, `sapply` coerces them to a common one, as `c()` does (@sec-coercion). When they differ in length, `sapply` returns a list instead, and `lapply()`\index{lapply()} always returns a list; @sec-iteration-without-loops covers when each is the right choice.
 
 A function that takes another function as an argument\index{function!as argument} or returns one as a result is called a *higher-order function*\index{higher-order function}. `sapply` is the first of many in this book.
 
@@ -99,7 +101,7 @@ If you use a function twice, name it. Anonymous functions belong inside `sapply`
 
 ## Storing functions in lists {#sec-functions-in-lists}
 
-Consider a data frame with mixed column types: some numeric, some character, some logical. You want a one-number summary of each column, but `mean` is meaningless for character data and for logicals you want to count the `TRUE`s, which `length(unique(...))` won't do. The brute-force solution is a chain of `if`/`else if` blocks that checks each column's type and calls the right function. That works for three types and gets ugly at six, and every new type means hunting through the chain for the right insertion point.
+Consider a data frame with mixed column types: some numeric, some character, some logical. You want a one-number summary of each column: the mean for numbers, the number of distinct values for text, the number of `TRUE`s for logicals. The brute-force solution is a chain of `if`/`else if` blocks that checks each column's type and calls the right function. That works for three types and gets ugly at six, and every new type means hunting through the chain for the right insertion point.
 
 The summaries themselves are fine; what tangles is the control flow around them. If functions are values, you can store the summaries in a list, keyed by type, and let a single lookup replace the entire chain.
 
@@ -115,9 +117,17 @@ summarizers$character(c("a", "b", "a", "c"))
 summarizers$logical(c(TRUE, FALSE, TRUE, TRUE))
 ```
 
-`summarizers` is a list of three functions, accessed with `$` like any named list element. If `type <- "numeric"`, you can look up the function by name with double brackets: `summarizers[[type]](1:3)`.
+`summarizers` is a list of three functions, accessed with `$` like any named list element. With double brackets you can look a function up by a name stored in a variable, and `class()` gives you that name:
 
-A list of functions keyed by name is a *dispatch table*: given a key, it returns the function you need. Adding a new type means adding one entry to the list, and the entries that already work never see the change. Package internals, Shiny applications, and testing frameworks all use this pattern to select behavior at runtime.
+```{r}
+x <- c(1.5, 2, 4)
+class(x)
+summarizers[[class(x)]](x)
+```
+
+A vector of whole numbers such as `1:3` has class `"integer"`, which the list does not have yet. `summarizers$integer <- summarizers$numeric` adds it.
+
+A list of functions keyed by name is a *dispatch table*: given a key, it returns the function you need. Adding a new type means adding one entry to the list, and the entries that already work never see the change.
 
 ::: {.callout-note collapse="true"}
 ## Why dispatch tables feel natural in R
@@ -137,8 +147,6 @@ transforms$double(5)
 transforms$triple(5)
 transforms$negate(5)
 ```
-
-The dispatch table stores functions that already exist.
 
 
 ### Exercises {.unnumbered}
@@ -170,7 +178,7 @@ add10 <- make_adder(10)
 add10(3)
 ```
 
-`add5` and `add10` are both functions, built by `make_adder` with different values of `n`, and each one remembers the value it was created with\index{function!as return value}. A function that manufactures functions this way is a *function factory*. `add5` remembers 5; `add10` remembers 10.
+`add5` and `add10` are both functions, built by `make_adder` with different values of `n`, and each one remembers the value it was created with\index{function!as return value}. A function that manufactures functions this way is a *function factory*.
 
 When `make_adder(5)` runs, it creates a local environment where `n = 5`. The returned function `function(x) x + n` was defined inside that environment. When you later call `add5(3)`, R finds `n` through lexical scoping (@sec-scope-first-look): it looks in the environment where the function was defined and finds `n = 5`. But that environment was created during a function call that has already returned. The call is gone.
 
@@ -202,7 +210,7 @@ twice(7)
 triple(7)
 ```
 
-`make_multiplier` is another function factory, producing `twice` and `triple` from the same template with different values baked in. Function factories appear throughout R, in custom plot themes, parameterized statistical tests, and configured data transformations, and @sec-function-factories covers them in depth. The functions returned by these two factories lean on `+` or `*` to do their work.
+`make_multiplier` is another function factory, producing `twice` and `triple` from the same template with different values baked in. The functions that turn data values into colors in ggplot2 are made this way too, and @sec-function-factories covers factories in depth.
 
 
 ### Exercises {.unnumbered}

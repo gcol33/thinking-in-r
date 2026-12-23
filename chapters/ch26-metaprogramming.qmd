@@ -43,7 +43,7 @@ In @sec-operators-are-functions, you saw that `+` is a function and `2 + 3` is a
 
 ::: {.callout-note collapse="true"}
 ## Where `quote` comes from
-In lambda calculus, `(λx. x + 1)(3)` reduces to 4; we can also quote the term `(λx. x + 1)(3)` itself, something you can pull apart and study without triggering the reduction (@sec-church). Lisp built that distinction into the language: `(quote (+ 1 2))` returns the list `(+ 1 2)` instead of computing 3, and since Lisp programs are themselves lists, code and data share one representation. A language with that property is called *homoiconic*. R has it too: call objects are R data. In Python, you can get at the structure of the addition by passing the string `"1 + 2"` to `ast.parse()`.
+In lambda calculus, `(λx. x + 1)(3)` reduces to 4; we can also quote the term `(λx. x + 1)(3)` itself, something you can pull apart and study without triggering the reduction (@sec-church). Lisp built that distinction into the language: `(quote (+ 1 2))` returns the list `(+ 1 2)` instead of computing 3, and since Lisp programs are themselves lists, code and data share one representation. A language with that property is called *homoiconic*. R has it too: call objects are R data. Python is not homoiconic in this sense: to get at the structure of `1 + 2` you pass it as a string to `ast.parse()`.
 :::
 
 ## Abstract syntax trees {#sec-asts}
@@ -157,7 +157,7 @@ my_lm <- function(formula, data, subset = NULL) {
 my_lm(y ~ x, data = mtcars)
 ```
 
-Many modeling functions use `match.call()` to record the call for reproducibility. When you print a fitted model and see `Call: lm(formula = mpg ~ wt, data = mtcars)`, that string came from `lm()` stashing the result of `match.call()`.
+Many modeling functions use `match.call()` to record the call for reproducibility. When you print a fitted model and see `Call: lm(formula = mpg ~ wt, data = mtcars)`, that line is the call object `lm()` stored from `match.call()`.
 
 
 ### Exercises {.unnumbered}
@@ -212,7 +212,7 @@ my_var <- quote(body_mass_g)
 bquote(mean(.(my_var)))
 ```
 
-It works, but `bquote()` is less common in practice. It supports splicing too: `bquote(group_by(penguins, ..(vars)), splice = TRUE)`. `!!`, `bquote()` and `expr()` all solve the problem Lisp macros have solved since the 1960s: writing code that writes code without falling back to pasting strings together. The expressions you build this way have the same tree structure that `quote()` gives you by hand.
+`bquote()` supports splicing too: `bquote(group_by(penguins, ..(vars)), splice = TRUE)`. `!!`, `bquote()` and `expr()` all solve the problem Lisp macros have solved since the 1960s: writing code that writes code without falling back to pasting strings together. The expressions you build this way have the same tree structure that `quote()` gives you by hand.
 
 
 ### Exercises {.unnumbered}
@@ -251,7 +251,7 @@ Formulas work across function boundaries because the formula remembers where its
 ::: {.callout-note collapse="true"}
 ## Where quosures came from
 
-The design came from formulas, which had been carrying an environment alongside their expressions in R's modelling functions long before tidy evaluation existed. A quosure still inherits from the formula class: `class(rlang::quo(x))` is `c("quosure", "formula")`.
+The design came from formulas, which had been carrying an environment alongside their expressions in R's modeling functions long before tidy evaluation existed. A quosure still inherits from the formula class: `class(rlang::quo(x))` is `c("quosure", "formula")`.
 :::
 
 The formula language (`+`, `*`, `:`, `-`, `I()`) is a domain-specific language (DSL) for specifying models. `y ~ x1 * x2` does not mean "multiply x1 by x2." It means "include x1, x2, and their interaction." For numeric predictors, the interaction adds a column for their product. `model.matrix()` interprets these operators to build the design matrix:
@@ -285,7 +285,7 @@ Metaprogramming lets you generate code, build DSLs, and eliminate boilerplate.
 
 It pays when the interface is the product. Model formulas, ggplot2 aesthetics and dplyr pipelines are all DSLs built on metaprogramming, and a package with an interactive interface gains the same concise syntax from the same tools. It pays for code generation\index{code generation}: building model specifications programmatically, creating batches of test cases, generating reports from templates. And it pays for inspection, where `substitute()` shows what was passed and `match.call()` records the matched call for reproducibility.
 
-It does not pay when an ordinary function would do: if `f(x)` solves the problem, `eval(substitute(...))` only adds a layer to debug. Nor does it automatically make anything faster; metaprogramming is more flexible, which is a different axis. Code that manipulates code is hard to read and hard to debug, so use it when the benefit (a concise user interface) outweighs the cost (a complex implementation), not before.
+It does not pay when an ordinary function would do: if `f(x)` solves the problem, `eval(substitute(...))` only adds a layer to debug. Code that manipulates code is hard to read and hard to debug, so use it when the benefit (a concise user interface) outweighs the cost (a complex implementation), not before.
 
 ::: callout-tip
 ## Opinion
@@ -295,7 +295,7 @@ Most R users consume metaprogramming (by using dplyr, ggplot2, formulas) and ver
 
 ## The metaprogramming toolkit {#sec-metaprogramming-landscape}
 
-The tools in this chapter fall into two families. Base R has `quote()`, `substitute()`, `eval()`, `match.call()`, `sys.call()` and `bquote()`; they predate rlang and still power much of R's own infrastructure, and `substitute()` with `eval()` is the pair every R programmer should know. rlang's tidy evaluation adds `expr()`, `enquo()`, `eval_tidy()`, `!!`, `!!!` and `{{ }}`, the system behind dplyr, tidyr and ggplot2. For seeing what you have built, `lobstr::ast()` draws the tree. Wickham's *Advanced R* (second edition) devotes chapters 17 to 21 to metaprogramming, and Mailund's *Metaprogramming in R* (Apress, 2017) is a book-length treatment that goes on to domain-specific languages and code generation.
+The tools in this chapter fall into two families. Base R has `quote()`, `substitute()`, `eval()`, `match.call()` and `bquote()`; they predate rlang and still power much of R's own infrastructure, and `substitute()` with `eval()` is the pair every R programmer should know. rlang's tidy evaluation adds `expr()`, `enquo()`, `eval_tidy()`, `!!`, `!!!` and `{{ }}`, the system behind dplyr, tidyr and ggplot2. For seeing what you have built, `lobstr::ast()` draws the tree. Wickham's *Advanced R* (second edition) devotes chapters 17 to 21 to metaprogramming, and Mailund's *Metaprogramming in R* (Apress, 2017) is a book-length treatment. His *Domain-Specific Languages in R* (Apress, 2018) takes up the subject of the next chapter.
 
 
 ### Exercises {.unnumbered}

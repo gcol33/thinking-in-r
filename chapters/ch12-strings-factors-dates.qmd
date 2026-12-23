@@ -5,7 +5,7 @@
 source(here::here("_common.R"))
 ```
 
-You have a column of dates in three different formats, a species column that plots in the wrong order, and a free-text field full of trailing whitespace and inconsistent capitalization. The three sections are independent; skip to whichever one is causing you trouble right now.
+You have a column of dates in three different formats, a species column that plots in the wrong order, and a free-text field full of trailing whitespace and inconsistent capitalization. The three parts, on text, factors, and dates, are independent; skip to whichever one is causing you trouble right now.
 
 We will use the `penguins` dataset from `palmerpenguins` throughout. Load `palmerpenguins` and the three tidyverse packages now:
 
@@ -190,7 +190,7 @@ You do not need to memorize regex. Know that it exists, know the basics from the
 
 ### Exercises {.unnumbered}
 
-1. Write a regex that matches strings starting with "G" and ending with "o". Test it on `c("Gentoo", "Galileo", "Go", "Gusto", "Goo")`.
+1. Write a regex that matches strings starting with "G" and ending with "o". Test it on `c("Gentoo", "Galileo", "Go", "Gust", "Mango")`.
 2. Use `str_extract_all()` to pull all words (sequences of `\\w+`) from `"The quick brown fox"`.
 3. Use `str_detect()` and a regex to find which island names in `penguins$island` contain two consecutive vowels.
 
@@ -212,7 +212,7 @@ The lookup table saves memory. Ten thousand observations of three species are te
 
 The declared levels are also a contract: if you create a factor with `factor(species, levels = c("Adelie", "Chinstrap", "Gentoo"))`, a typo such as `"adelie"` becomes `NA` instead of turning into a fourth species inside a model. Assign `"adelie"` to an element later and you get a warning as well as an `NA`.
 
-By default, `lm()` drops levels absent from the subset you happen to be fitting and uses the first remaining level as the reference group. For each of the others it builds a dummy variable, a column of ones for that group and zeros for the rest.
+Models read the levels too. `lm()` takes the first level as the reference group, the one all others are compared with, after dropping levels that have no rows in the data. For each of the others it builds a dummy variable, a column of ones for that group and zeros for the rest.
 
 ::: {.callout-note collapse="true"}
 ## Sum types
@@ -252,17 +252,17 @@ fct_relevel(sizes, "large", "medium", "small")
 
 ```{r}
 # Order levels by frequency in the data
-fct_infreq(penguins$species) |> table()
+table(fct_infreq(penguins$species))
 ```
 
 ```{r}
 # Collapse rare levels into "Other"
-fct_lump_n(penguins$species, n = 2) |> table()
+table(fct_lump_n(penguins$species, n = 2))
 ```
 
 ```{r}
 # Rename levels
-fct_recode(penguins$species, AP = "Adelie", GP = "Gentoo", CP = "Chinstrap") |> head()
+head(fct_recode(penguins$species, AP = "Adelie", GP = "Gentoo", CP = "Chinstrap"))
 ```
 
 The most useful function is `fct_reorder()`, which reorders levels by a summary of another variable:
@@ -272,14 +272,14 @@ The most useful function is `fct_reorder()`, which reorders levels by a summary 
 #| fig.asp: 0.6
 library(ggplot2)
 
-penguins_clean <- penguins[!is.na(penguins$body_mass_g), ]
+penguins_clean <- penguins[!is.na(penguins$bill_length_mm), ]
 
-ggplot(penguins_clean, aes(x = fct_reorder(species, body_mass_g, median), y = body_mass_g)) +
+ggplot(penguins_clean, aes(x = fct_reorder(species, bill_length_mm, median), y = bill_length_mm)) +
   geom_boxplot() +
-  labs(x = "Species (ordered by median body mass)", y = "Body mass (g)")
+  labs(x = "Species (ordered by median bill length)", y = "Bill length (mm)")
 ```
 
-Without `fct_reorder()`, species appear alphabetically: Adelie, Chinstrap, Gentoo. With it, they appear in order of median body mass, and the axis now carries information about the penguins instead of about the alphabet. Here the two orders happen to agree: Adelie and Chinstrap tie at 3,700 g and Gentoo comes last at 5,000 g.
+Without `fct_reorder()`, species appear alphabetically: Adelie, Chinstrap, Gentoo. With it, Gentoo moves to the middle, because its median bill (47.3 mm) is longer than the Adelie's (38.8 mm) and shorter than the Chinstrap's (49.6 mm).
 
 
 ### Exercises {.unnumbered}

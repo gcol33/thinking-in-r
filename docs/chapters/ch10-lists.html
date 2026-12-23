@@ -716,7 +716,7 @@ window.Quarto = {
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
-<li>Create a list with your name (character), your age (numeric), and your three favourite colours (a character vector). Print it.</li>
+<li>Create a list with your name (character), your age (numeric), and your three favorite colors (a character vector). Print it.</li>
 <li>What does <code>typeof(list(1, "a", TRUE))</code> return?</li>
 <li>What happens if you use <code>c()</code> instead of <code>list()</code> to combine <code>1</code>, <code>"a"</code>, and <code>TRUE</code>? Why is the result different?</li>
 </ol>
@@ -825,7 +825,7 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 </section>
 <section id="sec-nested-lists" class="level2" data-number="10.3">
 <h2 data-number="10.3" class="anchored" data-anchor-id="sec-nested-lists"><span class="header-section-number">10.3</span> Nested lists</h2>
-<p>A list element can be another list, which means that a single list can grow into a tree of arbitrary depth:</p>
+<p>A list element can be another list, which means that a single list can grow into a tree of arbitrary depth. That is why lists are also called <em>recursive vectors</em>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>study <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">site =</span> <span class="st">"Palmer Station"</span>,</span>
@@ -854,8 +854,7 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 <span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   .. ..$ name : chr "Chinstrap"</span></span>
 <span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   .. ..$ count: num 68</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>str()</code> is the single most useful function for lists. It works on any R object, but with lists it shows you the nesting, the types, and the lengths in one compact summary. Get in the habit of calling it on anything you did not build yourself.</p>
-<p>Lists are also called <em>recursive vectors</em>: an element can itself be a list.</p>
+<p><code>str()</code> works on any R object, and with lists it shows you the nesting, the types, and the lengths in one compact summary. Get in the habit of calling it on anything you did not build yourself.</p>
 <p>How do you reach into the tree and pull out what you need? Chain <code>[[</code> or <code>$</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>study<span class="sc">$</span>species[[<span class="dv">1</span>]]<span class="sc">$</span>name</span>
@@ -895,7 +894,7 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 <span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  [9] "xlevels"       "call"          "terms"         "model"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>fit$coefficients</code>, <code>fit$residuals</code>, and <code>fit$fitted.values</code> are ordinary <code>$</code> extractions on a list. The <code>"lm"</code> class attribute changes how R prints and summarizes the object, not how you get data out of it.</p>
-<p>Data frames (<a href="ch11-data-frames.html" class="quarto-xref"><span>Chapter 11</span></a>), model objects, and environments are all lists (or list-like structures) with different rules about what they can contain.</p>
+<p>Data frames (<a href="ch11-data-frames.html" class="quarto-xref"><span>Chapter 11</span></a>) and model objects are lists with extra rules about what they contain.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -984,7 +983,7 @@ Figure&nbsp;10.1: <code>x[1]</code> returns the carriage (still a list); <code>x
 <span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ll_to_vector</span>(ll)</span>
 <span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1 2 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Adding a node at the front costs one <code>cons</code> call however long the chain is, while reaching element <em>k</em> means following <span class="math inline">\(k - 1\)</span> <code>tail</code> pointers. An R vector is the reverse: element <em>k</em> is one address computation away, and putting a value in front copies everything. For a vector of doubles, the C loop in <code>sum()</code> can walk one contiguous block of memory with a pointer. The BLAS routines behind matrix multiplication also work on arrays of numbers. A linked list scatters its nodes across memory. R’s own lists are contiguous arrays of pointers too, which is why <code>x[[k]]</code> on a list is O(1). Lisp made the two-part node, or <em>cons cell</em>, its primary structure instead, which is where the names come from.</p>
+<p>Adding a node at the front costs one <code>cons</code> call however long the chain is, while reaching element <em>k</em> means following <span class="math inline">\(k - 1\)</span> <code>tail</code> pointers. An R vector is the reverse: element <em>k</em> is one address computation away, and putting a value in front copies everything. Its elements lie next to each other in memory. An R list is laid out the same way, as one block of pointers to its elements, which is why <code>x[[k]]</code> on a list is O(1). A linked list has no such block; its nodes can lie anywhere. Lisp made the two-part node, or <em>cons cell</em>, its primary structure instead, which is where the names come from.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">

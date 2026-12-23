@@ -672,7 +672,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  [7] "print.ar"                "print.Arima"            </span></span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  [9] "print.arima0"            "print.AsIs"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>This is <em>functional object-oriented programming</em> (OOP): methods belong to generics, not to classes. You call <code>print(x)</code>, not <code>x.print()</code>. In Java, Python, or C++, you call a method on an object by writing <code>object.method()</code>. Most S3 generics dispatch on the first argument.</p>
+<p>In Java, Python, or C++, a method belongs to a class, and you call it on an object: <code>object.method()</code>. In R the method belongs to the generic: you call <code>print(x)</code>, and <code>print</code> picks the method from the class of its first argument. This style is called <em>functional object-oriented programming</em> (OOP).</p>
 <p>Anyone can add a method for any class to any generic without modifying the class. Package A defines a class, package B defines a method for it, and package A need never know that package B exists.</p>
 <div id="fig-s3-dispatch" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
@@ -684,7 +684,6 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 </figcaption>
 </figure>
 </div>
-<p>Dispatch is R picking <em>which</em> function to call, the same principle as “everything that happens is a function call” (<a href="ch07-functions-are-values.html#sec-operators-are-functions" class="quarto-xref"><span>Section 7.5</span></a>).</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -697,16 +696,16 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In S3 dispatch, the class attribute determines which method runs, and the same generic can run different code for different classes. This is <em>ad-hoc polymorphism</em> (different code for different types), as opposed to the <em>parametric polymorphism</em> of Hindley-Milner type systems, where the same code works for all types. R does not have parametric polymorphism in the formal sense, but <code>function(x) x</code> behaves parametrically: it returns its argument regardless of type. Even <code>length()</code> and <code>c()</code> are generics and can run different code for different classes.</p>
+<p>In S3 dispatch, the class attribute determines which method runs, and the same generic can run different code for different classes. This is <em>ad-hoc polymorphism</em> (different code for different types), as opposed to the <em>parametric polymorphism</em> of languages like Haskell and ML, where the same code works for all types. R does not have parametric polymorphism in the formal sense, but <code>function(x) x</code> behaves parametrically: it returns its argument regardless of type. Even <code>length()</code> and <code>c()</code> are generics and can run different code for different classes.</p>
 <p>S3 dispatch also connects to sum types. When you give an object a class, you are tagging it. <code>class(x) = "penguin"</code> says “this object is a penguin.” The generic function then looks for a method for that class, much like <em>pattern matching</em> on a sum type in Haskell (<code>case x of</code>) or Rust (<code>match x</code>): inspect the tag, run the corresponding branch. R’s mechanism is informal (a string attribute instead of a compiler-checked type). Unlike the factor levels in <a href="ch12-strings-factors-dates.html#sec-why-factors" class="quarto-xref"><span>Section 12.4</span></a>, the possible classes aren’t listed in advance.</p>
-<p>The difference is exhaustiveness. Rust requires a match to cover every case. In Haskell, the compiler can warn you if you leave one out. In R, you find out at runtime whether a method exists for your class. If you called <code>print()</code> and there is no such method, <code>print.default</code> picks up the slack. Attaching a class string to an object without declaring a type hierarchy first suits interactive work, where data structures evolve faster than formal definitions; the cost is that a missing method may surface only when someone passes an object you did not anticipate.</p>
+<p>The difference is exhaustiveness. Rust requires a match to cover every case. In Haskell, the compiler can warn you if you leave one out. In R, you find out at runtime whether a method exists for your class. If you called <code>print()</code> and there is no such method, <code>print.default</code> picks up the slack. Attaching a class string to an object without declaring a type hierarchy first suits interactive work, where data structures evolve faster than formal definitions; the cost is that a missing method surfaces only when someone passes an object you did not anticipate.</p>
 </div>
 </div>
 </div>
 </section>
 <section id="sec-s3-basics" class="level2" data-number="24.2">
 <h2 data-number="24.2" class="anchored" data-anchor-id="sec-s3-basics"><span class="header-section-number">24.2</span> S3 basics</h2>
-<p>S3 is informal. A class can be just a string attached to an object:</p>
+<p>S3 is informal. A class is just a string attached to an object:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">structure</span>(<span class="fu">list</span>(<span class="at">name =</span> <span class="st">"Adelie"</span>, <span class="at">mass =</span> <span class="dv">3750</span>), <span class="at">class =</span> <span class="st">"penguin"</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(x)</span>
@@ -730,7 +729,7 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; =&gt; greet.penguin</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    greet.default</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>=&gt;</code> arrow marks the method that <code>UseMethod()</code> would call. The <code>*</code> marks methods that exist but wouldn’t be called. This is useful for debugging inheritance chains (more on that in <a href="#sec-s3-inheritance" class="quarto-xref"><span>Section 24.4</span></a>).</p>
+<p>The <code>=&gt;</code> arrow marks the method that <code>UseMethod()</code> calls. A name without a mark, like <code>greet.default</code> here, is a method R would have tried next but that does not exist. A <code>*</code> marks a method that exists but is not the one called. This is useful for debugging inheritance chains (more on that in <a href="#sec-s3-inheritance" class="quarto-xref"><span>Section 24.4</span></a>).</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
@@ -827,9 +826,9 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 </section>
 <section id="sec-why-s3-works" class="level2" data-number="24.5">
 <h2 data-number="24.5" class="anchored" data-anchor-id="sec-why-s3-works"><span class="header-section-number">24.5</span> Why S3 works</h2>
-<p>S3 is R’s dominant OOP system. By the early 1990s, S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>) had grown a library of statistical models, and every one of them needed <code>print()</code>, <code>summary()</code>, and <code>plot()</code> to do something different. The solution its designers chose was a naming convention: attach a class string to any object, and let the generic function find the right method by pasting the generic name and the class name together. No class registry, no formal type hierarchy, no compiler checks. It arrived in 1992 as part of the third version of S, and the system has been called S3 ever since.</p>
+<p>S3 is R’s dominant OOP system. By the early 1990s, S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>) had grown a library of statistical models, and every one of them needed <code>print()</code>, <code>summary()</code>, and <code>plot()</code> to do something different. The solution its designers chose was a naming convention: attach a class string to any object, and let the generic function find the right method by pasting the generic name and the class name together. No class registry, no formal type hierarchy, no compiler checks. It arrived in 1992 with the book <em>Statistical Models in S</em>, which extended the third version of S, and the system has been called S3 ever since.</p>
 <p>In 1998, John Chambers described S4, a formal OOP system, in <em>Programming with Data</em>. The Bioconductor project adopted S4 for its genomics infrastructure, but much of the R community kept using S3.</p>
-<p>A method for an existing generic can be added by anyone, in any package, without coordination, and that is what a decentralized ecosystem of 20,000+ CRAN packages needs. A class goes on a list in one line, and the first method can follow in the next.</p>
+<p>A method for an existing generic can be added by anyone, in any package, without coordination, and that is what a decentralized ecosystem of 20,000+ CRAN packages needs. One line turns a list into an object of a class, and the first method can follow in the next.</p>
 <p>In exchange, S3 enforces nothing: you can create a <code>"penguin"</code> with a numeric name or negative mass, unless you write the validator yourself.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -841,7 +840,7 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>S3 works because R programmers are disciplined. Follow the constructor/validator/helper pattern and you get most of the safety of a formal system with none of the ceremony. Skip the pattern and you get bugs that hide until production.</p>
+<p>S3 works when the programmer is disciplined. Follow the constructor/validator/helper pattern and you get most of the safety of a formal system with none of the ceremony. Skip the pattern and you get bugs that hide until production.</p>
 </div>
 </div>
 </section>
@@ -866,14 +865,14 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 <span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a><span class="fu">describe</span>(a)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Slots are accessed with <code>@</code> instead of <code>$</code>. Validation can be built in via the <code>validity</code> argument to <code>setClass()</code>.</p>
-<p>S4’s distinctive feature is <em>multiple dispatch</em>: <code>setMethod("combine", c("Matrix", "vector"), ...)</code> registers a method for the types of <em>both</em> arguments. Most S3 generics dispatch on one argument. Operators such as <code>+</code> consider both arguments separately. S3 has no direct way to say “when type A meets type B, do C.” Multiple dispatch is the more expressive of the two and the harder to reason about, since the method that runs depends on a combination of classes rather than one.</p>
+<p>S4’s distinctive feature is <em>multiple dispatch</em>: <code>setMethod("combine", c("Matrix", "vector"), ...)</code> registers a method for the types of <em>both</em> arguments. Most S3 generics dispatch on one argument. Operators such as <code>+</code> are a partial exception: R looks up a method for each of the two arguments, and uses it when only one lookup finds a method or both find the same one. S3 has no direct way to say “when type A meets type B, do C.” Multiple dispatch is the more expressive of the two and the harder to reason about, since the method that runs depends on a combination of classes rather than one.</p>
 <p>S4 is used extensively in Bioconductor and in packages distributed with R, including Matrix and methods. This book does not teach S4 in depth. If you need it, you will know: Bioconductor work, formal class hierarchies, or extending packages that already use S4. For most R programming, S3 or S7 is the right choice.</p>
 </section>
 <section id="sec-s7" class="level2" data-number="24.7">
 <h2 data-number="24.7" class="anchored" data-anchor-id="sec-s7"><span class="header-section-number">24.7</span> S7</h2>
 <p>S7 is a CRAN package, designed by the R Consortium’s Object-Oriented Programming Working Group, which includes members of R-Core, Bioconductor, and the tidyverse. Its stated goal is to be a successor to S3 and S4.</p>
 <p>Base R has been changing underneath it: R 4.3.0 added two generics, <code>nameOfClass()</code> and <code>chooseOpsMethod()</code>, through which <code>inherits()</code> and the operator group generics consult other object systems, and R 4.4.0 renamed the internal S4 object type to a general one. R’s NEWS file credits Tomasz Kalinowski for the generics and the working group for the rename, all in support of “experimenting with alternative object systems”.</p>
-<p>In S7, even the classes themselves are functions you call, compose, and pass around, the same primitive this book has been building on since <a href="ch05-first-function.html" class="quarto-xref"><span>Chapter 5</span></a>. The objects have typed properties and built-in validation, but the machinery that defines classes, creates generics, and dispatches methods is itself just functions. A class comes from <code>new_class()</code>:</p>
+<p>In S7, even the classes themselves are functions you call and pass around, the same primitive this book has been building on since <a href="ch05-first-function.html" class="quarto-xref"><span>Chapter 5</span></a>. The objects have typed properties and built-in validation, but the machinery that defines classes, creates generics, and dispatches methods is itself just functions. A class comes from <code>new_class()</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(S7)</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -901,7 +900,7 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 <span id="cb16-24"><a href="#cb16-24" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  @ name: chr "Adelie"</span></span>
 <span id="cb16-25"><a href="#cb16-25" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  @ mass: num 3750</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Properties are typed and validated. You access them with <code>@</code>, like S4 slots, but the syntax is cleaner. <code>class_double</code> allows a vector of any length, so we still need the validator to check that there is exactly one mass and that it is positive and finite. The validator returns an error message string (or <code>NULL</code> if valid), rather than calling <code>stop()</code>.</p>
+<p>Properties are typed and validated. You access them with <code>@</code>, like S4 slots. The types are strict: <code>mass = 3750L</code>, an integer, is rejected. <code>class_double</code> allows a vector of any length, so we still need the validator to check that there is exactly one mass and that it is positive and finite. The validator returns an error message string (or <code>NULL</code> if valid), rather than calling <code>stop()</code>.</p>
 <p>Generics and methods use <code>new_generic()</code> and <code>method()</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>greet <span class="ot">&lt;-</span> <span class="fu">new_generic</span>(<span class="st">"greet"</span>, <span class="st">"x"</span>)</span>
@@ -954,7 +953,7 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
-<li>Rewrite the <code>"book"</code> class from the earlier exercise as an S7 class with properties <code>title</code> (character), <code>pages</code> (integer), and <code>year</code> (integer). Add a validator that checks <code>pages &gt; 0</code> and <code>year &gt; 0</code>. (You will need the S7 package installed.)</li>
+<li>Rewrite the <code>"book"</code> class from the earlier exercise as an S7 class with properties <code>title</code> (character), <code>pages</code> (integer), and <code>year</code> (integer). Add a validator that checks <code>pages &gt; 0</code> and <code>year &gt; 0</code>. (Pass the integers as <code>300L</code>, with the <code>L</code>.)</li>
 <li>Create an S7 generic <code>describe</code> and a method for your <code>book</code> class that returns <code>"Title (Year, N pages)"</code>.</li>
 <li>Create a child class <code>"ebook"</code> with an additional <code>format</code> property (character, e.g.&nbsp;<code>"epub"</code> or <code>"pdf"</code>). Verify that the <code>describe</code> method is inherited.</li>
 </ol>

@@ -651,7 +651,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">+</span> <span class="dv">1</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>You just wrote a complete R program. It has no variables, no functions, no setup. It is an expression, and R evaluated it and printed the result. Every piece of R code you will ever write works this way: you give R an expression, R gives you back its value.</p>
+<p>You just wrote a complete R program. It needs no names and no setup. It is an expression, and R evaluated it and printed the result. Every piece of R code you will ever write works this way: you give R an expression, R gives you back its value.</p>
 <section id="sec-repl" class="level2" data-number="3.1">
 <h2 data-number="3.1" class="anchored" data-anchor-id="sec-repl"><span class="header-section-number">3.1</span> The REPL</h2>
 <p>When you open R, you see a prompt: <code>&gt;</code>. R is waiting. When you type something and press Enter, four things happen in sequence:</p>
@@ -739,7 +739,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>y</span>
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>x &lt;- 7</code> did not change the 3. R made a new value, 7, and moved the label <code>x</code> onto it; the 3 is still there, because <code>y</code> still points at it. Ordinary R values, such as numbers, text, and the lists and data frames built from them, never change once they exist. When you “change” something, R creates a new value and moves the name, and a value that no name points to any more is reclaimed by R’s garbage collector, the mechanism inherited from Lisp (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>).</p>
+<p><code>x &lt;- 7</code> did not change the 3. R made a new value, 7, and moved the label <code>x</code> onto it; the 3 is still there, because <code>y</code> still points at it. Ordinary R values, such as numbers, text, and the lists and data frames built from them, never change once they exist. When you “change” something, R creates a new value and moves the name. For vectors this is called <em>copy-on-modify</em>: when two names share a vector and you modify it through one of them, R copies it first. A value that no name points to any more is reclaimed by R’s garbage collector, the mechanism inherited from Lisp (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>).</p>
 <p>This is why two names for the same data do not surprise each other in R. If names were containers, <code>y &lt;- x</code> would have to fill a second container with a copy. With labels, both names point at the same value, and sharing it is safe because the value never changes. The exception is the <em>environment</em>, an object that can be changed in place; you will meet it in <a href="ch18-closures-and-scope.html#sec-environments" class="quarto-xref"><span>Section 18.1</span></a>.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
@@ -767,7 +767,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Use <code>&lt;-</code> for assignment, not <code>=</code>. Both work, but <code>&lt;-</code> is the convention in R, and for good reason: on the Bell Labs terminals where S was designed, there was a single key that typed <code>&lt;-</code> (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>). The convention stuck, and almost all R code uses it. Reserve <code>=</code> for naming arguments inside function calls, like <code>log(8, base = 2)</code>.</p>
+<p>Use <code>&lt;-</code> for assignment, not <code>=</code>. Both work, but <code>&lt;-</code> is the convention in R, and for good reason: the terminals used at Bell Labs when S was designed had a single key for a left arrow. The convention stuck, and almost all R code uses it. Reserve <code>=</code> for naming arguments inside function calls, like <code>log(8, base = 2)</code>.</p>
 </div>
 </div>
 <section id="exercises-1" class="level3 unnumbered">
@@ -862,7 +862,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>w</span>
 <span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 99</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>When you write <code>3 + 5</code>, R treats it as a call to a function named <code>+</code>, with <code>3</code> and <code>5</code> as its arguments. You can even write the call directly as <code>`+`(3, 5)</code> and get the same result. The familiar arithmetic notation is special syntax, but underneath it is a function call. This connects to the idea we met in the lambda calculus: computation through applying functions to arguments. R carries that idea into everyday code, so even adding two numbers uses the same mechanism as calling <code>sqrt(9)</code>.</p>
+<p>When you write <code>3 + 5</code>, R treats it as a call to a function named <code>+</code>, with <code>3</code> and <code>5</code> as its arguments. The familiar arithmetic notation is special syntax, but underneath it is a function call. This connects to the idea we met in the lambda calculus: computation through applying functions to arguments. R carries that idea into everyday code, so even adding two numbers uses the same mechanism as calling <code>sqrt(9)</code>.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">

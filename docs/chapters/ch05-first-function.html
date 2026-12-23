@@ -708,11 +708,11 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>describe <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(x)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">mean</span>(x)</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(<span class="st">"n ="</span>, n, <span class="st">", mean ="</span>, <span class="fu">round</span>(m, <span class="dv">2</span>))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste0</span>(<span class="st">"n = "</span>, n, <span class="st">", mean = "</span>, <span class="fu">round</span>(m, <span class="dv">2</span>))</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">describe</span>(<span class="fu">c</span>(<span class="dv">72</span>, <span class="dv">85</span>, <span class="dv">61</span>, <span class="dv">90</span>, <span class="dv">78</span>))</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "n = 5 , mean = 77.2"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "n = 5, mean = 77.2"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>R evaluates the expressions in order: it assigns the length of <code>x</code> to <code>n</code>, assigns the mean to <code>m</code>, and then combines them into a string. That string is the function’s return value. The rule is the same as in <a href="ch03-expressions-names.html#sec-expressions-all-the-way" class="quarto-xref"><span>Section 3.3</span></a>: a block in curly braces is itself an expression whose value comes from the last expression evaluated.</p>
 <section id="exercises" class="level3 unnumbered">
@@ -921,8 +921,8 @@ window.Quarto = {
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="cf">function</span>(x) x <span class="sc">+</span> <span class="dv">1</span>)(<span class="dv">10</span>)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 11</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The expression <code>function(x) x + 1</code> creates the function. The surrounding parentheses group that expression, and the following <code>(10)</code> calls the resulting function with the argument <code>10</code>. A function used without a name is called an <em>anonymous function</em>. This example corresponds to applying <code>λx. x + 1</code> to <code>10</code>; in <a href="ch19-iteration-without-loops.html" class="quarto-xref"><span>Chapter 19</span></a>, we will pass anonymous functions to other functions.</p>
-<p>Functions can also be returned as results. Together, these uses make functions <em>first-class values</em>: they can be stored, passed, and returned just like numbers or strings. When a function runs, its parameters and local variables need bindings of their own.</p>
+<p>The expression <code>function(x) x + 1</code> creates the function. The surrounding parentheses group that expression, and the following <code>(10)</code> calls the resulting function with the argument <code>10</code>. A function used without a name is called an <em>anonymous function</em>. This example corresponds to applying <code>λx. x + 1</code> to <code>10</code>; in <a href="ch07-functions-are-values.html#sec-anonymous-functions" class="quarto-xref"><span>Section 7.2</span></a>, we will pass anonymous functions to other functions.</p>
+<p>Functions can also be returned as results. Together, these uses make functions <em>first-class values</em>: they can be stored, passed, and returned just like numbers or strings.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -975,7 +975,7 @@ window.Quarto = {
 <span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>n</span>
 <span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>increment</code> created its own local <code>n</code>, set it to 1, and returned it, but the <code>n</code> in the workspace is still 0. The function read the outer <code>n</code> without modifying it; it created a new local binding with the same name. This is R’s copy-on-modify philosophy: values do not change, you create new values.</p>
+<p><code>increment</code> created its own local <code>n</code>, set it to 1, and returned it, but the <code>n</code> in the workspace is still 0. The function read the outer <code>n</code> without modifying it; it created a new local binding with the same name. Assignment with <code>&lt;-</code> always binds a name in the environment where it runs, here the function’s own.</p>
 <p>The full machinery behind this (environments, closures, and the scope chain) is in <a href="ch18-closures-and-scope.html" class="quarto-xref"><span>Chapter 18</span></a>.</p>
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
@@ -1041,7 +1041,7 @@ window.Quarto = {
 </section>
 <section id="sec-recursion-preview" class="level2" data-number="5.7">
 <h2 data-number="5.7" class="anchored" data-anchor-id="sec-recursion-preview"><span class="header-section-number">5.7</span> Recursion</h2>
-<p>A function can call other functions, including itself:</p>
+<p>A function can call other functions, including itself. The <em>factorial</em> of <code>n</code>, written <code>n!</code>, is the product of the whole numbers from 1 to <code>n</code>, and <code>0!</code> is defined as 1:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>factorial <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
 <span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (n <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="dv">1</span>)</span>
@@ -1060,7 +1060,8 @@ window.Quarto = {
 = 5 * 4 * 3 * 2 * 1 * factorial(0)
 = 5 * 4 * 3 * 2 * 1 * 1
 = 120</code></pre>
-<p>A function calling itself is called <em>recursion</em>. Each call has its own local environment and its own binding for <code>n</code>. The call with <code>n = 5</code> waits for the result of the call with <code>n = 4</code>, which waits for the next. At <code>n = 0</code>, the function returns <code>1</code> directly. This is the <em>base case</em>, where the recursive calls stop. The waiting calls then finish their multiplications in reverse order, returning <code>1</code>, <code>2</code>, <code>6</code>, <code>24</code>, and finally <code>120</code>.</p>
+<p>(R has its own <code>factorial()</code>. The definition above hides it in your session until you run <code>rm(factorial)</code>.)</p>
+<p>A function calling itself is called <em>recursion</em>. Each call has its own local environment and its own binding for <code>n</code>. The call with <code>n = 5</code> waits for the result of the call with <code>n = 4</code>, which waits for the next. At <code>n = 0</code>, the function returns <code>1</code> directly. This is the <em>base case</em>, where the recursive calls stop. The waiting calls then finish their multiplications in reverse order, returning <code>1</code>, <code>2</code>, <code>6</code>, <code>24</code>, and finally <code>120</code> (<a href="#fig-factorial-stack" class="quarto-xref">Figure&nbsp;<span>5.1</span></a>).</p>
 <div id="fig-factorial-stack" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-factorial-stack-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1071,7 +1072,6 @@ Figure&nbsp;5.1: Recursive calls for <code>factorial(5)</code>. Each call holds 
 </figcaption>
 </figure>
 </div>
-<p>The expansion above lets us follow the calculation by replacing each call with the expression its body computes.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1128,7 +1128,7 @@ IF    = λcond. λthen. λelse. cond(then)(else)</code></pre>
 <span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a><span class="fu">fibonacci_fast</span>(<span class="dv">50</span>)</span>
 <span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 12586269025</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The naive version needs an exponential number of calls, so <code>fibonacci(50)</code> would not finish in any reasonable time. <code>fibonacci_fast(50)</code> returns immediately, because each call makes a single recursive call. Here is <code>fibonacci_fast(4)</code> expanded:</p>
+<p>The naive version needs an exponential number of calls, so <code>fibonacci(50)</code> would run for hours. <code>fibonacci_fast(50)</code> returns immediately, because each call makes a single recursive call. Here is <code>fibonacci_fast(4)</code> expanded:</p>
 <pre><code>fibonacci_fast(4, 0, 1)
 = fibonacci_fast(3, 1, 1)    # n=4→3, a=0→1, b=1→0+1=1
 = fibonacci_fast(2, 1, 2)    # n=3→2, a=1→1, b=1→1+1=2
@@ -1136,9 +1136,9 @@ IF    = λcond. λthen. λelse. cond(then)(else)</code></pre>
 = fibonacci_fast(0, 3, 5)    # n=1→0, a=2→3, b=3→2+3=5
 = 3                           # n=0, return a</code></pre>
 <p>Each call passes new values of <code>n</code>, <code>a</code>, and <code>b</code> to the next call, and no variable is modified along the way. Because the recursive call is the last thing the function does, this form is called <em>tail recursion</em>.</p>
-<p>Many functions with several recursive calls can be rewritten as one call that carries extra arguments. For Fibonacci, the extra arguments hold the last two numbers. For a tree traversal, they might hold an accumulator list.</p>
+<p>Some functions with several recursive calls can be rewritten as one call that carries extra arguments. For Fibonacci, the extra arguments hold the last two numbers.</p>
 <p>R does not turn tail calls into loops, so every call still counts toward the nesting limit set by <code>options(expressions = )</code>, which is 5000 by default. For most everyday R work, vectorized operations and functions like <code>map()</code> (<a href="ch19-iteration-without-loops.html" class="quarto-xref"><span>Chapter 19</span></a>) are better tools.</p>
-<p>A recursive function can be checked by reasoning in the same two parts it is written in. The base case returns the correct value, <code>0! = 1</code>. For the recursive step, assume that <code>factorial(n - 1)</code> correctly returns <code>(n - 1)!</code>; multiplying by <code>n</code> then gives <code>n!</code>. Each call reduces a positive integer by one, so the calculation eventually reaches zero. This is a proof by mathematical induction. <a href="ch30-r-as-mathematics.html#sec-programs-and-proofs" class="quarto-xref"><span>Section 30.7</span></a> writes it out in full and shows what it has to do with types.</p>
+<p>You can check <code>factorial</code> line by line. The first line is right, because <code>0! = 1</code>. For the second, suppose <code>factorial(n - 1)</code> returns <code>(n - 1)!</code>; multiplying by <code>n</code> then gives <code>n!</code>. If you start from a whole number that is not negative, each call lowers it by one, so the calculation reaches zero. This argument is a proof by mathematical induction. <a href="ch30-r-as-mathematics.html#sec-programs-and-proofs" class="quarto-xref"><span>Section 30.7</span></a> writes it out in full and shows what it has to do with types.</p>
 <section id="exercises-6" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-6">Exercises</h3>
 <ol type="1">

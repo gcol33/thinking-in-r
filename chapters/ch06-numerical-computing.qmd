@@ -177,7 +177,7 @@ At this scale, adding 1 to `x^2` leaves its stored value unchanged, and the comp
 
 ## Catastrophic cancellation {#sec-catastrophic-cancellation}
 
-When you subtract two nearly equal approximations, the leading digits cancel, and what remains can be dominated by rounding error.
+`sqrt(x^2 + 1) - x` lost everything in one subtraction. The same thing can happen, less visibly, inside a formula you use every day.
 
 The textbook example is the variance formula. For the numbers 1 to 5, the mean is 3. Subtract 3 from each number, square the differences and take their mean. The result, $(4 + 1 + 0 + 1 + 4)/5 = 2$, is the *population variance*. Writing $E$ for the mean, we can expand the square in $E[(x - E[x])^2]$ to get
 
@@ -351,8 +351,6 @@ max(abs(x_solved - x_true))
 
 In exact arithmetic, the recovered vector would contain only ones. On this run, the largest error is about $4.4 \times 10^{-7}$, many orders of magnitude larger than machine epsilon. Rounding occurs both when forming `b` and when solving the system, and the problem's sensitivity allows those small errors to have a much larger effect on the answer.
 
-A condition number tells us how sensitive the mathematical problem is.
-
 ### Backward stability
 
 Substitute the computed solution back into the equations with `max(abs(H %*% x_solved - b))`. On this run, the largest difference is about $2.2 \times 10^{-16}$. The multiplication in this check is itself subject to rounding.
@@ -388,7 +386,7 @@ X_raw <- outer(x, 0:15, "^")
 kappa(X_raw, exact = TRUE)
 ```
 
-The condition number is about $1.38 \times 10^{11}$. Over these observation points, combinations of the columns come very close to cancelling. Small changes in the data can therefore require large changes in the coefficients.
+The condition number is about $1.38 \times 10^{11}$. Over these observation points, combinations of the columns come very close to canceling. Small changes in the data can therefore require large changes in the coefficients.
 
 Every polynomial of degree at most 15 can be written in exactly one way as a sum of multiples of $1, x, \ldots, x^{15}$. These powers form a *basis*.
 
@@ -422,7 +420,7 @@ c(raw = fit_raw$rank, orthogonal = fit_ortho$rank)
 
 The raw fit has rank 14; the orthogonal fit has rank 16. With its default tolerance, `lm()` treats two columns in the raw design as numerically dependent. It therefore fits a smaller space, which contributes to the difference between the fitted values.
 
-For polynomial regression, `poly()` provides a convenient basis for the calculation. Its coefficients refer to those orthogonal polynomials, so their magnitudes have a different meaning from coefficients of raw powers. The improved conditioning supports coefficient estimation in the chosen basis. Choosing an appropriate degree and assessing predictions, especially beyond the observed range, remain separate modelling decisions.
+For polynomial regression, `poly()` provides a convenient basis for the calculation. Its coefficients refer to those orthogonal polynomials, so their magnitudes have a different meaning from coefficients of raw powers. The improved conditioning supports coefficient estimation in the chosen basis. Choosing an appropriate degree and assessing predictions, especially beyond the observed range, remain separate modeling decisions.
 
 A condition number helps identify sensitivity in a particular representation. Interpret it alongside the quantity you want to estimate, the uncertainty in the inputs, and the numerical method used to compute the result.
 

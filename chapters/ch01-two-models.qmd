@@ -5,9 +5,9 @@
 source(here::here("_common.R"))
 ```
 
-By 1930, mathematicians believed they were close to a mechanical method that could settle any mathematical question: feed in a statement, follow the rules, get the answer. Leibniz had imagined such a method in 1679. In 1872 Richard Dedekind built the real numbers out of the rational numbers alone, and between 1910 and 1913 Alfred North Whitehead and Bertrand Russell derived arithmetic from logic in *Principia Mathematica*, one formal step at a time, taking several hundred pages to reach 1 + 1 = 2.
+By 1930, many mathematicians hoped for a mechanical method that could settle any mathematical question: feed in a statement, follow the rules, get the answer. Leibniz had imagined such a method in 1679. In 1872 Richard Dedekind built the real numbers out of the rational numbers alone, and between 1910 and 1913 Alfred North Whitehead and Bertrand Russell derived arithmetic from logic in *Principia Mathematica*, one formal step at a time, taking several hundred pages to reach 1 + 1 = 2.
 
-David Hilbert\index{Hilbert, David}, the greatest living mathematician, had spent thirty years organizing this effort into a single program. He needed to show that every true statement had a proof, and that no proof ever led to a contradiction. Establish both, and any question could be settled by turning a crank.
+David Hilbert\index{Hilbert, David}, one of the most influential mathematicians of his time, had spent thirty years organizing this effort into a single program. He needed to show that every true statement had a proof, and that no proof ever led to a contradiction. Establish both, and any question could be settled by turning a crank.
 
 He stood before a packed hall in Königsberg and declared it would be done. *Wir müssen wissen. Wir werden wissen.* We must know. We shall know.
 
@@ -81,7 +81,7 @@ return total
 
 `total` starts at 0, becomes 3, becomes 8, becomes 10, becomes 18. Mr. Tape read the numbers; Mr. State held the running total, forgetting each previous value the moment the next one arrived. The variable *varies*; the answer lives in its final state.
 
-Turing's tape was an abstraction. ENIAC, built a decade later at the University of Pennsylvania, was not. It weighed thirty tons. To program it, you walked between cabinets and rewired plugboards by hand, instruction by instruction, switch by switch, the machine's "memory" a literal physical configuration of cables. Every popular language since has inherited that picture, even when they hid the cables. A variable is still a box. A program is still a sequence of things you do to what's inside it.
+Turing's tape was an abstraction. ENIAC, built a decade later at the University of Pennsylvania, was not. It weighed thirty tons. To program it, you walked between cabinets and rewired plugboards by hand, instruction by instruction, switch by switch, the machine's "memory" a literal physical configuration of cables. Most popular languages since have inherited that picture, even when they hide the cables. A variable is still a box. A program is still a sequence of things you do to what's inside it.
 
 ![Two models of computation: a Turing machine mutates state step by step; Church's lambda calculus reduces an expression to a value.](../images/turing_vs_church.svg){#fig-turing-vs-church width=75%}
 
@@ -101,11 +101,9 @@ sum([3, 5, 2, 8])
 
 The first steps expand `sum`; the next carry out the additions, until only 18 is left. No running total is stored and updated. Each expression\index{expression} is replaced by another. Replacement instead of changing memory, and yet the same answer as Mr. Tape and Mr. State.
 
-The second of the two 1936 answers came from Princeton, from Alonzo Church\index{Church, Alonzo}, a logician who would become Turing's doctoral advisor later that year. His notation had no tape and no mutable memory. You wrote down an expression, something like `(λx. x + 1)(5)`, and simplified it: substitute `5` for `x`, and what remains is `5 + 1`, or `6`. The numbers and addition are familiar shorthand; underneath, the notation has just three ingredients. It has variables, it has functions (`λx. x + 1` means *take `x`, return `x + 1`*), and it has function application: writing one expression next to another to apply it. Church called it the *lambda calculus*\index{lambda calculus}. Even numbers and arithmetic can be built from those three ingredients.
+The second of the two 1936 answers came from Princeton, from Alonzo Church\index{Church, Alonzo}, a logician who would become Turing's doctoral advisor later that year. His notation had no tape and no mutable memory. You wrote down an expression, something like `(λx. x + 1)(5)`, and simplified it: substitute `5` for `x`, and what remains is `5 + 1`, or `6`. The numbers and addition are familiar shorthand; underneath, the notation has just three ingredients. It has variables, it has functions (`λx. x + 1` means *take `x`, return `x + 1`*), and it has function application: writing one expression next to another to apply it. Church, who had first published it in 1932, called it the *lambda calculus*\index{lambda calculus}. Even numbers and arithmetic can be built from those three ingredients.
 
 Turing proved that this tiny grammar can compute exactly the same class of functions as his machine. Everything the machine can do, pure expression can do without a single mutable cell.
-
-Changing stored values was never a requirement for computation.
 
 The Church–Turing thesis\index{Church-Turing thesis} makes a broader claim: anything that can be calculated by a precise mechanical procedure can be computed by either model. Their equivalence is proved. The thesis is the claim that these models capture everything we mean by an effective method of calculation.
 
@@ -129,7 +127,7 @@ for (s in scores) {
 count
 ```
 
-This works, and R can do it. But there is a variable, `count`, that gets modified in a loop, one step at a time. It starts at 0, becomes 1, becomes 2, becomes 3, becomes 4. One slate, always overwritten. Here is the same problem in the expression-and-function style:
+This works, and R can do it. But there is a variable, `count`, that gets modified in a loop, one step at a time. It starts at 0, becomes 1, becomes 2, becomes 3, becomes 4. Here is the same problem in the expression-and-function style:
 
 ```{r}
 #| eval: false
@@ -142,13 +140,13 @@ One line. `scores > 70` produces a vector of `TRUE` and `FALSE` values; `sum()` 
 
 Both give the answer 4. In the loop, you keep track of the count as it changes. In the expression, you combine operations that return values.
 
-`if/else` also produces a value, so you can assign its result directly:
+The same shape turns up in other parts of R. `if/else` produces a value, so you can assign its result directly:
 
 ```r
 y <- if (x > 0) "positive" else "negative"
 ```
 
-`x * 2` multiplies every element of `x` at once, with no loop and no index variable. The expression takes the whole vector as its input.
+If `v` is a vector, `v * 2` multiplies every element of `v` at once, with no loop and no index variable. The expression takes the whole vector as its input.
 
 A function is an ordinary value. `sqrt` on its own, without parentheses, refers to the function itself. You can store it in a variable or hand it to another function.
 
@@ -160,6 +158,6 @@ data |> filter(x > 5) |> summarize(mean(y))
 
 Read this as: take the data, keep the rows where `x > 5`, then calculate the mean of `y` for those rows.
 
-Each of these gets its own chapter (@sec-expressions-names, @sec-vectors, @sec-functions-are-values, @sec-pipes-and-composition). Expressions produce values, functions transform them, and functions can themselves be values. The shape is Mr. Fold's.
+Each of these gets its own chapter (@sec-expressions-names, @sec-vectors, @sec-functions-are-values-chapter, @sec-pipes-and-composition). Expressions produce values, functions transform them, and functions can themselves be values. The shape is Mr. Fold's.
 
 @sec-family-tree follows the story through Lisp and Scheme to R, where those ideas met the statistical tradition of S.

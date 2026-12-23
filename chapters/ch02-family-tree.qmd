@@ -30,7 +30,7 @@ One of those researchers was John McCarthy\index{McCarthy, John}, a mathematicia
 
 Church's lambda calculus (@sec-church) offered part of the foundation: a way to express computation through functions and their application. Drawing on these ideas, McCarthy developed Lisp\index{Lisp}, short for "list processing."
 
-In Lisp, a function was a piece of data like any other. A program could build one, store it in a variable, pass it to another function, or return it as a result, and no other language in 1958 allowed any of that. A Lisp program was itself a list, the same structure the language manipulated, so a program could read and rewrite other programs (@sec-metaprogramming does this in R). And Lisp managed memory on its own: the programmer never had to say "I'm done with this value, free it," because the language noticed when nothing referred to a value any more and reclaimed the space. That mechanism, garbage collection\index{garbage collection}, runs in every R session you have ever started.
+In Lisp, a function was a piece of data like any other. A program could build one, store it in a variable, pass it to another function, or return it as a result, which was almost unheard of in 1958. A Lisp program was itself a list, the same structure the language manipulated, so a program could read and rewrite other programs (@sec-metaprogramming does this in R). And Lisp managed memory on its own: the programmer never had to say "I'm done with this value, free it," because the language noticed when nothing referred to a value any more and reclaimed the space. That mechanism, garbage collection\index{garbage collection}, runs in every R session you have ever started.
 
 McCarthy had written a mathematical description of how Lisp should evaluate expressions (a function called `eval`), intending it purely as a theoretical exercise. His graduate student Steve Russell read the paper and realized he could translate `eval` directly into machine code for the IBM 704. McCarthy later recalled: "Steve Russell said, look, why don't I program this eval... and I said to him, ho, ho, you're confusing theory with practice, this eval is intended for reading, not for computing. But he went ahead and did it." The result was the first working Lisp interpreter.
 
@@ -41,7 +41,7 @@ my_function <- function(x) x + 1
 my_function(5)
 ```
 
-`my_function` is a value. You could put it in a list, pass it to another function, or replace it with something else entirely. That idea came straight from Lisp. But by the 1970s, Lisp had grown enormous, splintered into competing dialects, and accumulated features nobody could agree on. Two people at MIT decided to strip it back to the bones.
+`my_function` is a value. You could put it in a list, pass it to another function, or replace it with something else entirely. That idea came straight from Lisp. But by the 1970s, Lisp had grown enormous, splintered into competing dialects, and accumulated features nobody could agree on. Two people at MIT ended up stripping it back to the bones.
 
 
 ## Scheme strips it down {#sec-scheme}
@@ -52,7 +52,7 @@ During tests at OpenAI in 2026, AI agents found a way to leave messages for one 
 
 Hewitt's actors were simpler programs, but the same question was at work: how can independent parts coordinate through messages? Sussman and Steele began writing a small interpreter in Lisp to find out.
 
-Scheme\index{Scheme} settled where a function looks when it refers to a variable. Try this in R, and don't worry about the details yet; just notice that it works:
+They called the interpreter Scheme\index{Scheme}. While building it, they noticed that an actor and a function that remembers where it was created came out as the same thing in their code. That settled a question on which older Lisps had gone the other way: where a function looks when it refers to a variable. Try this in R, and don't worry about the details yet; just notice that it works:
 
 ```{r}
 make_adder <- function(n) {
@@ -98,7 +98,7 @@ S eventually became the basis of the commercial product S-PLUS. In 1998, it won 
 
 ## R starts in Auckland {#sec-r-auckland}
 
-In 1991, Ross Ihaka\index{Ihaka, Ross} and Robert Gentleman\index{Gentleman, Robert}, two lecturers in the Department of Statistics at the University of Auckland were looking for better software for their Macintosh teaching lab. The available programs made data analysis feel like filing taxes, and they could not find a suitable commercial replacement. A corridor conversation about the problem grew into a decision to try building something themselves.
+In 1991, Ross Ihaka\index{Ihaka, Ross} and Robert Gentleman\index{Gentleman, Robert}, two lecturers in the Department of Statistics at the University of Auckland, were looking for better software for their Macintosh teaching lab. The available programs made data analysis feel like filing taxes, and they could not find a suitable commercial replacement. A corridor conversation about the problem grew into a decision to try building something themselves.
 
 Ihaka had studied at Berkeley and knew S well; Gentleman shared his interest in statistical computing. They began with a small interpreter inspired by Scheme, then gave it S's familiar syntax and added the tools they needed for statistics. They named it R, a play on their first initials and a nod to S.
 
@@ -111,17 +111,17 @@ R looks much like S on the surface, but some of its deepest design choices come 
 
 ## What R inherited {#sec-what-r-inherited}
 
-Here are R's ancestors, and what each contributed:
+Here are R's ancestors, and what each contributed (@fig-family-tree):
 
-| Ancestor | Year | What R inherited |
+| Ancestor | Year | What it contributed |
 |---|---|---|
 | Church's lambda calculus | 1932 | Everything is an expression. Functions take arguments and return values. |
 | Lisp | 1958 | Functions as data. Code as data. Garbage collection. |
 | Scheme | 1975 | Lexical scoping. Minimalism. Taking lambda calculus seriously. |
-| S | 1976 | Vectorized operations. Interactive data analysis. `<-` assignment. Copy-on-modify. Formula objects. |
+| S | 1976 | Vectorized operations. Interactive data analysis. `<-` assignment. Copy-on-modify. Model formulas such as `y ~ x` (added in 1992). |
 | R | 1991 | Free implementation. Package system (CRAN). Open-source community. |
 
-Look again at the five lines from the top of this chapter:
+Look again at the program from the top of this chapter:
 
 ```{r}
 #| eval: false
@@ -132,7 +132,7 @@ with_tax <- sapply(prices, add_tax, rate = 0.2)
 with_tax
 ```
 
-These ideas come together in a small R function. You can store a function in a variable\index{first-class function}, just as you would a number. You can pass it to another function\index{higher-order function}, as we did with `sapply()`. And you can calculate with an entire vector in one expression.
+These ideas come together in it. You can store a function in a variable\index{first-class function}, just as you would a number. You can pass it to another function\index{higher-order function}, as we did with `sapply()`. And because `*` works on entire vectors, `add_tax(prices, rate = 0.2)` gives the same result without `sapply()`.
 
 R also remembers where a function was defined. When a function needs a name that isn't defined inside it, that tells R where to look.
 

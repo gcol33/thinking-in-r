@@ -31,7 +31,7 @@ The first builds a function and applies it in the same breath. The second builds
 | `(λx. x + 1)(5)` | `(function(x) x + 1)(5)` |
 | `λx. λy. x + y` | `function(x) function(y) x + y` |
 
-No numbers, no booleans, no `if`, no loops, and Turing showed that the three are enough to express any computation, the same class of functions Turing's machine computes (@sec-computability).
+There are no numbers, no booleans, no `if`, and no loops among them, and yet Turing proved that they compute exactly the functions his machine computes (@sec-computability).
 
 The translation works because of a decision about scoping.\index{beta reduction!in R} When the inner `function(y) x + y` runs, it looks up `x` in the environment where it was *created*, not where it was called, which is what the lambda calculus requires: a variable refers to the nearest enclosing abstraction that binds it. R inherited that rule from Scheme (@sec-what-r-inherited).
 
@@ -94,7 +94,7 @@ ch_not(ch_true)("yes")("no")
 ::: callout-tip
 ## Opinion
 
-Church booleans show that R's `if/else` is redundant. Conditional logic can be built from functions alone, even though R implements `if` as a primitive. A language whose core primitive is powerful enough to subsume its own control flow has a different character from one that added lambdas later.
+Church booleans show that R's `if/else` is redundant. Conditional logic can be built from functions alone, even though R implements `if` as a primitive.
 :::
 
 
@@ -256,7 +256,7 @@ Three nested calls to `cons`, and you have a linked list. No vector of elements,
 
 ### Exercises {.unnumbered}
 
-1. Write a `length_of` function that counts the elements in a Church-encoded list. Use `to_int` and Church numerals, or use R's integers for simplicity.
+1. Write a `length_of` function that counts the elements in a Church-encoded list. Use `to_int` and Church numerals, or use R's integers for simplicity. (Hint: `is_nil(l)(a)(b)` returns `a` for the empty list and `b` otherwise.)
 2. Write `map_list` that applies a function to every element of a Church list and returns a new Church list.
 3. Implement `reverse_list`. (Hint: fold from the left, consing onto an accumulator that starts as `nil`.)
 
@@ -355,7 +355,7 @@ Here is the inventory. Starting from nothing but `function()` and function appli
 - Pairs and lists: `pair`, `fst`, `snd`, `cons`, `nil`
 - Recursion: the Z combinator
 
-The encodings themselves use no R numbers, no R booleans, no `if`, and no `list()`. Two examples borrowed from R to stay readable: `church_sum` added ordinary R numbers, and `from_int` counted with one. The sum works without them too:
+The encodings themselves use no R numbers, no R booleans, no `if`, and no `list()`. The examples around them borrowed from R to stay readable: `fact`, `fib`, and `from_int` use R's numbers and `if`, and `church_sum` adds R numbers. The sum works without any of that:
 
 ```{r}
 pure_sum <- Z(function(self) function(l)
@@ -364,7 +364,7 @@ pure_sum <- Z(function(self) function(l)
 to_int(pure_sum(cons(one)(cons(two)(cons(three)(nil)))))
 ```
 
-In 1936 Church proposed that anything we can calculate mechanically can be expressed in the lambda calculus. When @sec-two-models said that R descends from Church's model of computation, this is what that means concretely: `function()` and function application together are enough to express any computation. The requirements are specific: first-class functions, closures, and anonymous functions that can return other functions. R has all three from Scheme. Python's one-expression `lambda` is enough for Church numerals too. A C function pointer alone carries no environment.
+In 1936 Church proposed that anything we can calculate mechanically can be expressed in the lambda calculus. When @sec-two-models said that R descends from Church's model of computation, this is what that means concretely: `function()` and function application together are enough to express any computation. The requirements are specific: first-class functions, closures, and anonymous functions that can return other functions. R has all three from Scheme. Python's one-expression `lambda` meets them too. C does not: a function pointer carries no environment, so `succ` would have nowhere to keep its `n`.
 
 
 ## Programs and proofs {#sec-programs-and-proofs}
@@ -404,9 +404,9 @@ In the 1930s, the logician Haskell Curry\index{Curry, Haskell}, after whom the H
 | True | Unit type (a type with one value) |
 | False | Empty type (a type with no values) |
 
-In this system, when you write a function with signature `A -> B` that returns a result for every input, you are constructing a proof that if you have an `A`, you can produce a `B`. A function `integer -> character` proves that given an integer, you can produce a string, even if it is always the same string. If no function of type `A -> B` can be written, the proposition "A implies B" has no proof.
+Read a type as the claim that a value of this type exists; any value of the type then proves the claim. In this system, when you write a function with signature `A -> B` that returns a result for every input, you are constructing a proof that if you have an `A`, you can produce a `B`. A function `integer -> character` proves that given an integer, you can produce a string, even if it is always the same string. If no function of type `A -> B` can be written, the proposition "A implies B" has no proof.
 
-A proof by induction fits the same table. It is a recursive function that builds the evidence for `k + 1` from the evidence for `k`.
+A proof by induction fits the same picture. It is a recursive function that builds the evidence for `k + 1` from the evidence for `k`.
 
 R's type system is too loose to enforce this correspondence strictly (an R function can error, which is like a proof that cheats). Haskell too allows functions that never return. Agda and Coq take it seriously enough to use programs as machine-checked proofs of theorems.
 
@@ -417,21 +417,21 @@ Coq, developed at INRIA since the 1980s and now called Rocq, is one of the best-
 In 2013, Leonardo de Moura at Microsoft Research started Lean, a newer proof assistant with a growing library of formalized mathematics called Mathlib. In Lean, a proof that zero plus any natural number gives back the same number looks like this:
 
 ```
-theorem zero_add (n : Nat) : 0 + n = n := by
+theorem zero_add' (n : Nat) : 0 + n = n := by
   induction n with
   | zero => rfl
   | succ n ih => exact congrArg Nat.succ ih
 ```
 
-It has the shape of `fact`: a base case (`zero`), a step (`succ n`), and the result for the smaller number (`ih`, the induction hypothesis).
+It has the shape of `fact`: a base case (`zero`), a step (`succ n`), and the result for the smaller number (`ih`, the induction hypothesis). `rfl` says that both sides compute to the same value, and the last line applies `succ` to both sides of `ih`.
 
-The seL4 microkernel has a machine-checked proof, written in the proof assistant Isabelle/HOL, that its C code does what its specification says. The CompCert C compiler has a proof in Coq that the programs it produces behave like the source it was given. Testing covers the inputs you thought of; these proofs cover all of them, as long as the specification and the assumptions behind it are right.
+The seL4 microkernel has a machine-checked proof, written in Isabelle/HOL, a proof assistant of a different design, that its C code does what its specification says. The CompCert C compiler has a proof in Coq that the programs it produces behave like the source it was given. Testing covers the inputs you thought of; these proofs cover all of them, as long as the specification and the assumptions behind it are right.
 :::
 
 
 ## Functors, monoids, and friends {#sec-category-connections}
 
-Two of the patterns in this book already carry names from category theory\index{category theory}: the functor from @sec-purrr-map and the monoid from @sec-atomic-vectors.
+Three patterns in this book carry names from category theory\index{category theory}: the functor from @sec-purrr-map, the monoid from @sec-atomic-vectors, and a third that connects two functors.
 
 Run `lapply()` over a list:
 
@@ -457,7 +457,7 @@ identical(
 )
 ```
 
-A function that mapped elements but scrambled their relationships would break pipelines; chains of `lapply()` with pure functions work reliably because both laws hold.
+A mapping function that also reversed the list would break the first law. Because both hold for `lapply()` with pure functions, you can split one call into two, or merge two into one, and get the same result.
 
 A monoid\index{monoid!category theory} is a set with an associative operation and an identity element: addition with 0, string concatenation with `""`. `Reduce()` (@sec-reduce-and-accumulate) can collapse a vector of values using either operation:
 
@@ -493,7 +493,7 @@ The order does not matter. A conversion between containers that commutes with ma
 
 `pivot_longer()` and `pivot_wider()` (@sec-pivot-longer) can go further. For a fixed table layout with one value per row and column key, reshaping commutes with mapping over the values and is invertible, making the two pivots natural *isomorphisms*. Reversibility is a stronger property than naturality alone; it means no information is lost in the reshaping. You can pivot long and then pivot wide and arrive back where you started, provided you keep the keys and their order. If several readings share a key, say the same site and year, and we use `values_fn = mean` in `pivot_wider()`, the individual readings are lost.
 
-None of this requires learning category theory.
+You have used all three without the names; the names help when you want to look the ideas up.
 
 
 ### Exercises {.unnumbered}
@@ -581,18 +581,16 @@ The second was the native pipe `|>`. Before R 4.1 the pipe came from the magritt
 
 R 4.4 (2024) added `%||%`, which rlang had provided for years. `x %||% y` returns `x` unless `x` is `NULL`, in which case it returns `y`: a null-coalescing operator like those in C#, Swift, and Kotlin, and a shorter spelling of `if (is.null(x)) y else x`.
 
-Between 2021 and 2024, base R gained shorthand for anonymous functions, the native pipe, and an ordinary function for null handling.
-
 
 ## The historical thread {#sec-math-history}
 
-In 1679 the man who had just co-invented calculus, Gottfried Wilhelm Leibniz\index{Leibniz, Gottfried}, imagined a *calculus ratiocinator*, a formal system that would make thinking mechanical. The dream was premature by two centuries. By the 1870s mathematicians had spent decades making their own foundations rigorous, formalizing limits, infinity, and the number line, and Gottlob Frege\index{Frege, Gottlob}, a mathematician in Jena, saw that logic could be next. His *Begriffsschrift* (1879) gave logicians a way to combine quantifiers such as "for every" and "there exists" in a single statement. Modern mathematical logic begins there. The pure lambda calculus in Church's system of the 1930s has three constructs, variable, abstraction, and application, and the Church numerals and Church booleans in this chapter demonstrate how arithmetic and conditional logic can be built from them.
+In 1679 the man who had just co-invented calculus, Gottfried Wilhelm Leibniz\index{Leibniz, Gottfried}, imagined a *calculus ratiocinator*, a formal system that would make thinking mechanical. The dream was premature by two centuries. By the 1870s mathematicians had spent decades making their own foundations rigorous, formalizing limits, infinity, and the number line, and Gottlob Frege\index{Frege, Gottlob}, a mathematician in Jena, saw that logic could be next. His *Begriffsschrift* (1879) gave logicians a way to combine quantifiers such as "for every" and "there exists" in a single statement. Modern mathematical logic begins there. Fifty years later Church, working in that tradition, needed only three constructs: variable, abstraction, and application. The Church numerals and booleans in this chapter show how arithmetic and conditional logic are built from them.
 
 In 1960 McCarthy published his account of LISP (@sec-lisp), where `(lambda (x) (+ x 1))` was a direct encoding of Church's `λx. x + 1`. But early LISP had dynamic scoping, which meant closures did not work the way the theory said they should. Steele and Sussman gave Scheme lexical scoping and first-class closures in 1975. Their 1976 paper *Lambda: The Ultimate Imperative* showed how lambda expressions could replace `goto` and simple assignments.
 
 In the 1970s, a statistician at Bell Labs who wanted to run a regression still had to write a Fortran program, compile it, and wait. S (@sec-s-language) let them type an expression and see the result, with functions and expressions at its core and a computational style borrowed from Fortran. When Ihaka and Gentleman announced R in 1993, the language they had built in Auckland had S's syntax and Scheme's lexical scoping in place of S's rules (@sec-what-r-inherited). That choice is why closures work in R, why function factories work, and why every Church encoding in this chapter runs without modification.
 
-Church showed it was possible, John McCarthy and Steve Russell made it run, and Ihaka and Gentleman, by choosing Scheme's scoping rules, made it run in R without anyone asking them to.
+Church showed that functions are enough. John McCarthy and Steve Russell made them run on a machine (@sec-lisp). Ihaka and Gentleman kept Scheme's scoping rule, and that is why they run in R.
 
 
 ## References and sources

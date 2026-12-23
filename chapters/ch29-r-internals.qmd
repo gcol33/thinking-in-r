@@ -26,7 +26,7 @@ x <- c(1.5, 2.5, 3.5)
 .Internal(inspect(x))
 ```
 
-Read the line left to right: a memory address, a type code (`14`) and its name (`REALSXP`), garbage-collector flags, a reference count (`REF(n)`), the length, and the three values. In R's C source, a `SEXP`\index{SEXP} is a pointer to a `SEXPREC`\index{SEXPREC}, a C structure that groups several fields together. The name stands for "S expression," inherited from Lisp.
+Read the line left to right: a memory address, a type code (`14`) and its name (`REALSXP`), garbage-collector flags, a reference count (`REF(n)`, higher on this page than at your console; @sec-refcount explains why), the length, and the three values. In R's C source, a `SEXP`\index{SEXP} is a pointer to a `SEXPREC`\index{SEXPREC}, a C structure that groups several fields together. The name stands for S-expression (symbolic expression), a term inherited from Lisp.
 
 The struct has two parts. The header is the same for every object: a type tag\index{type tag} (the SEXPTYPE, an integer saying whether this is an integer vector, a closure, an environment, and so on), the flags the garbage collector uses to track whether the object is reachable, the reference count\index{reference counting} that copy-on-modify consults, and a pointer to a pairlist\index{pairlist}\index{LISTSXP} of attributes (names, class, dim). The payload varies by type. For our vector it is a contiguous block of C `double` values; for a closure it is three pointers (formals, body, environment); for an environment it is a frame of bindings plus a pointer to the parent.
 
@@ -62,7 +62,7 @@ typeof(mean)
 
 `CLOSXP` is the closure, `ENVSXP` the environment, `PROMSXP` the promise. `LANGSXP` and `SYMSXP` are the calls and symbols you took apart in @sec-metaprogramming.
 
-`sum` and `mean` have different types. `sum` is a `builtin`, implemented directly in C, evaluating all its arguments before being called. `mean` is a `closure`, a regular R function with formals, a body, and an environment. The distinction matters at the C level but rarely at the R level.
+`sum` and `mean` have different types. `sum` is a `builtin`, implemented directly in C; R evaluates all its arguments before the C code runs. `mean` is a `closure`, a regular R function with formals, a body, and an environment. The distinction matters at the C level but rarely at the R level.
 
 
 ## Inspecting objects {#sec-inspect}
@@ -161,14 +161,14 @@ x <- c(1, 2, 3)
 .Internal(inspect(x))
 ```
 
-`REF(...)` in the inspect output is the reference count.
+`REF(...)` in the inspect output is the reference count. It is higher here than you might expect because the software that builds this book holds references of its own. Run these lines and the next ones with `Rscript` and you get `REF(1)`, then `REF(2)`.
 
 ```{r}
 y <- x
 .Internal(inspect(x))
 ```
 
-After `y <- x`, the count goes up but the address stays the same. Both names share the same data. The counts printed here are higher than you might expect because the software that builds this book holds references of its own. Run the same lines with `Rscript` and you get `REF(1)`, then `REF(2)`.
+After `y <- x`, the count goes up but the address stays the same. Both names share the same data.
 
 ::: {.callout-note collapse="true"}
 ## Before reference counting
@@ -216,7 +216,7 @@ Reference counting is why you should not worry too much about "R copies everythi
 
 ## Garbage collection {#sec-gc}
 
-Objects get created; reference counts rise and fall; eventually some objects have no references at all.
+The reference count only decides whether a modification needs a copy. It does not free anything: an object that nothing refers to any more stays in memory until the garbage collector finds it.
 
 R uses a tracing garbage collector with a mark-and-sweep\index{mark-and-sweep} algorithm. During a full collection, the collector pauses execution, traces all reachable objects by following pointers from the known roots (the global environment, the call stack, the symbol table), marks them, and sweeps away everything unmarked. If a SEXP cannot be reached from any root, it ceases to exist.
 
@@ -241,7 +241,7 @@ gcinfo(FALSE)
 
 For anyone who writes C code that creates R objects, the collector can run at any allocation, and if a SEXP you have just created is not reachable from any root, it can be swept away while you are still using it. The `PROTECT()` macro adds an object to a protection stack; `UNPROTECT(n)` removes the last `n` entries. Forgetting a `PROTECT` can cause a particularly frustrating bug in R's C extensions: a segfault (a crash) that depends on the exact moment the collector happens to run, so it appears intermittently and may never appear on the machine where the code was written.
 
-Here `x` is a vector of doubles. Getting access to its elements with `REAL(x)` can itself allocate memory if `x` is a compact sequence.
+In the function below, `x` is a vector of doubles. `REAL(x)` can itself allocate memory if `x` is a compact sequence, so `result` has to be protected before that call.
 
 ```c
 /* Example: a C function callable from R via .Call() */
@@ -353,7 +353,7 @@ Every user-defined function in R is a CLOSXP. Even a bare `function(x) x + 1` ca
 
 R provides several mechanisms for calling compiled code.
 
-The first road, `.Primitive()`\index{.Primitive()}, is the most restrictive. Primitive functions are built into the R interpreter itself; you cannot write new ones, because they are defined in a table in `names.c` in the R source. Examples include `+`, `[`, `if`, `for`, `c()`, and `sum()`. Many primitives skip normal argument matching (some evaluate arguments before the call, some do not), which helps explain why they are fast but also why their behavior sometimes surprises you.
+The first road, `.Primitive()`\index{.Primitive()}, is the most restrictive. Primitive functions are built into the R interpreter itself; you cannot write new ones, because they are defined in a table in `names.c` in the R source. Examples include `+`, `[`, `if`, `for`, `c()`, and `sum()`. Most primitives match their arguments by position only, and some do not evaluate them before the call, which helps explain why they are fast but also why their behavior sometimes surprises you.
 
 ```{r}
 sum

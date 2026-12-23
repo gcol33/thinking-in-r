@@ -26,7 +26,7 @@ To answer the opening question you keep the rows that have a body mass, split th
 ::: {.callout-note collapse="true"}
 ## Codd's algebra
 
-The 1970 paper that introduced the relational model (@sec-list-of-vectors) also defined a *relational algebra*\index{relational algebra}: a small set of operations on tables where every operation takes one or more tables in and returns a table out, among them restriction (keep rows) and projection (keep columns and remove duplicate rows). IBM resisted at first, perhaps because it had a competing database product called IMS. In 1973 IBM began testing Codd's ideas in a project called System R, and in 1983 it shipped its relational database DB2.
+The 1970 paper that introduced the relational model (@sec-list-of-vectors) also defined a *relational algebra*\index{relational algebra}: a small set of operations on tables where every operation takes one or more tables in and returns a table out, among them restriction (keep rows) and projection (keep columns and remove duplicate rows). IBM resisted at first, perhaps because it had a competing database product called IMS. In 1974 IBM began testing Codd's ideas in a project called System R, and in 1983 it shipped its relational database DB2.
 
 dplyr is Codd's algebra with friendlier names. The same ideas appear in SQL, pandas, and data.table with much the same operations and different syntax. `arrange()` is one exception: ordering has no relational equivalent, but you need it for display.
 :::
@@ -240,7 +240,7 @@ summarise(
 )
 ```
 
-`summarise()` prints a message this time: it removed the last grouping variable, `island`, and the result is still grouped by `species`.
+`summarise()` prints a message this time, because the grouping has changed: it used up the last grouping variable, `island`, and the result is still grouped by `species`.
 
 `n()`\index{n()} counts the number of rows in each group; `n_distinct()` counts unique values:
 
@@ -322,10 +322,10 @@ slice_max(penguins, body_mass_g, n = 3)
 
 Two penguins tie for third place at 6,000 grams, and `slice_max()` keeps both by default. Set `with_ties = FALSE` to take just three.
 
-`pull()` extracts a single column as a vector, the pipe-friendly equivalent of `$`:
+`pull()` extracts a single column as a vector, like `$`:
 
 ```{r}
-pull(penguins, species) |> head()
+head(pull(penguins, species))
 ```
 
 `relocate()` moves columns without dropping any. Move `sex` and `year` to the front:
@@ -399,7 +399,7 @@ mutate(penguins, mass_kg = body_mass_g / 1000)
 penguins$mass_kg <- penguins$body_mass_g / 1000
 ```
 
-The base R version modifies the binding; the dplyr version returns a new data frame and leaves the original untouched. This distinction matters more as pipelines grow longer.
+The base R version modifies the binding; the dplyr version returns a new data frame and leaves the original untouched.
 
 `summarise()` plus `group_by()` maps to `aggregate()`:
 
@@ -412,7 +412,7 @@ summarise(group_by(penguins, species), mean_mass = mean(body_mass_g, na.rm = TRU
 aggregate(body_mass_g ~ species, data = penguins, FUN = mean, na.rm = TRUE)
 ```
 
-`arrange()` uses the same ordering as `order()`:
+`arrange()` does the work of indexing with `order()`. On text columns the two can place capital letters differently:
 
 ```{r}
 #| eval: false
@@ -444,7 +444,7 @@ Call `show_query()` on a database-backed tibble to see the translation directly.
 ::: {.callout-note collapse="true"}
 ## Verb composition is a monoid
 
-A pipeline of these five verbs is function composition: each verb transforms a data frame and passes it to the next, the same composition from lambda calculus, (g ∘ f)(x) = g(f(x)), applied to tables instead of numbers. This is the same monoid pattern from @sec-atomic-vectors: an associative operation (verb composition) with an identity element (a verb that returns the data frame unchanged). Compose these verbs in any order that supplies each with the columns it needs and the result is still a data frame.
+Using these five verbs one after another is *function composition*: applying f and then g gives a new function, written g ∘ f, with (g ∘ f)(x) = g(f(x)). Here x is a table. This is the same monoid pattern from @sec-atomic-vectors: an associative operation (verb composition) with an identity element (a verb that returns the data frame unchanged). Compose these verbs in any order that supplies each with the columns it needs and the result is still a data frame.
 :::
 
 ::: callout-tip
@@ -452,7 +452,7 @@ A pipeline of these five verbs is function composition: each verb transforms a d
 Learn the base R equivalents. You will encounter them in other people's code, in Stack Overflow answers, in older packages. But write dplyr in your own work, because the verbs compose, the names communicate intent, and the argument order is consistent. When you read `filter(penguins, species == "Adelie")`, the operation is the function name. When you read `penguins[penguins$species == "Adelie", ]`, you have to parse the indexing to understand what's happening. That parsing cost, multiplied across every line of a script, is exactly the kind of friction dplyr removes.
 :::
 
-Now you have every verb you need to answer the question from the start of the chapter:
+Now you have every verb you need to answer the question from the start of the chapter. The `|>` hands each result to the next verb as its first argument, which is the subject of @sec-pipes-and-composition:
 
 ```{r}
 penguins |>

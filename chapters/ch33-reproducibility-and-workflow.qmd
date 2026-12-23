@@ -5,7 +5,7 @@
 source(here::here("_common.R"))
 ```
 
-You finished an analysis six months ago, and now a reviewer wants you to re-run it with one variable removed. You open the project, hit "Source," and nothing works: a package updated, a file path points to a folder that no longer exists, and you cannot remember whether you were supposed to run the cleaning script before or after the script that fills in missing values. The analysis produced correct results once. It will never produce them again.
+You finished an analysis six months ago, and now a reviewer wants you to re-run it with one variable removed. You open the project, hit "Source," and nothing works: a package updated, a file path points to a folder that no longer exists, and you cannot remember whether you were supposed to run the cleaning script before or after the script that fills in missing values. The analysis produced correct results once, and you can no longer get them back.
 
 Five tools prevent this: `here`, `renv`, Quarto, `targets`, and Git.
 
@@ -14,9 +14,9 @@ Five tools prevent this: `here`, `renv`, Quarto, `targets`, and Git.
 
 Same code plus same data should equal the same results. That is reproducibility\index{reproducibility}, and if you squint, it looks like referential transparency at the project level: the analysis is an expression, and if it is reproducible you can replace it with its value, the results, without changing the rest of the calculation. A non-reproducible analysis can behave like a function that depends on state you never declared.
 
-Replicability asks a bigger question: same research question, new data, similar conclusions. Reproducibility is the lower bar, and many analyses fail it anyway. When *Nature* surveyed 1,576 researchers in 2016, more than 70% had tried and failed to reproduce another scientist's experiment, and more than half had failed to reproduce their own.
+Replicability asks a bigger question: same research question, new data, similar conclusions. It often fails: when *Nature* surveyed 1,576 researchers in 2016, more than 70% had tried and failed to repeat another scientist's experiment, and more than half had failed to repeat their own.
 
-In 2022, Ana Trisovic and colleagues took more than 9,000 R files from over 2,000 replication datasets deposited at Harvard Dataverse between 2010 and 2020 and ran them. In their abstract they report that 74% failed to run without error, and 56% still failed after automated cleaning of the most common problems.
+Reproducibility is the lower bar, and many analyses fail it too. In 2022, Ana Trisovic and colleagues took more than 9,000 R files from over 2,000 replication datasets deposited at Harvard Dataverse between 2010 and 2020 and ran them. In their abstract they report that 74% failed to run without error, and 56% still failed after automated cleaning of the most common problems.
 
 The state that never gets declared is the same handful of things every time: a file path hardcoded to `"C:/Users/me/Desktop/data.csv"`, a package version nobody recorded (dplyr 1.0 behaves differently from dplyr 1.1), a manual step between scripts ("run this, then open Excel, then paste the table"), a random seed never set, and outputs stored apart from the code that produced them. Do not rely on discipline ("I will remember to run script 3 first"); build a system that makes the wrong thing hard.
 
@@ -36,7 +36,7 @@ Every hardcoded path assumes the directory structure will never change. An RStud
 data <- read.csv(here::here("data", "penguins.csv"))
 ```
 
-`here::here()` returns an absolute path on the fly, something like `"C:/analysis/data/penguins.csv"`, but you never type that path yourself. When you load `here`, it searches upward from the working directory for the project root (a directory containing an `.Rproj` file, `.here`, or `.git`) and builds every path relative to it, so the same line works on any OS (forward slashes on Windows too), from any subdirectory, in Quarto documents, in test files, and in interactive sessions. It even works when you `source()` a script from a different directory within the project, because it looks for the root, not for the script's location.
+The result could be `"C:/analysis/data/penguins.csv"`: `here::here()` returns an absolute path, but you never type it yourself. When you load `here`, it searches upward from the working directory for the project root (a directory containing an `.Rproj` file, `.here`, or `.git`) and builds every path relative to it, so the same line works on any OS (forward slashes on Windows too), from any subdirectory, in Quarto documents, in test files, and in interactive sessions. It even works when you `source()` a script from a different directory within the project, because it looks for the root, not for the script's location.
 
 Hardcoded absolute paths in `setwd()` or `source()` tie the code to one computer and one person's folder layout; a `source("C:/Users/me/Desktop/functions.R")` line breaks on a machine without that path. A clean project layout looks like this:
 
@@ -89,13 +89,13 @@ renv does not install R itself. If the R version matters, document it, or pin it
 
 ::: callout-tip
 ## Opinion
-`renv.lock` is boring. That is the point. Boring is reproducible.
+`renv.lock` is a boring file, and it should stay one: let `renv::snapshot()` write it, and never edit it by hand.
 :::
 
 ### Exercises {.unnumbered}
 
 1. Run `renv::init()` in a project. Install a package with `install.packages()` and save a script that loads it with `library()`. Run `renv::snapshot()`. Open `renv.lock` and find the package and its version number.
-2. Delete the package from your project library (simulate a fresh machine). Run `renv::restore()`. Verify the package is back.
+2. Delete the package from your project library with `remove.packages()` (simulate a fresh machine). Run `renv::restore()`. Verify the package is back.
 3. Open `renv.lock` in a text editor. What information does it store besides package names and versions?
 
 
@@ -124,8 +124,7 @@ penguins |>
 
 No separate script that makes the figures, no separate Word document that describes them. If the data changes, re-render and the figures update. To render the document, run from the terminal:
 
-```{r}
-#| eval: false
+```bash
 quarto render analysis.qmd           # defaults to the format in the YAML header
 quarto render analysis.qmd --to pdf  # override the output format
 quarto render analysis.qmd --to docx
@@ -205,7 +204,6 @@ and to list the calls, with their inputs, in a file called `_targets.R` in the p
 # _targets.R
 library(targets)
 source("R/functions.R")
-tar_option_set(packages = c("dplyr", "ggplot2"))
 
 list(
   tar_target(csv_file, here::here("data", "penguins.csv"), format = "file"),
@@ -249,8 +247,7 @@ Every commit is a checkpoint: you can find a deleted function in the last commit
 
 Git has many commands. Here are six for a project connected to GitHub:
 
-```{r}
-#| eval: false
+```bash
 git status                              # what has changed?
 git add file.R                          # stage a file for the next commit
 git commit -m "Add bootstrap analysis"  # record the snapshot
@@ -267,8 +264,7 @@ RStudio has a built-in Git pane that shows modified files, lets you stage change
 
 Branches let you try something without risking the main line of work:
 
-```{r}
-#| eval: false
+```bash
 git branch try-new-model     # create a branch
 git checkout try-new-model   # switch to it
 # ... make changes, commit ...
@@ -276,7 +272,7 @@ git checkout main            # switch back
 git merge try-new-model      # incorporate the branch's changes
 ```
 
-If the experiment works, merge it; if it does not, delete the branch. Until you merge, the main branch is untouched.
+If the experiment works, merge it; if it does not, delete the branch with `git branch -D try-new-model`. Until you merge, the main branch is untouched.
 
 ### What belongs in Git {.unnumbered}
 
@@ -301,10 +297,10 @@ docs/
 
 Write commit messages that describe *why* you changed something, not *what* you changed. Git already records every added and deleted line; your message adds the reasoning that the diff cannot show.
 
-Good: "Remove species interaction term (Akaike information criterion higher by 4.2)."
-Bad: "Update analysis.R."
-Good: "Fix off-by-one in bootstrap loop causing n+1 resamples."
-Bad: "Bug fix."
+- Good: "Remove species interaction term (Akaike information criterion higher by 4.2)."
+- Bad: "Update analysis.R."
+- Good: "Fix off-by-one in bootstrap loop causing n+1 resamples."
+- Bad: "Bug fix."
 
 Your future self will search through `git log` when something breaks, and those messages are the only documentation of your decision-making process.
 
@@ -324,7 +320,7 @@ sample(1:100, 5)
 
 Without `set.seed()`, runs usually produce different numbers. With it, the same seed produces the same sequence for the same generator and calls. Place it at the top of your script or Quarto document; the specific number does not matter (42, 123, 2024, anything), but it must be fixed and documented.
 
-One subtlety: R 3.6.0 changed how `sample()` draws from the generator, so the example above gives a different result under R 3.5 with the same seed. To reproduce the old sequence, ask for the old method with `set.seed(42, sample.kind = "Rounding")`, and record the R version next to the seed in any case. R warns that this method can give some values a better chance of being drawn than others.
+One subtlety: R 3.6.0 changed how `sample()` draws from the generator, so the example above gives a different result under R 3.5 with the same seed. To reproduce the old sequence, ask for the old method with `set.seed(42, sample.kind = "Rounding")`; R warns that this method can give some values a better chance of being drawn than others. Record the R version next to the seed in any case.
 
 At the end of reports, record your environment:
 
@@ -343,30 +339,13 @@ This captures R version, OS, and package versions. If results differ on another 
 2. Load a package you use frequently, then run `sessionInfo()` and find: your R version, your operating system, and the version of that package.
 
 
-## The reproducibility stack {#sec-reproducibility-stack}
-
-An RStudio project with `here` costs nothing and belongs in everything, and Git belongs in anything that outlives a one-off exploration. The other layers arrive with the project's needs, and one more sits beneath all of them: Docker or Nix, which pin R itself and the system libraries.
-
-| If your project... | You need |
-|---|---|
-| Has any R code at all | RStudio project + here |
-| Will exist for more than a week | Git |
-| Uses packages that update | renv |
-| Produces a report or paper | Quarto |
-| Has steps that take >30 seconds | targets |
-| Must run on a different OS | Docker or Nix |
-
-Each layer solves one failure mode.\index{workflow}
-
-
 ## Beyond renv: full-stack reproducibility {#sec-nix-docker}
 
 `renv` captures R package versions. It does not install R itself, system libraries (libcurl, libxml2), or the C compiler that built them. When your code depends on any of these (and spatial code, for instance, often depends on GDAL, the Geospatial Data Abstraction Library), `renv` alone leaves a gap.
 
 Docker fills it by bundling R, system libraries, packages, and your code into an image you run as a container. The Rocker project (rocker-project.org) provides pre-built R images:
 
-```{r}
-#| eval: false
+```dockerfile
 # Dockerfile
 FROM rocker/r-ver:4.4.0
 RUN install2.r dplyr ggplot2
@@ -389,13 +368,29 @@ rix(
   r_ver = "4.4.0",
   r_pkgs = c("dplyr", "ggplot2", "palmerpenguins"),
   system_pkgs = NULL,
-  ide = "rstudio",
+  ide = "none",
   project_path = "."
 )
 ```
 
-This generates a `default.nix` file that pins the following: R version, package versions, system libraries, even the C compiler. Run `nix-build` to build the environment and `nix-shell` to work in it.
+This generates a `default.nix` file that pins the following: R version, package versions, system libraries, even the C compiler. Run `nix-build` to build the environment and `nix-shell` to work in it. With `ide = "rstudio"`, RStudio is installed inside the environment too; on macOS that needs R 4.4.3 or later.
 
-Nix has a steep learning curve and runs natively on Linux and macOS (Windows needs the Windows Subsystem for Linux, WSL); Docker is more widely used and runs on all three platforms. On macOS, the RStudio option in `rix` requires R 4.4.3 or later, so for R 4.4.0 use `ide = "none"`.
+Nix has a steep learning curve and runs natively on Linux and macOS (Windows needs the Windows Subsystem for Linux, WSL); Docker is more widely used and runs on all three platforms.
 
 For most R users, `renv` is sufficient. Add Docker or Nix when your results depend on system-level components, when you need to reproduce an environment across operating systems, or when a collaborator reports "it doesn't work on my machine" and the problem turns out to be something no R package can fix.
+
+
+## The reproducibility stack {#sec-reproducibility-stack}
+
+An RStudio project with `here` costs nothing and belongs in everything, and Git belongs in anything that outlives a one-off exploration. The other layers arrive with the project's needs, and one more sits beneath all of them: Docker or Nix, which pin R itself and the system libraries.
+
+| If your project... | You need |
+|---|---|
+| Has any R code at all | RStudio project + here |
+| Will exist for more than a week | Git |
+| Uses packages that update | renv |
+| Produces a report or paper | Quarto |
+| Has steps that take >30 seconds | targets |
+| Must run on a different OS | Docker or Nix |
+
+Each layer solves one failure mode.\index{workflow}

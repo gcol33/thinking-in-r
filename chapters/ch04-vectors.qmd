@@ -11,7 +11,7 @@ Type `42` in R.
 42
 ```
 
-That `[1]` has been there since Chapter 1. The `[1]` tells you that the first value printed on this line is element 1. In R, even a single number is a vector\index{atomic vector}: typing `42` creates a vector with one element.
+You met that `[1]` in @sec-repl. It tells you that the first value printed on this line is element 1. In R, even a single number is a vector\index{atomic vector}: typing `42` creates a vector with one element.
 
 
 ## There are no scalars {#sec-no-scalars}
@@ -49,7 +49,7 @@ all_temps <- c(morning, afternoon)
 all_temps
 ```
 
-It flattens everything into a single vector; there are no nested vectors in R, so `c(c(1, 2), c(3, 4))` gives you `c(1, 2, 3, 4)`. Look at what's happening in `c(morning, afternoon)`:
+It flattens everything into a single vector, so `c(c(1, 2), c(3, 4))` gives you `c(1, 2, 3, 4)`. Look at what's happening in `c(morning, afternoon)`:
 
 ```
 c(morning, afternoon)
@@ -64,7 +64,7 @@ In @sec-church, we evaluated `add(3, add(5, 10))` by replacing each function cal
 
 ::: {.callout-note collapse="true"}
 ## Grouping and `NULL`
-`c(c(1, 2), c(3, 4))` and `c(1, c(2, c(3, 4)))` both produce `c(1, 2, 3, 4)`; the grouping does not matter, so `c()` is *associative*. And `c(x, NULL)` returns `x` unchanged, so `NULL`\index{NULL} is an *identity element* for it: combining with `NULL` does nothing. An operation that is associative and has an identity element is called a *monoid*. Addition with 0 is one, string concatenation with `""` is one, and `c()` with `NULL` is one. The same structure is what makes `Reduce()` work (@sec-reduce-and-accumulate).
+`c(c(1, 2), c(3, 4))` and `c(1, c(2, c(3, 4)))` both produce `c(1, 2, 3, 4)`; the grouping does not matter, so `c()` is *associative*. And for a plain vector `x`, `c(x, NULL)` returns `x` unchanged, so `NULL`\index{NULL} is an *identity element* for it: combining with `NULL` does nothing. An operation that is associative and has an identity element is called a *monoid*. Addition with 0 is one, string concatenation with `""` is one, and `c()` with `NULL` is one. The same structure is what makes `Reduce()` work (@sec-reduce-and-accumulate).
 :::
 
 A few shortcuts for common patterns:
@@ -130,7 +130,7 @@ sum(x > 70)
 
 ::: callout-tip
 ## Opinion
-Combining types with `c()` can change your values without a warning. `c(1, 2, "3")` produces the character vector `c("1", "2", "3")`, so trying to add or multiply its elements gives an error. For these four types, coercion follows the order logical < integer < double < character: all elements are converted to the furthest type along that sequence.
+Check `typeof()` after combining values from different sources. A single text value among the numbers, as in `c(1, 2, "3")`, turns the whole vector into text without a warning, and the error only comes later, when you try to add its elements.
 :::
 
 ![R's coercion hierarchy: mixing types promotes everything to the most general type.](../images/coercion_hierarchy.png){#fig-coercion width=100%}
@@ -194,15 +194,13 @@ Even `√` is not a primitive. Start with a rough guess and improve it over and 
 
 Apply the refinement function `λguess. (guess + x / guess) / 2` repeatedly and the result converges to `√x`. Square root reduces to division, addition, and repeated application of a lambda, which are themselves reducible further.
 
-In practice, R calls C's `sqrt()`, which on modern CPUs maps to a hardware instruction. The chip uses a lookup table for a rough estimate, then refines it with the same `(guess + x / guess) / 2` step, finishing in 10-20 clock cycles.
+In practice, R calls C's `sqrt()`, which on modern CPUs is a single hardware instruction.
 :::
 
 ::: {.callout-note collapse="true"}
 ## Apply inside, preserve outside
 `sqrt` applied to a five-element vector returns a five-element vector; the function changes the contents, but the container keeps its shape. A structure that lets a function be mapped over it this way is called a *functor*. Vectors are functors, lists are functors (via `lapply`), and data frame columns are functors (via `mutate`). The word comes from category theory.
 :::
-
-Every line of code in this chapter has run on the same substitution: names replaced by their values in `c(morning, afternoon)`, one function replaced by five applications in `sqrt(c(1, 4, 9, 16, 25))`, and in both cases an expression reduced to a value.
 
 
 ### Recycling {#sec-recycling}
@@ -279,7 +277,7 @@ x[2] <- 99
 x
 ```
 
-The assignment updates the second element of `x`. If another name refers to the same vector, R copies it before making the change, so the other name retains the original values. This is copy-on-modify, introduced in @sec-names-binding. When R can safely modify a vector in place, it may avoid the copy.
+The assignment updates the second element of `x`. If another name refers to the same vector, R copies it before making the change, so the other name retains the original values. This is the copy-on-modify from @sec-names-binding. When R can safely modify a vector in place, it may avoid the copy.
 
 
 ### Exercises {.unnumbered}
@@ -334,7 +332,7 @@ NA == NA
 
 This returns `NA`, not `TRUE`. Think about it: if you don't know what `x` is and you don't know what `y` is, you can't know whether they're equal. Always use `is.na()`.
 
-`NA` represents a missing value. Adding a number to it or comparing it with another value usually returns `NA`, because the result depends on information you don't have. Some operations can still give a definite answer: `FALSE & NA` returns `FALSE`, whatever the missing value might be.
+Some operations can still give a definite answer: `FALSE & NA` returns `FALSE`, whatever the missing value might be.
 
 ::: {.callout-note collapse="true"}
 ## The same rule in Haskell and Rust
@@ -355,7 +353,7 @@ R's approach is looser: nothing stops you from ignoring `NA`, and you will not f
 
 ## Meet penguins {#sec-meet-penguins}
 
-The `penguins` dataset contains measurements of penguins from the Palmer Archipelago in Antarctica. We'll use it to apply what you've learned in this chapter. It is part of the `datasets` package, which is attached in every R session from version 4.5 on, so this chapter needs R 4.5 or later.
+The `penguins` dataset contains measurements of penguins from the Palmer Archipelago in Antarctica. We'll use it to apply what you've learned in this chapter. It ships with R from version 4.5 on, in the `datasets` package, so this section needs R 4.5 or later.
 
 ```{r}
 #| eval: false
@@ -369,7 +367,7 @@ head(penguins)
 bill <- penguins$bill_len
 ```
 
-Now you have a numeric vector of 344 bill length measurements, with some `NA`s mixed in. Everything from this chapter applies:
+Now you have a numeric vector of 344 bill lengths, two of them `NA`. Everything from this chapter applies:
 
 ```{r}
 #| eval: false
@@ -388,13 +386,15 @@ range(bill, na.rm = TRUE)
 sum(is.na(bill))
 ```
 
+How many penguins have a bill longer than 50 mm? Select those bills with logical indexing, then count them:
+
 ```{r}
 #| eval: false
 long_bills <- bill[bill > 50 & !is.na(bill)]
 length(long_bills)
 ```
 
-How many penguins have a bill longer than 50 mm? Use `is.na()` to identify missing measurements, logical indexing to select bills longer than 50 mm, and `length()` to count them. Each operation works on a vector, so you can combine them to answer a question about the measurements. In @sec-data-frames, we'll work with data frames, which organize vectors of equal length into columns.
+The answer is 52. An `NA` in a logical index gives back an `NA`, so `bill[bill > 50]` would have length 54, counting the two missing bills as well; `& !is.na(bill)` leaves them out. Each operation works on a vector, so you can combine them to answer a question about the measurements. In @sec-data-frames, we'll work with data frames, which organize vectors of equal length into columns.
 
 
 ### Exercises {.unnumbered}

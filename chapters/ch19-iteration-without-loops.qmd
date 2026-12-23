@@ -8,7 +8,7 @@ library(purrr)
 library(dplyr)
 ```
 
-You have a list of three data frames and you want the mean of one column in each. You can write six lines of `for` loop, or you can hand the computation to a function that does the looping for you. @sec-passing-functions showed functions being passed as arguments.
+You have a list of three data frames and you want the mean of one column in each. You can write the `for` loop from @sec-loops, or you can hand the computation to a function that does the looping for you, as `sapply()` did in @sec-passing-functions. This works when no element needs the result of another, and most of this chapter is about that case.
 
 This chapter uses three packages. Load them now if you are following along:
 
@@ -56,12 +56,12 @@ A well-written loop in modern R runs as fast as the functional. What the loop mi
 
 ::: callout-tip
 ## Opinion
-For loops are verbose R. Once the same scaffolding appears three or four times in a project, a functional replaces all of it with one line.
+When each element is handled on its own, most of a `for` loop is scaffolding. Once the same scaffolding appears three or four times in a project, a functional replaces all of it with one line.
 :::
 
 ### Exercises {.unnumbered}
 
-1. Write a `for` loop that computes the number of rows in each element of `penguins_split`. Then rewrite it using `map_int()` and `nrow`. (Hint: `map_int()` expects one integer per call.)
+1. Write a `for` loop that computes the median flipper length in each element of `penguins_split`. Then rewrite it using `map_dbl()`.
 2. What happens if you forget to pre-allocate `results` and instead grow it with `results <- c(results, value)` inside a loop? Why is this slower?
 
 
@@ -158,7 +158,7 @@ You may encounter the formula shorthand `~ mean(.x$body_mass_g, na.rm = TRUE)` i
 
 1. Use `map_dbl()` to compute the standard deviation of `body_mass_g` for each species in `penguins_split`.
 2. Use `map_chr()` to extract the first value of `species` from each element of `penguins_split`. (Hint: `\(df) as.character(df$species[1])`.)
-3. Rewrite the `for` loop from @sec-problem-with-for-loops using `map_dbl()`. Compare the two versions for readability.
+3. Rewrite the loop from @sec-loops that doubles every element of `x` using `map_dbl()`. Then write it as `x * 2`. Which of the three would you keep?
 
 
 ## Typed variants {#sec-typed-variants}
@@ -198,7 +198,7 @@ penguins_split |>
 
 ### Exercises {.unnumbered}
 
-1. Use `map_int()` and `nrow` to count the rows in each element of `penguins_split`.
+1. Use `map_int()` to count the rows with a missing `sex` in each element of `penguins_split`.
 2. Use `map_lgl()` to check which elements of `penguins_split` have more than 100 rows.
 3. Use `map()` and `list_rbind()` to build a summary data frame with one row per species, containing the species name, median bill length, and median bill depth.
 
@@ -270,7 +270,7 @@ walk(names(penguins_split), \(name) cat(name, "\n"))
 
 `walk(.x, .f)`\index{walk()} applies `.f` to each element of `.x`, but instead of collecting results into a list, it returns `.x` invisibly.
 
-For this example you need a subdirectory called `data` in your working directory. The two-input version, `walk2()`, is especially useful for writing files:
+The two-input version, `walk2()`, is useful for writing files. The example below needs a subdirectory called `data` in your working directory:
 
 ```{r}
 #| eval: false
@@ -290,7 +290,7 @@ penguins_split |>
   map_dbl(\(df) mean(df$body_mass_g, na.rm = TRUE))
 ```
 
-The `walk()` prints a line for each species, then passes `penguins_split` through unchanged to `map_dbl()`. Side effects and computation in one pipeline. None of these functionals passes the result of one iteration into the next.
+The `walk()` prints a line for each species, then passes `penguins_split` through unchanged to `map_dbl()`. Side effects and computation in one pipeline.
 
 ### Exercises {.unnumbered}
 
@@ -300,7 +300,7 @@ The `walk()` prints a line for each species, then passes `penguins_split` throug
 
 ## When loops are fine {#sec-when-loops-are-fine}
 
-Not everything should be a functional. Here is a random walk, where each step depends on the one before it:
+None of the functionals so far passes the result of one iteration into the next. A random walk needs that, because each step starts where the last one ended:
 
 ```{r}
 x <- numeric(20)
@@ -311,7 +311,7 @@ for (i in 2:20) {
 x
 ```
 
-`map()` hands each element to the function on its own, so you would have to keep track of the previous position yourself. Whenever iteration `i` needs the result of iteration `i - 1` (simulation chains, iterative algorithms, anything that carries state), the loop is the honest tool. purrr's `reduce()` and `accumulate()` handle some of these sequential cases, and @sec-reduce-and-accumulate covers them.
+`map()` hands each element to the function on its own, so you would have to keep track of the previous position yourself. Whenever iteration `i` needs the result of iteration `i - 1` (simulation chains, iterative algorithms, anything that carries state), the loop says so directly, as it did for the savings account in @sec-loops. (This particular walk is also `cumsum(c(0, rnorm(19)))`; most such computations have no shortcut.) purrr's `reduce()` and `accumulate()` handle some of these sequential cases, and @sec-reduce-and-accumulate covers them.
 
 A loop is also clearer when the body is complex. `next` to skip elements, `break` to stop early, several branches that depend on runtime state: contorting all of that into a function passed to `map()` costs more than it saves.
 

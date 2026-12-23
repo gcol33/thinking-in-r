@@ -658,7 +658,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>You have a list of three data frames and you want the mean of one column in each. You can write six lines of <code>for</code> loop, or you can hand the computation to a function that does the looping for you. <a href="ch07-functions-are-values.html#sec-passing-functions" class="quarto-xref"><span>Section 7.1</span></a> showed functions being passed as arguments.</p>
+<p>You have a list of three data frames and you want the mean of one column in each. You can write the <code>for</code> loop from <a href="ch08-logic-control-flow.html#sec-loops" class="quarto-xref"><span>Section 8.7</span></a>, or you can hand the computation to a function that does the looping for you, as <code>sapply()</code> did in <a href="ch07-functions-are-values.html#sec-passing-functions" class="quarto-xref"><span>Section 7.1</span></a>. This works when no element needs the result of another, and most of this chapter is about that case.</p>
 <p>This chapter uses three packages. Load them now if you are following along:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(palmerpenguins)</span>
@@ -710,13 +710,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>For loops are verbose R. Once the same scaffolding appears three or four times in a project, a functional replaces all of it with one line.</p>
+<p>When each element is handled on its own, most of a <code>for</code> loop is scaffolding. Once the same scaffolding appears three or four times in a project, a functional replaces all of it with one line.</p>
 </div>
 </div>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
 <ol type="1">
-<li>Write a <code>for</code> loop that computes the number of rows in each element of <code>penguins_split</code>. Then rewrite it using <code>map_int()</code> and <code>nrow</code>. (Hint: <code>map_int()</code> expects one integer per call.)</li>
+<li>Write a <code>for</code> loop that computes the median flipper length in each element of <code>penguins_split</code>. Then rewrite it using <code>map_dbl()</code>.</li>
 <li>What happens if you forget to pre-allocate <code>results</code> and instead grow it with <code>results &lt;- c(results, value)</code> inside a loop? Why is this slower?</li>
 </ol>
 </section>
@@ -851,7 +851,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ol type="1">
 <li>Use <code>map_dbl()</code> to compute the standard deviation of <code>body_mass_g</code> for each species in <code>penguins_split</code>.</li>
 <li>Use <code>map_chr()</code> to extract the first value of <code>species</code> from each element of <code>penguins_split</code>. (Hint: <code>\(df) as.character(df$species[1])</code>.)</li>
-<li>Rewrite the <code>for</code> loop from <a href="#sec-problem-with-for-loops" class="quarto-xref"><span>Section 19.1</span></a> using <code>map_dbl()</code>. Compare the two versions for readability.</li>
+<li>Rewrite the loop from <a href="ch08-logic-control-flow.html#sec-loops" class="quarto-xref"><span>Section 8.7</span></a> that doubles every element of <code>x</code> using <code>map_dbl()</code>. Then write it as <code>x * 2</code>. Which of the three would you keep?</li>
 </ol>
 </section>
 </section>
@@ -898,7 +898,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
-<li>Use <code>map_int()</code> and <code>nrow</code> to count the rows in each element of <code>penguins_split</code>.</li>
+<li>Use <code>map_int()</code> to count the rows with a missing <code>sex</code> in each element of <code>penguins_split</code>.</li>
 <li>Use <code>map_lgl()</code> to check which elements of <code>penguins_split</code> have more than 100 rows.</li>
 <li>Use <code>map()</code> and <code>list_rbind()</code> to build a summary data frame with one row per species, containing the species name, median bill length, and median bill depth.</li>
 </ol>
@@ -974,7 +974,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Gentoo</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>walk(.x, .f)</code> applies <code>.f</code> to each element of <code>.x</code>, but instead of collecting results into a list, it returns <code>.x</code> invisibly.</p>
-<p>For this example you need a subdirectory called <code>data</code> in your working directory. The two-input version, <code>walk2()</code>, is especially useful for writing files:</p>
+<p>The two-input version, <code>walk2()</code>, is useful for writing files. The example below needs a subdirectory called <code>data</code> in your working directory:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>file_paths <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"data/"</span>, <span class="fu">names</span>(penguins_split), <span class="st">".csv"</span>)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">walk2</span>(penguins_split, file_paths, \(df, path) <span class="fu">write.csv</span>(df, path, <span class="at">row.names =</span> <span class="cn">FALSE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -992,7 +992,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    Adelie Chinstrap    Gentoo </span></span>
 <span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  3700.662  3733.088  5076.016</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>walk()</code> prints a line for each species, then passes <code>penguins_split</code> through unchanged to <code>map_dbl()</code>. Side effects and computation in one pipeline. None of these functionals passes the result of one iteration into the next.</p>
+<p>The <code>walk()</code> prints a line for each species, then passes <code>penguins_split</code> through unchanged to <code>map_dbl()</code>. Side effects and computation in one pipeline.</p>
 <section id="exercises-5" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-5">Exercises</h3>
 <ol type="1">
@@ -1003,7 +1003,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-when-loops-are-fine" class="level2" data-number="19.7">
 <h2 data-number="19.7" class="anchored" data-anchor-id="sec-when-loops-are-fine"><span class="header-section-number">19.7</span> When loops are fine</h2>
-<p>Not everything should be a functional. Here is a random walk, where each step depends on the one before it:</p>
+<p>None of the functionals so far passes the result of one iteration into the next. A random walk needs that, because each step starts where the last one ended:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">20</span>)</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>x[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">0</span></span>
@@ -1016,7 +1016,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [13] -2.0039200 -3.7852284 -3.9571458 -2.7424711 -0.8472776 -1.2777467</span></span>
 <span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [19] -1.5350161 -3.2981792</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>map()</code> hands each element to the function on its own, so you would have to keep track of the previous position yourself. Whenever iteration <code>i</code> needs the result of iteration <code>i - 1</code> (simulation chains, iterative algorithms, anything that carries state), the loop is the honest tool. purrr’s <code>reduce()</code> and <code>accumulate()</code> handle some of these sequential cases, and <a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a> covers them.</p>
+<p><code>map()</code> hands each element to the function on its own, so you would have to keep track of the previous position yourself. Whenever iteration <code>i</code> needs the result of iteration <code>i - 1</code> (simulation chains, iterative algorithms, anything that carries state), the loop says so directly, as it did for the savings account in <a href="ch08-logic-control-flow.html#sec-loops" class="quarto-xref"><span>Section 8.7</span></a>. (This particular walk is also <code>cumsum(c(0, rnorm(19)))</code>; most such computations have no shortcut.) purrr’s <code>reduce()</code> and <code>accumulate()</code> handle some of these sequential cases, and <a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a> covers them.</p>
 <p>A loop is also clearer when the body is complex. <code>next</code> to skip elements, <code>break</code> to stop early, several branches that depend on runtime state: contorting all of that into a function passed to <code>map()</code> costs more than it saves.</p>
 <p>And a loop you understand is better than a functional you do not. Use <code>map()</code> when the pattern clicks; until then, write the loop, get the right answer, and refactor later when the shape of the problem becomes obvious.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">

@@ -36,7 +36,7 @@ You already used one in @sec-functions-in-lists when you stored functions as nam
 
 ### Exercises {.unnumbered}
 
-1. Create a list with your name (character), your age (numeric), and your three favourite colours (a character vector). Print it.
+1. Create a list with your name (character), your age (numeric), and your three favorite colors (a character vector). Print it.
 2. What does `typeof(list(1, "a", TRUE))` return?
 3. What happens if you use `c()` instead of `list()` to combine `1`, `"a"`, and `TRUE`? Why is the result different?
 
@@ -127,7 +127,7 @@ Default to `[[` and `$` for extracting elements. Use `[` only when you need a su
 
 ## Nested lists {#sec-nested-lists}
 
-A list element can be another list\index{list!nested}, which means that a single list can grow into a tree of arbitrary depth:
+A list element can be another list\index{list!nested}, which means that a single list can grow into a tree of arbitrary depth. That is why lists are also called *recursive vectors*\index{recursive data structure}:
 
 ```{r}
 study <- list(
@@ -147,9 +147,7 @@ study <- list(
 str(study)
 ```
 
-`str()` is the single most useful function for lists. It works on any R object, but with lists it shows you the nesting, the types, and the lengths in one compact summary. Get in the habit of calling it on anything you did not build yourself.
-
-Lists are also called *recursive vectors*\index{recursive data structure}: an element can itself be a list.
+`str()` works on any R object, and with lists it shows you the nesting, the types, and the lengths in one compact summary. Get in the habit of calling it on anything you did not build yourself.
 
 How do you reach into the tree and pull out what you need? Chain `[[` or `$`:
 
@@ -192,7 +190,7 @@ names(fit)
 
 `fit$coefficients`, `fit$residuals`, and `fit$fitted.values` are ordinary `$` extractions on a list. The `"lm"` class attribute changes how R prints and summarizes the object, not how you get data out of it.
 
-Data frames (@sec-data-frames), model objects, and environments are all lists (or list-like structures) with different rules about what they can contain.
+Data frames (@sec-data-frames) and model objects are lists with extra rules about what they contain.
 
 
 
@@ -275,7 +273,7 @@ ll_to_vector <- function(lst) {
 ll_to_vector(ll)
 ```
 
-Adding a node at the front costs one `cons` call however long the chain is, while reaching element *k* means following $k - 1$ `tail` pointers. An R vector is the reverse: element *k* is one address computation away, and putting a value in front copies everything. For a vector of doubles, the C loop in `sum()` can walk one contiguous block of memory with a pointer. The BLAS routines behind matrix multiplication also work on arrays of numbers. A linked list scatters its nodes across memory. R's own lists are contiguous arrays of pointers too, which is why `x[[k]]` on a list is O(1). Lisp made the two-part node, or *cons cell*, its primary structure instead, which is where the names come from.
+Adding a node at the front costs one `cons` call however long the chain is, while reaching element *k* means following $k - 1$ `tail` pointers. An R vector is the reverse: element *k* is one address computation away, and putting a value in front copies everything. Its elements lie next to each other in memory. An R list is laid out the same way, as one block of pointers to its elements, which is why `x[[k]]` on a list is O(1). A linked list has no such block; its nodes can lie anywhere. Lisp made the two-part node, or *cons cell*, its primary structure instead, which is where the names come from.
 
 ::: {.callout-note collapse="true"}
 ## From Church encoding to cons cells

@@ -660,7 +660,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dv">42</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 42</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>That <code>[1]</code> has been there since Chapter 1. The <code>[1]</code> tells you that the first value printed on this line is element 1. In R, even a single number is a vector: typing <code>42</code> creates a vector with one element.</p>
+<p>You met that <code>[1]</code> in <a href="ch03-expressions-names.html#sec-repl" class="quarto-xref"><span>Section 3.1</span></a>. It tells you that the first value printed on this line is element 1. In R, even a single number is a vector: typing <code>42</code> creates a vector with one element.</p>
 <section id="sec-no-scalars" class="level2" data-number="4.1">
 <h2 data-number="4.1" class="anchored" data-anchor-id="sec-no-scalars"><span class="header-section-number">4.1</span> There are no scalars</h2>
 <p>Ask R how long a number is:</p>
@@ -692,7 +692,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>all_temps</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 58 62 55 75 80 71</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>It flattens everything into a single vector; there are no nested vectors in R, so <code>c(c(1, 2), c(3, 4))</code> gives you <code>c(1, 2, 3, 4)</code>. Look at what’s happening in <code>c(morning, afternoon)</code>:</p>
+<p>It flattens everything into a single vector, so <code>c(c(1, 2), c(3, 4))</code> gives you <code>c(1, 2, 3, 4)</code>. Look at what’s happening in <code>c(morning, afternoon)</code>:</p>
 <pre><code>c(morning, afternoon)
 = c(c(58, 62, 55), c(75, 80, 71))
 = c(58, 62, 55, 75, 80, 71)
@@ -711,7 +711,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p><code>c(c(1, 2), c(3, 4))</code> and <code>c(1, c(2, c(3, 4)))</code> both produce <code>c(1, 2, 3, 4)</code>; the grouping does not matter, so <code>c()</code> is <em>associative</em>. And <code>c(x, NULL)</code> returns <code>x</code> unchanged, so <code>NULL</code> is an <em>identity element</em> for it: combining with <code>NULL</code> does nothing. An operation that is associative and has an identity element is called a <em>monoid</em>. Addition with 0 is one, string concatenation with <code>""</code> is one, and <code>c()</code> with <code>NULL</code> is one. The same structure is what makes <code>Reduce()</code> work (<a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a>).</p>
+<p><code>c(c(1, 2), c(3, 4))</code> and <code>c(1, c(2, c(3, 4)))</code> both produce <code>c(1, 2, 3, 4)</code>; the grouping does not matter, so <code>c()</code> is <em>associative</em>. And for a plain vector <code>x</code>, <code>c(x, NULL)</code> returns <code>x</code> unchanged, so <code>NULL</code> is an <em>identity element</em> for it: combining with <code>NULL</code> does nothing. An operation that is associative and has an identity element is called a <em>monoid</em>. Addition with 0 is one, string concatenation with <code>""</code> is one, and <code>c()</code> with <code>NULL</code> is one. The same structure is what makes <code>Reduce()</code> work (<a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a>).</p>
 </div>
 </div>
 </div>
@@ -782,7 +782,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Combining types with <code>c()</code> can change your values without a warning. <code>c(1, 2, "3")</code> produces the character vector <code>c("1", "2", "3")</code>, so trying to add or multiply its elements gives an error. For these four types, coercion follows the order logical &lt; integer &lt; double &lt; character: all elements are converted to the furthest type along that sequence.</p>
+<p>Check <code>typeof()</code> after combining values from different sources. A single text value among the numbers, as in <code>c(1, 2, "3")</code>, turns the whole vector into text without a warning, and the error only comes later, when you try to add its elements.</p>
 </div>
 </div>
 <div id="fig-coercion" class="quarto-float quarto-figure quarto-figure-center anchored">
@@ -849,7 +849,7 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 <p>Even <code>√</code> is not a primitive. Start with a rough guess and improve it over and over until it is close enough:</p>
 <pre><code>√x = iterate(λguess. (guess + x / guess) / 2, x)</code></pre>
 <p>Apply the refinement function <code>λguess. (guess + x / guess) / 2</code> repeatedly and the result converges to <code>√x</code>. Square root reduces to division, addition, and repeated application of a lambda, which are themselves reducible further.</p>
-<p>In practice, R calls C’s <code>sqrt()</code>, which on modern CPUs maps to a hardware instruction. The chip uses a lookup table for a rough estimate, then refines it with the same <code>(guess + x / guess) / 2</code> step, finishing in 10-20 clock cycles.</p>
+<p>In practice, R calls C’s <code>sqrt()</code>, which on modern CPUs is a single hardware instruction.</p>
 </div>
 </div>
 </div>
@@ -869,7 +869,6 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 </div>
 </div>
 </div>
-<p>Every line of code in this chapter has run on the same substitution: names replaced by their values in <code>c(morning, afternoon)</code>, one function replaced by five applications in <code>sqrt(c(1, 4, 9, 16, 25))</code>, and in both cases an expression reduced to a value.</p>
 <section id="sec-recycling" class="level3" data-number="4.4.1">
 <h3 data-number="4.4.1" class="anchored" data-anchor-id="sec-recycling"><span class="header-section-number">4.4.1</span> Recycling</h3>
 <p>What happens when you operate on two vectors of different lengths?</p>
@@ -951,7 +950,7 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 <span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>x</span>
 <span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 10 99 30</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The assignment updates the second element of <code>x</code>. If another name refers to the same vector, R copies it before making the change, so the other name retains the original values. This is copy-on-modify, introduced in <a href="ch03-expressions-names.html#sec-names-binding" class="quarto-xref"><span>Section 3.2</span></a>. When R can safely modify a vector in place, it may avoid the copy.</p>
+<p>The assignment updates the second element of <code>x</code>. If another name refers to the same vector, R copies it before making the change, so the other name retains the original values. This is the copy-on-modify from <a href="ch03-expressions-names.html#sec-names-binding" class="quarto-xref"><span>Section 3.2</span></a>. When R can safely modify a vector in place, it may avoid the copy.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -1000,7 +999,7 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 <span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] NA</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This returns <code>NA</code>, not <code>TRUE</code>. Think about it: if you don’t know what <code>x</code> is and you don’t know what <code>y</code> is, you can’t know whether they’re equal. Always use <code>is.na()</code>.</p>
-<p><code>NA</code> represents a missing value. Adding a number to it or comparing it with another value usually returns <code>NA</code>, because the result depends on information you don’t have. Some operations can still give a definite answer: <code>FALSE &amp; NA</code> returns <code>FALSE</code>, whatever the missing value might be.</p>
+<p>Some operations can still give a definite answer: <code>FALSE &amp; NA</code> returns <code>FALSE</code>, whatever the missing value might be.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1030,7 +1029,7 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 </section>
 <section id="sec-meet-penguins" class="level2" data-number="4.7">
 <h2 data-number="4.7" class="anchored" data-anchor-id="sec-meet-penguins"><span class="header-section-number">4.7</span> Meet penguins</h2>
-<p>The <code>penguins</code> dataset contains measurements of penguins from the Palmer Archipelago in Antarctica. We’ll use it to apply what you’ve learned in this chapter. It is part of the <code>datasets</code> package, which is attached in every R session from version 4.5 on, so this chapter needs R 4.5 or later.</p>
+<p>The <code>penguins</code> dataset contains measurements of penguins from the Palmer Archipelago in Antarctica. We’ll use it to apply what you’ve learned in this chapter. It ships with R from version 4.5 on, in the <code>datasets</code> package, so this section needs R 4.5 or later.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(penguins)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1038,7 +1037,7 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>bill <span class="ot">&lt;-</span> penguins<span class="sc">$</span>bill_len</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Now you have a numeric vector of 344 bill length measurements, with some <code>NA</code>s mixed in. Everything from this chapter applies:</p>
+<p>Now you have a numeric vector of 344 bill lengths, two of them <code>NA</code>. Everything from this chapter applies:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(bill)</span>
 <span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(bill)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1050,11 +1049,12 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">is.na</span>(bill))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>How many penguins have a bill longer than 50 mm? Select those bills with logical indexing, then count them:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>long_bills <span class="ot">&lt;-</span> bill[bill <span class="sc">&gt;</span> <span class="dv">50</span> <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(bill)]</span>
 <span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(long_bills)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>How many penguins have a bill longer than 50 mm? Use <code>is.na()</code> to identify missing measurements, logical indexing to select bills longer than 50 mm, and <code>length()</code> to count them. Each operation works on a vector, so you can combine them to answer a question about the measurements. In <a href="ch11-data-frames.html" class="quarto-xref"><span>Chapter 11</span></a>, we’ll work with data frames, which organize vectors of equal length into columns.</p>
+<p>The answer is 52. An <code>NA</code> in a logical index gives back an <code>NA</code>, so <code>bill[bill &gt; 50]</code> would have length 54, counting the two missing bills as well; <code>&amp; !is.na(bill)</code> leaves them out. Each operation works on a vector, so you can combine them to answer a question about the measurements. In <a href="ch11-data-frames.html" class="quarto-xref"><span>Chapter 11</span></a>, we’ll work with data frames, which organize vectors of equal length into columns.</p>
 <section id="exercises-5" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-5">Exercises</h3>
 <ol type="1">

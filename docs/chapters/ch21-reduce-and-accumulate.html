@@ -676,8 +676,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>With <code>init</code>, the fold starts by calling <code>f(init, x[[1]])</code> instead of <code>f(x[[1]], x[[2]])</code>, and on an empty list it returns <code>init</code> without calling <code>f</code>.</p>
-<p>A natural value to pass is the one that leaves the operation unchanged: 0 for addition, 1 for multiplication, <code>""</code> for <code>paste0</code>, <code>NULL</code> for <code>c()</code>. <a href="ch04-vectors.html#sec-atomic-vectors" class="quarto-xref"><span>Section 4.2</span></a> called this the identity element.</p>
-<p>For <code>intersect</code> you would want the set of all possible values, say <code>1:6</code>. Without <code>init</code>, <code>Reduce()</code> takes the first set for you.</p>
+<p>A natural value to pass is the one that changes nothing when combined with any other value: 0 for addition, 1 for multiplication, <code>""</code> for <code>paste0</code>, <code>NULL</code> for <code>c()</code>. <a href="ch04-vectors.html#sec-atomic-vectors" class="quarto-xref"><span>Section 4.2</span></a> called this the identity element.</p>
+<p>For <code>intersect</code> that would be the set of all values that could occur, which you often cannot write down. Leave <code>init</code> out there: <code>Reduce()</code> starts from the first set, and you check for the empty list yourself.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -733,7 +733,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Haskell has <code>foldl</code> and <code>foldr</code> as separate functions, and there the choice matters. With lazy evaluation a right fold can stop early, even on an infinite list, when the combining function does not need its second argument; <code>foldl</code> over a long list of numbers can build a tower of unevaluated additions before anything is added. R’s <code>Reduce()</code> evaluates eagerly, so <code>right = TRUE</code> changes the nesting order and puts <code>init</code> at the right end.</p>
+<p>Haskell has <code>foldl</code> and <code>foldr</code> as separate functions, and there the choice matters. With lazy evaluation a right fold can stop early, even on an infinite list, when the combining function does not need its second argument; <code>foldl</code> over a long list of numbers can build a tower of unevaluated additions before anything is added. R’s <code>Reduce()</code> evaluates eagerly, so <code>right = TRUE</code> changes only the nesting order and the end at which <code>init</code> enters.</p>
 </div>
 </div>
 </div>
@@ -776,7 +776,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">accumulate</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="st">`</span><span class="at">+</span><span class="st">`</span>)</span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1]  1  3  6 10 15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Same results. purrr takes <code>.x</code> before <code>.f</code> and uses <code>.init</code> instead of <code>init</code>, and <code>.dir = "backward"</code> instead of <code>right = TRUE</code>. The purrr versions also accept lambda-style formulas, though anonymous functions with <code>\()</code> are clearer.</p>
+<p>Same results. purrr takes <code>.x</code> before <code>.f</code> and uses <code>.init</code> instead of <code>init</code>, and <code>.dir = "backward"</code> instead of <code>right = TRUE</code>. The purrr versions also accept the formula shorthand from <a href="ch19-iteration-without-loops.html#sec-purrr-map" class="quarto-xref"><span>Section 19.3</span></a>, though anonymous functions with <code>\()</code> are clearer.</p>
 <p>On an empty list, both purrr functions give an error if you omit <code>.init</code>. Base <code>Reduce()</code> returns <code>NULL</code>.</p>
 <p>purrr also has <code>reduce2()</code>, which has no base equivalent: it folds over two lists in parallel, handing an extra argument from the second list at each step:</p>
 <div class="cell">
@@ -841,37 +841,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-c-across" class="level2" data-number="21.7">
 <h2 data-number="21.7" class="anchored" data-anchor-id="sec-c-across"><span class="header-section-number">21.7</span> Row-wise folds with c_across()</h2>
-<p><code>across()</code> (<a href="ch19-iteration-without-loops.html#sec-across-revisited" class="quarto-xref"><span>Section 19.8</span></a>) applies a function down each column. Folding across the columns <em>within one row</em> is a different direction, and it starts with <code>rowwise()</code>, which tells dplyr to treat each row as a group of one:</p>
+<p><code>across()</code> (<a href="ch19-iteration-without-loops.html#sec-across-revisited" class="quarto-xref"><span>Section 19.8</span></a>) applies a function down each column. Folding across the columns <em>within one row</em> is a different direction, and it starts with <code>rowwise()</code>, which tells dplyr to treat each row as a group of one. Inside such a row, <code>c_across()</code> gathers the named columns into a vector, so any summary function can take it:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>penguins <span class="ot">&lt;-</span> palmerpenguins<span class="sc">::</span>penguins</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>penguins <span class="sc">|&gt;</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rowwise</span>() <span class="sc">|&gt;</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">bill_ratio =</span> bill_length_mm <span class="sc">/</span> bill_depth_mm) <span class="sc">|&gt;</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">3</span>)</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 9</span></span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   species island   bill_length_mm bill_depth_mm flipper_length_mm body_mass_g</span></span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;fct&gt;   &lt;fct&gt;             &lt;dbl&gt;         &lt;dbl&gt;             &lt;int&gt;       &lt;int&gt;</span></span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 Adelie  Torgers…           39.1          18.7               181        3750</span></span>
-<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2 Adelie  Torgers…           39.5          17.4               186        3800</span></span>
-<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Adelie  Torgers…           40.3          18                 195        3250</span></span>
-<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 more variables: sex &lt;fct&gt;, year &lt;int&gt;, bill_ratio &lt;dbl&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Division works element by element, so the bill ratios come out the same without <code>rowwise()</code>.</p>
-<p><code>c_across()</code> gathers the named columns of the current row into a vector, so any summary function can take it:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">a =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">b =</span> <span class="dv">4</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">c =</span> <span class="dv">7</span><span class="sc">:</span><span class="dv">9</span>)</span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>df <span class="sc">|&gt;</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rowwise</span>() <span class="sc">|&gt;</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">total =</span> <span class="fu">sum</span>(<span class="fu">c_across</span>(a<span class="sc">:</span>c))) <span class="sc">|&gt;</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 4</span></span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       a     b     c total</span></span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt;</span></span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1     1     4     7    12</span></span>
-<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2     2     5     8    15</span></span>
-<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3     3     6     9    18</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">tibble</span>(<span class="at">a =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">b =</span> <span class="dv">4</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">c =</span> <span class="dv">7</span><span class="sc">:</span><span class="dv">9</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>df <span class="sc">|&gt;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rowwise</span>() <span class="sc">|&gt;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">total =</span> <span class="fu">sum</span>(<span class="fu">c_across</span>(a<span class="sc">:</span>c))) <span class="sc">|&gt;</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 4</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       a     b     c total</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt;</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1     1     4     7    12</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2     2     5     8    15</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3     3     6     9    18</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Each row’s <code>a</code>, <code>b</code>, and <code>c</code> values are collected into a vector, summed, and stored in <code>total</code>: the same fold <code>Reduce()</code> does down a list, run across the columns of a row instead.</p>
 <p><code>rowwise()</code> + <code>c_across()</code> processes one row at a time in R, so it scales poorly. On 100,000 rows, <code>rowSums()</code> finishes in milliseconds because it is vectorized in C; the <code>rowwise()</code> version takes tens of seconds. Use <code>c_across()</code> when the operation is genuinely complex. Otherwise use <code>rowSums()</code> or <code>pmax()</code>. Inside <code>mutate()</code>, <code>pick()</code> lets you select the columns to pass to <code>rowSums()</code>.</p>
@@ -880,7 +862,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ol type="1">
 <li>Using <code>rowwise()</code> and <code>c_across()</code>, compute the maximum of columns <code>a</code>, <code>b</code>, and <code>c</code> for each row of <code>df &lt;- tibble(a = c(3,1,4), b = c(1,5,9), c = c(2,6,5))</code>.</li>
 <li>Rewrite the <code>c_across()</code> sum example using <code>rowSums()</code> instead. Which is clearer? Which is faster? (Try <code>bench::mark()</code> on a larger data frame.)</li>
-<li>Use <code>rowwise()</code> and <code>c_across(where(is.numeric))</code> to compute the range (max minus min) across the numeric columns of <code>penguins</code> for each row. Which units are you mixing? Repeat with just the measurements in millimeters. How would you do it without <code>c_across()</code>?</li>
+<li>Use <code>rowwise()</code> and <code>c_across(where(is.numeric))</code> to compute the range (max minus min) across the numeric columns of <code>palmerpenguins::penguins</code> for each row. Which units are you mixing? Repeat with just the measurements in millimeters. How would you do it without <code>c_across()</code>?</li>
 </ol>
 </section>
 </section>

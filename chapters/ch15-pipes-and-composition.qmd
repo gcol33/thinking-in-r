@@ -23,7 +23,7 @@ You can nest the calls:
 arrange(filter(select(penguins, species, body_mass_g), species == "Adelie"), body_mass_g)
 ```
 
-This works for two functions, but at three it strains, and at five you are matching parentheses like a Lisp programmer on a bad day. The first operation you want to happen (`select`) is buried deepest inside the expression.
+With three functions this is already hard to read, and with five you are matching parentheses like a Lisp programmer on a bad day. The first operation you want to happen (`select`) is buried deepest inside the expression.
 
 You can name every step:
 
@@ -34,7 +34,7 @@ b <- filter(a, species == "Adelie")
 c <- arrange(b, body_mass_g)
 ```
 
-Readable, but the environment fills with throwaway names that exist only to shuttle a value from one line to the next: `a`, `b`, `c`, `temp`, `df2`.
+Readable, but the environment fills with throwaway names that exist only to shuttle a value from one line to the next: `a`, `b`, `c`.
 
 Or you can reuse one name:
 
@@ -46,8 +46,6 @@ df <- arrange(df, body_mass_g)
 ```
 
 Compact, but fragile. You cannot re-run a single line without re-running everything above it, because each line depends on whatever `df` was a moment ago.
-
-All three approaches work, yet none compose well.
 
 
 ## The pipe: `|>` {#sec-pipe}
@@ -71,7 +69,9 @@ Chaining functions this way is composition, (g ∘ f)(x) = g(f(x)), and function
 The same structure shows up again with `Reduce()` in @sec-reduce-and-accumulate.
 :::
 
-The native pipe `|>` was introduced in R 4.1 (2021) and is built into the language, requiring no packages. In 1964 Doug McIlroy\index{McIlroy, Doug}, a researcher at Bell Labs, wrote a memo about how programs ought to fit together, and one line of it asked for "some ways of coupling programs like garden hose", screwing in another segment whenever the data needed massaging in another way. By 1973 Ken Thompson had added pipes to Unix, connecting the standard output of one program to the standard input of the next. He later chose `|` for the shell's pipe operator. R's `|>` is McIlroy's garden hose applied to data frames: each of the three dplyr verbs above takes a data frame and returns one.
+The native pipe `|>` was introduced in R 4.1 (2021) and is built into the language, requiring no packages.
+
+The idea is much older. In 1964 Doug McIlroy\index{McIlroy, Doug}, a researcher at Bell Labs, wrote a memo about how programs ought to fit together, and one line of it asked for "some ways of coupling programs like garden hose", screwing in another segment whenever the data needed massaging in another way. By 1973 Ken Thompson had added pipes to Unix, connecting the standard output of one program to the standard input of the next. He later chose `|` for the shell's pipe operator. R's `|>` does the same for function calls: the output of one becomes the input of the next.
 
 ::: callout-tip
 ## Opinion
@@ -88,7 +88,7 @@ One verb per line. Put a space before `|>` and a newline after it. A pipeline cr
 
 ## Building a pipeline {#sec-building-pipeline}
 
-The best way to build a pipeline is the way you would give directions: one step at a time, checking the view at each turn.
+The best way to build a pipeline is the way you would give directions: one step at a time, checking the view at each turn. Run the first step without the trailing `|>`, look at the output, add the next step, look again.
 
 ```{r}
 penguins |>
@@ -100,7 +100,7 @@ penguins |>
 
 "Take penguins, remove rows with missing body mass, group by species, compute mean mass, sort descending." The code reads like the sentence.
 
-Build incrementally: run the first step without the trailing `|>`, check the output, add the next step, check again.
+The same shape works with two grouping variables and three summaries:
 
 ```{r}
 penguins |>
@@ -136,28 +136,20 @@ clean_and_summarise <- function(df) {
 penguins |> clean_and_summarise()
 ```
 
-Wrapping a pipeline\index{pipeline} in a function gives the chain a name. `clean_and_summarise` is one function built from three steps, and you can pass it around, store it in a list, or use it inside another pipeline. Applying one function and then another to its result is *function composition*\index{function composition}, the (g ∘ f)(x) = g(f(x)) of @sec-data-transformation, and the pipe is R's notation for it.
+Wrapping a pipeline\index{pipeline} in a function gives the chain a name. `clean_and_summarise` is one function built from three steps, and you can pass it around, store it in a list, or use it inside another pipeline. Applying one function and then another to its result is *function composition*\index{function composition}, written (g ∘ f)(x) = g(f(x)), and the pipe is R's notation for it.
 
-This is why the dplyr verbs above all follow the same contract: take a data frame as the first argument, return a data frame. Functions that follow this contract compose via the pipe; functions that don't (first argument is a formula, a filename, a model object) require workarounds. The convention exists so that verbs snap together like sections of garden hose.
-
-The pipeline describes the transformation without naming intermediates:
-
-```r
-penguins |> filter(species == "Adelie") |> nrow()
-```
+The dplyr verbs all follow one contract so that they can be composed this way: take a data frame as the first argument, return a data frame. Functions that follow this contract compose via the pipe; functions that don't (first argument is a formula, a filename, a model object) require workarounds. The convention exists so that verbs snap together like sections of garden hose.
 
 ::: {.callout-note collapse="true"}
 ## Point-free style
 
-In Haskell, leaving the input itself unnamed is called "point-free"\index{point-free} or "tacit" programming, tracing back to combinatory logic (Schönfinkel\index{Sch\"{o}nfinkel, Moses}, 1924): functions are composed without mentioning the data they act on. R's pipe enables a mild version of this. It isn't fully point-free (we still name `penguins`), but the same impulse is at work.
+A pipeline names no intermediate results. In Haskell, leaving the input itself unnamed is called "point-free"\index{point-free} or "tacit" programming, tracing back to combinatory logic (Schönfinkel\index{Sch\"{o}nfinkel, Moses}, 1924): functions are composed without mentioning the data they act on. R's pipe enables a mild version of this. It isn't fully point-free (we still name `penguins`), but the same impulse is at work.
 :::
 
 
 ## The placeholder `_` {#sec-placeholder}
 
-The pipe inserts the left side as the first argument.
-
-In `lm()` the formula comes first and the data frame second.
+The pipe inserts the left side as the first argument, and not every function takes its data first. In `lm()` the formula comes first and the data frame second, so you have to say where the piped data frame goes:
 
 ```{r}
 penguins |>
@@ -165,7 +157,7 @@ penguins |>
   lm(body_mass_g ~ bill_length_mm, data = _)
 ```
 
-The `_` placeholder\index{placeholder} says "put the piped value here." In `lm()` it must appear as a named argument (`data = _`), and it can appear only once. This syntax requires R 4.2+.
+The `_` placeholder\index{placeholder} says "put the piped value here." It must be passed as a named argument (`data = _`), and it can appear only once. This syntax requires R 4.2+.
 
 Since R 4.3 you can also extract a column with `penguins |> _$species`.
 
@@ -222,7 +214,7 @@ penguins %>% nrow()
 
 ::: callout-tip
 ## Opinion
-Use `|>`. It lives in base R, it is faster, and it is the future of the language. The only reason to reach for `%>%` is legacy code or the rare case where you need `.` in multiple positions within a single call.
+Use `|>`. It lives in base R and it is faster. The only reason to reach for `%>%` is legacy code or the rare case where you need `.` in multiple positions within a single call.
 :::
 
 
@@ -258,7 +250,7 @@ A pipeline applies a chain of transformations to one data frame. Applying the sa
 
 ### Exercises {.unnumbered}
 
-1. The following pipeline tries to do too much. Break it into two or three named steps with meaningful names:
+1. Break the following pipeline at meaningful boundaries, into two or three steps with names that say what they hold:
 
 ```{r}
 #| eval: false

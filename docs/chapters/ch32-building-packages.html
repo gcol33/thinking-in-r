@@ -734,7 +734,7 @@ RoxygenNote: 7.3.1</code></pre>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">test</span>()        <span class="co"># run all tests (Ctrl+Shift+T)</span></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">check</span>()       <span class="co"># run R CMD check (Ctrl+Shift+E)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>load_all()</code> sources every file in <code>R/</code>, makes even the internal functions available by default, and simulates a fresh install without installing anything, so the cycle becomes: edit a function, hit <code>Ctrl+Shift+L</code>, try it, repeat. Editing the source files leaves the installed package alone; <code>load_all()</code> lets you try each change, and installing freezes the result. Without it, you would rebuild and reinstall the whole package after every change.</p>
+<p><code>load_all()</code> sources every file in <code>R/</code>, makes even the internal functions available by default, and simulates a fresh install without installing anything, so the cycle becomes: edit a function, hit <code>Ctrl+Shift+L</code>, try it, repeat. Without it, you would rebuild and reinstall the whole package after every change.</p>
 <p>The <code>usethis::use_*()</code> functions handle setup tasks:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>usethis<span class="sc">::</span><span class="fu">use_r</span>(<span class="st">"bmi"</span>)              <span class="co"># create R/bmi.R</span></span>
@@ -798,7 +798,7 @@ RoxygenNote: 7.3.1</code></pre>
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Document the “why”, not just the “what”. <code>@param x A numeric vector</code> tells me the type. <code>@param x Body mass in grams; must be positive</code> tells me how to use it.</p>
+<p>Document what an argument means as well as its type. <code>@param x A numeric vector</code> tells me the type. <code>@param x Body mass in grams; must be positive</code> tells me how to use it.</p>
 </div>
 </div>
 <p>A common pattern in real packages is documenting multiple related functions on the same help page using <code>@rdname</code>:</p>
@@ -865,7 +865,7 @@ RoxygenNote: 7.3.1</code></pre>
 <span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">expect_error</span>(<span class="fu">bmi</span>(<span class="st">"a"</span>, <span class="fl">1.75</span>))</span>
 <span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>expect_equal()</code> compares with a tolerance, which is what you want for floating-point results; <code>expect_identical()</code> compares exactly and suits integers, strings, and logicals. <code>expect_true()</code> and <code>expect_false()</code> check a condition, <code>expect_error()</code>, <code>expect_warning()</code>, and <code>expect_message()</code> check that a condition is signalled, and <code>expect_length()</code> and <code>expect_named()</code> check shape. For output that is hard to specify by hand, <code>expect_snapshot()</code> records it once and compares later runs against the stored copy.</p>
+<p><code>expect_equal()</code> compares with a tolerance, which is what you want for floating-point results; <code>expect_identical()</code> compares exactly and suits integers, strings, and logicals. <code>expect_true()</code> and <code>expect_false()</code> check a condition, <code>expect_error()</code>, <code>expect_warning()</code>, and <code>expect_message()</code> check that a condition is signaled, and <code>expect_length()</code> and <code>expect_named()</code> check shape. For output that is hard to specify by hand, <code>expect_snapshot()</code> records it once and compares later runs against the stored copy.</p>
 <p><code>devtools::test()</code> runs all tests. <code>devtools::test_active_file()</code> runs the tests for the file you are editing.</p>
 <p>Pure functions are also the easiest to test: same inputs always produce the same output, so each <code>expect_equal()</code> call is a check on one case with no setup or teardown required.</p>
 <p>How many tests should you write? Enough to cover the normal case, the edge cases, and the error cases. For a function like <code>bmi()</code>, that means correct output for typical input, correct output for vectorized input, correct behavior for zero or negative values, and an error for non-numeric input. Four or five tests per function is a reasonable starting point, and writing them forces you to think about your function’s contract more carefully than any amount of staring at the implementation would.</p>
@@ -933,11 +933,11 @@ RoxygenNote: 7.3.1</code></pre>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">check</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Each finding comes back at one of three levels. An ERROR means something is broken and must be fixed. A WARNING means something is wrong; CRAN normally expects a clean check, and you should fix it anyway. A NOTE means something is unusual: fix it if you can, explain it if you cannot. The goal is 0 errors, 0 warnings, 0 notes. The strictness reflects the cost of breakage on CRAN, where about 22,800 active packages (September 2025) depend on each other.</p>
+<p>Each finding comes back at one of three levels. An ERROR means something is broken and must be fixed. A WARNING means something is wrong; fix it even if you never submit to CRAN, which normally expects a clean check. A NOTE means something is unusual: fix it if you can, explain it if you cannot. The goal is 0 errors, 0 warnings, 0 notes. The strictness reflects the cost of breakage on CRAN, where thousands of packages depend on each other.</p>
 <p>“Undocumented arguments” means a <code>@param</code> tag is missing. “Undefined global functions or variables” usually means you called a function from another package without <code>::</code>; write <code>dplyr::filter()</code> or add <code>@importFrom dplyr filter</code>.</p>
 <p>The same NOTE appears as “no visible binding for global variable” in tidyverse code that uses bare column names, and the fix is <code>.data$column</code> (add rlang to <code>Imports</code> and use <code>@importFrom rlang .data</code>) or a <code>utils::globalVariables()</code> declaration.</p>
 <p>“Non-standard file/directory found” means a file belongs in <code>.Rbuildignore</code>, which <code>usethis::use_build_ignore("filename")</code> handles.</p>
-<p>Run <code>check()</code> often during development, not just at the end. Each run may then find only one or two issues; wait until the end and you may face dozens at once. A clean check means the package is well-formed on your machine.</p>
+<p>Run <code>check()</code> often during development, not just at the end. Each run should then find only one or two issues; wait until the end and you face dozens at once. A clean check means the package is well-formed on your machine.</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">

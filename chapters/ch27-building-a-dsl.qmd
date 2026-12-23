@@ -15,7 +15,7 @@ A domain-specific language\index{domain-specific language (DSL)}, or DSL, is a s
 
 ::: {.callout-note collapse="true"}
 ## The next 700 languages
-In 1965 a prospectus from the American Mathematical Association counted 1,700 special-purpose programming languages in use across more than 700 application areas. A British computer scientist, Peter Landin, put that count at the head of a 1966 paper titled "The Next 700 Programming Languages" and proposed a different arrangement: one common core, with each language free to choose its own notation and the kinds of objects it works with. An internal DSL puts a similar idea to work inside a single language. The formula interface, which arrived with the third version of S in the early 1990s, takes R's core and adds a vocabulary for models.
+In 1965 a prospectus from the American Mathematical Association counted 1,700 special-purpose programming languages in use across more than 700 application areas. A British computer scientist, Peter Landin, put that count at the head of a 1966 paper titled "The Next 700 Programming Languages" and proposed a different arrangement: one common core, with each language free to choose its own notation and the kinds of objects it works with. An internal DSL puts a similar idea to work inside a single language. The formula interface, which came to S in 1992 with the book *Statistical Models in S*, takes R's core and adds a vocabulary for models.
 :::
 
 
@@ -23,7 +23,7 @@ In 1965 a prospectus from the American Mathematical Association counted 1,700 sp
 
 What makes a DSL work is consistency of mapping: each concept you include corresponds to a language construct, and the correspondence holds with few exceptions that the user must memorize.
 
-`y ~ x1 + x2` is an example of a DSL that R inherited from S. The `~` operator creates a formula\index{formula interface} object storing two expressions (the left- and right-hand sides) plus the environment where it was created, and computes nothing. Inside the formula, `+` means "include this term," `*` means "include main effects and their interaction," and `:` means "interaction only." The code means something different from its usual meaning, and it is interpreted by `model.matrix()` rather than by R's evaluator, as you saw in @sec-formulas-as-expressions. But formulas freeze structure at definition time.
+`y ~ x1 + x2` is an example of a DSL that R inherited from S. The `~` operator creates a formula\index{formula interface} object storing two expressions (the left- and right-hand sides) plus the environment where it was created, and computes nothing. Inside the formula, `+` means "include this term," `*` means "include main effects and their interaction," and `:` means "interaction only." The code means something different from its usual meaning, and it is interpreted by `model.matrix()` rather than by R's evaluator, as you saw in @sec-formulas-as-expressions.
 
 ggplot2's `+` layers graphical components onto a plot object:
 
@@ -34,9 +34,9 @@ ggplot(mtcars, aes(x = wt, y = mpg)) +
   geom_smooth(method = "lm")
 ```
 
-`aes()` captures column names as expressions without evaluating them, and the `+` method for plot objects takes the existing plot and attaches the new layer\index{+ operator overloading}\index{ggplot2 (as DSL example)}. Giving an operator a method for a particular class is called *operator overloading*. The plot builds incrementally, one `+` at a time, accumulating a list of layers. Each layer works from the data independently of the other layer.
+`aes()` captures column names as expressions without evaluating them, and the `+` method for plot objects takes the existing plot and attaches the new layer\index{+ operator overloading}\index{ggplot2 (as DSL example)}. Giving an operator a method for a particular class is called *operator overloading*. The plot builds incrementally, one `+` at a time, accumulating a list of layers.
 
-dplyr's verbs know about the data. `filter(penguins, species == "Adelie")` captures `species == "Adelie"` as an expression and evaluates it against the data frame using data masking (@sec-data-masking). The pipe chains verbs together, each doing one thing: filter rows, select columns, create new columns, summarize groups. Because the verbs are S3 generics, they dispatch on the data source: `filter.data.frame` works on data frames, and dbplyr's `filter.tbl_lazy` adds a condition to a query that dbplyr later translates into SQL. Same syntax, different backend. That generality has a cost: each verb is a separate function call, and the pipe that threads them together knows nothing about what they do.
+In dplyr, `filter(penguins, species == "Adelie")` captures `species == "Adelie"` as an expression and evaluates it against the data frame using data masking (@sec-data-masking). The pipe chains verbs together, each doing one thing: filter rows, select columns, create new columns, summarize groups. Because the verbs are S3 generics, they dispatch on the data source: `filter.data.frame` works on data frames, and dbplyr's `filter.tbl_lazy` adds a condition to a query that dbplyr later translates into SQL. Same syntax, different backend. That generality has a cost: each verb is a separate function call, and the pipe that threads them together knows nothing about what they do.
 
 data.table collapses the whole pipeline into a single expression. `DT[i, j, by]` overloads the `[` operator so that it can capture expressions with `substitute()` and evaluate them in the data.table's scope. No pipe, no chain of function calls. Everything happens inside `[`, which is both concise and dense.
 
@@ -44,7 +44,7 @@ data.table collapses the whole pipeline into a single expression. `DT[i, j, by]`
 ### Exercises {.unnumbered}
 
 1. Type `ggplot2::aes` at the console (no parentheses) and read the source. Where does it capture the user's expressions? What function does it use?
-2. When you write `p + layer`, ggplot2 calls its generic `update_ggplot()`. Print `ggplot2::update_ggplot` to list the kinds of object you can add to a plot. Which one handles `labs()`?
+2. When you write `p + layer`, ggplot2 calls its generic `update_ggplot()`. Print `ggplot2::update_ggplot` to list the kinds of object you can add to a plot. Which one handles `labs()`? (This needs ggplot2 4.0 or later.)
 3. Set `df <- data.frame(x = c(3, 6, 5), y = 1:3)`. Compare `dplyr::filter(df, x > 5)` to `df[df$x > 5, ]`. What does dplyr's version gain from NSE? What does it cost?
 
 
@@ -67,12 +67,12 @@ rlang::get_expr(mapping$x)
 
 When ggplot2 eventually builds the plot, it evaluates these quosures against the data frame, so `wt` is looked up in `mtcars`, not in the global environment. This separation of capture and evaluation is the mechanism that makes the entire system work: you write code that looks like it refers to columns directly, and the library quietly intercepts those references and redirects them to the data.
 
-The `+` method, meanwhile, takes the existing plot object, attaches the new component (a layer, a scale, a theme), and returns the modified plot. The plot is a description that grows with each `+`, and rendering happens when you print it. An object built up like this is an *expression builder*\index{expression builder}, and the two-phase design, describe first and execute later, is the same one SQL query builders use. You do not need ggplot2's sophistication to use the pattern.
+The `+` method, meanwhile, takes the existing plot object, attaches the new component (a layer, a scale, a theme), and returns the modified plot. The plot is a description that grows with each `+`, and rendering happens when you print it. An object built up like this is an *expression builder*\index{expression builder}, and the two-phase design, describe first and execute later, is the same one SQL query builders use. The DSL in the next section is simpler: it computes each result at once and needs only classes and operator methods.
 
 
 ## Building a unit-aware DSL {#sec-unit-dsl}
 
-Here is a concrete problem: unit arithmetic is error-prone because adding meters to seconds is meaningless, yet nothing in base R stops you from doing it. A small DSL can enforce dimensional correctness at the language level, so that `meters(5) + meters(3)` returns 8 meters, `meters(5) + seconds(3)` throws an error, and `meters(100) |> to("km")` returns 0.1 km. The DSL is deliberately small, but it exercises several techniques: S3 classes, operator overloading, constructors, validation, and dispatch.
+Here is a concrete problem: unit arithmetic is error-prone because adding meters to seconds is meaningless, yet nothing in base R stops you from doing it. A small DSL can enforce dimensional correctness at the language level, so that `meters(5) + meters(3)` returns 8 meters, `meters(5) + seconds(3)` throws an error, and `meters(100) |> to("km")` returns 0.1 km. The DSL is deliberately small, but it uses five techniques: an S3 class, constructor functions, operator methods, validation, and a consistent return type.
 
 Start with the class. A unit value is a number paired with a unit string, using an S3 class\index{S3 class}:
 
@@ -215,7 +215,7 @@ meters(10) > meters(5)
 meters(5) == meters(5)
 ```
 
-Every operator enforces the same invariant: you cannot mix units. The type system (S3 classes) and operator overloading work together to catch unit mismatches when you use an operator, which is the whole point of designing a DSL rather than writing bare functions. But the unit system is small, almost toy-like.
+Every operator enforces the same invariant: you cannot mix units. The type system (S3 classes) and operator overloading work together to catch unit mismatches when you use an operator. A plain function such as `add_units(a, b)` could make the same check; with the operator, the code still reads like arithmetic.
 
 
 ### Exercises {.unnumbered}
@@ -226,8 +226,6 @@ Every operator enforces the same invariant: you cannot mix units. The type syste
 
 
 ## Techniques for DSL construction {#sec-dsl-techniques}
-
-The unit DSL used three techniques: S3 classes, operator overloading, and constructor functions.
 
 R lets you define methods for `+`, `-`, `*`, `/`, `[`, `[[`, `<`, `>`, `==`, `|`, `&`, and more, and when none of the built-in operators expresses the right meaning you can make your own with the `%op%` syntax:
 
@@ -275,7 +273,7 @@ col_name <- "mpg"
 eval(parse(text = paste0("mtcars$", col_name)))
 ```
 
-It constructs R code as a string, parses it into an expression, and evaluates it. It works. It is also almost always wrong.
+It constructs R code as a string, parses it into an expression, and evaluates it. It works, and there is almost always a better way.
 
 First, injection: if `col_name` comes from user input, a string like `"mpg; system('rm -rf /')"` gets parsed and executed. Second, debugging: when the generated code errors, the traceback points at the parsed text, not your source file. Third, tooling: static analysis, linting, and IDE autocompletion cannot see inside a string.
 
@@ -312,7 +310,7 @@ A DSL is an interface, and the same mistakes that make function APIs hard to use
 
 Keep the surface small. A DSL with fifty special operators is a burden. You can write many formulas with a handful of operators (`~`, `+`, `*`, `:`, `-`), and ggplot2 has dozens of geom types and a single `+`. Resist adding syntax, because each new operator is a concept the user must internalize before they can read anyone else's code.
 
-Make errors readable. When units do not match, the error says "cannot add m and s." When a conversion does not exist, it says "no conversion from m to min." Good error messages name the things the user wrote, not the implementation details, which is @sec-contracts-and-defensive-code applied to DSL design.
+Make errors readable. When units do not match, the error says "cannot add m and s." When a conversion does not exist, it says "no conversion from m to min." Good error messages name the things the user wrote, not the implementation details, as in @sec-contracts-and-defensive-code.
 
 Make it composable. Every expression in the DSL should return something usable as input to the next expression. `meters(5) + meters(3)` returns a `unit_val` that you can pass to `to()` or combine with more values; ggplot2's `+` returns a plot object ready for more layers. Composability comes from consistent types: arithmetic and conversion on `unit_val` always return `unit_val`. There is a tension here with keeping the surface small, because real composability often demands more operators. If you can add unit values but not divide them, the DSL is small but users will hit a wall the moment they need to compute speed from distance and time. You have to decide which wall is worse: the cognitive load of a larger surface, or the frustration of an expressive dead end. There is no universal answer; the domain decides.
 
@@ -323,13 +321,13 @@ Document the grammar. A DSL has a grammar: what expressions are valid, what they
 
 ## Putting it all together {#sec-dsl-together}
 
-The chapter's DSL used five ingredients: an S3 class (`unit_val`) to represent domain objects, constructor functions (`meters()`, `seconds()`, `kg()`) as vocabulary, operator methods (`+.unit_val`, `-.unit_val`) to give arithmetic domain-specific meaning, validation (the unit-mismatch errors) to enforce domain rules, and a consistent return type (arithmetic and conversion return a `unit_val`) so that expressions chain.
+The chapter's DSL used five techniques: an S3 class (`unit_val`) to represent domain objects, constructor functions (`meters()`, `seconds()`, `kg()`) as vocabulary, operator methods (`+.unit_val`, `-.unit_val`) to give arithmetic domain-specific meaning, validation (the unit-mismatch errors) to enforce domain rules, and a consistent return type (arithmetic and conversion return a `unit_val`) so that expressions chain.
 
-A more ambitious DSL would add NSE to capture column names or expressions, use S3 generics to dispatch across backends, and build expression objects that defer evaluation. ggplot2 captures expressions and defers evaluation. The progression from "simple class with overloaded operators" to "full expression-builder DSL with lazy evaluation and multiple backends" is a continuum, and you do not need the full machinery for every problem. Start with the simplest technique that makes your interface read naturally; add complexity only when the domain demands it.
+A more ambitious DSL would add NSE to capture column names or expressions, use S3 generics to dispatch across backends, and build expression objects that defer evaluation. The progression from "simple class with overloaded operators" to "full expression-builder DSL with lazy evaluation and multiple backends" is a continuum, and you do not need the full machinery for every problem. Start with the simplest technique that makes your interface read naturally; add complexity only when the domain demands it.
 
 The formula interface from the opening of this chapter, where `+` stopped meaning addition and started meaning "include this predictor", uses a different mechanism: an operator (`~`) that captures instead of computing, a class for what it returns, and a function (`model.matrix()`) that interprets the captured expression in a new context.
 
-R gives `~` special treatment. You can capture expressions yourself with `substitute()` and give the result a class. When you find yourself writing repetitive, mechanical code, consider whether a small DSL, even just a class with a few overloaded operators, would let you express the same ideas more directly.
+You cannot define a second `~`, but you can get the same effect with a function that captures its argument with `substitute()`, gives the result a class, and leaves the interpretation to another function. When you find yourself writing repetitive, mechanical code, consider whether a small DSL, even just a class with a few overloaded operators, would let you express the same ideas more directly.
 
 
 ### Exercises {.unnumbered}

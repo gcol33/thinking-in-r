@@ -835,7 +835,7 @@ Binary digit:   1    0    1     0</code></pre>
 </section>
 <section id="sec-catastrophic-cancellation" class="level2" data-number="6.3">
 <h2 data-number="6.3" class="anchored" data-anchor-id="sec-catastrophic-cancellation"><span class="header-section-number">6.3</span> Catastrophic cancellation</h2>
-<p>When you subtract two nearly equal approximations, the leading digits cancel, and what remains can be dominated by rounding error.</p>
+<p><code>sqrt(x^2 + 1) - x</code> lost everything in one subtraction. The same thing can happen, less visibly, inside a formula you use every day.</p>
 <p>The textbook example is the variance formula. For the numbers 1 to 5, the mean is 3. Subtract 3 from each number, square the differences and take their mean. The result, <span class="math inline">\((4 + 1 + 0 + 1 + 4)/5 = 2\)</span>, is the <em>population variance</em>. Writing <span class="math inline">\(E\)</span> for the mean, we can expand the square in <span class="math inline">\(E[(x - E[x])^2]\)</span> to get</p>
 <p><span class="math display">\[\text{Var}(x) = E[x^2] - (E[x])^2\]</span></p>
 <p>In code:</p>
@@ -998,7 +998,6 @@ Binary digit:   1    0    1     0</code></pre>
 <span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 4.386696e-07</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>In exact arithmetic, the recovered vector would contain only ones. On this run, the largest error is about <span class="math inline">\(4.4 \times 10^{-7}\)</span>, many orders of magnitude larger than machine epsilon. Rounding occurs both when forming <code>b</code> and when solving the system, and the problem’s sensitivity allows those small errors to have a much larger effect on the answer.</p>
-<p>A condition number tells us how sensitive the mathematical problem is.</p>
 </section>
 <section id="backward-stability" class="level3" data-number="6.5.2">
 <h3 data-number="6.5.2" class="anchored" data-anchor-id="backward-stability"><span class="header-section-number">6.5.2</span> Backward stability</h3>
@@ -1026,7 +1025,7 @@ Binary digit:   1    0    1     0</code></pre>
 <span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="fu">kappa</span>(X_raw, <span class="at">exact =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 137767887600</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The condition number is about <span class="math inline">\(1.38 \times 10^{11}\)</span>. Over these observation points, combinations of the columns come very close to cancelling. Small changes in the data can therefore require large changes in the coefficients.</p>
+<p>The condition number is about <span class="math inline">\(1.38 \times 10^{11}\)</span>. Over these observation points, combinations of the columns come very close to canceling. Small changes in the data can therefore require large changes in the coefficients.</p>
 <p>Every polynomial of degree at most 15 can be written in exactly one way as a sum of multiples of <span class="math inline">\(1, x, \ldots, x^{15}\)</span>. These powers form a <em>basis</em>.</p>
 <p>We can express the same family of polynomials in another basis. By default, <code>poly()</code> constructs polynomial columns that are approximately orthogonal over the supplied observation points:</p>
 <div class="cell">
@@ -1052,7 +1051,7 @@ Binary digit:   1    0    1     0</code></pre>
 <span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;         14         16</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The raw fit has rank 14; the orthogonal fit has rank 16. With its default tolerance, <code>lm()</code> treats two columns in the raw design as numerically dependent. It therefore fits a smaller space, which contributes to the difference between the fitted values.</p>
-<p>For polynomial regression, <code>poly()</code> provides a convenient basis for the calculation. Its coefficients refer to those orthogonal polynomials, so their magnitudes have a different meaning from coefficients of raw powers. The improved conditioning supports coefficient estimation in the chosen basis. Choosing an appropriate degree and assessing predictions, especially beyond the observed range, remain separate modelling decisions.</p>
+<p>For polynomial regression, <code>poly()</code> provides a convenient basis for the calculation. Its coefficients refer to those orthogonal polynomials, so their magnitudes have a different meaning from coefficients of raw powers. The improved conditioning supports coefficient estimation in the chosen basis. Choosing an appropriate degree and assessing predictions, especially beyond the observed range, remain separate modeling decisions.</p>
 <p>A condition number helps identify sensitivity in a particular representation. Interpret it alongside the quantity you want to estimate, the uncertainty in the inputs, and the numerical method used to compute the result.</p>
 </section>
 <section id="exercises-3" class="level3 unnumbered">

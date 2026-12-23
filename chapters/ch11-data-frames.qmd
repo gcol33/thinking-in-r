@@ -12,7 +12,7 @@ That structure is the data frame\index{data frame}: a list in which every elemen
 
 ## A list of equal-length vectors {#sec-list-of-vectors}
 
-In @sec-meet-penguins we used the version of `penguins` that comes with R. The `palmerpenguins` package includes units in the column names (`bill_length_mm` for `bill_len`). It supplies the data as a tibble, which we'll convert to a plain data frame:
+In @sec-meet-penguins we used the version of `penguins` that comes with R. The `palmerpenguins` package includes units in the column names (`bill_length_mm` for `bill_len`). It supplies the data as a tibble, which we'll convert to a plain data frame. If you don't have the package yet, install it with `install.packages("palmerpenguins")`:
 
 ```{r}
 penguins <- as.data.frame(palmerpenguins::penguins)
@@ -389,7 +389,7 @@ summary(penguins)
 
 ## Putting it together {#sec-df-putting-together}
 
-`$`, `[[`, and `[` are the list accessors from @sec-lists; the second index and the `drop` behaviour are what the rectangle adds on top.
+`$`, `[[`, and `[` are the list accessors from @sec-lists; the second index and the `drop` behavior are what the rectangle adds on top.
 
 R stores a data frame column by column, each column a separate vector in memory. `mean(measurements$mass_g)` reads one block from start to finish. `apply(mtcars, 1, sum)` first converts the whole data frame to a matrix and then visits every column for every row. When there is a choice, work by column.
 

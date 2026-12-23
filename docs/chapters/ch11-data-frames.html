@@ -665,7 +665,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>That structure is the data frame: a list in which every element is a vector of the same length.</p>
 <section id="sec-list-of-vectors" class="level2" data-number="11.1">
 <h2 data-number="11.1" class="anchored" data-anchor-id="sec-list-of-vectors"><span class="header-section-number">11.1</span> A list of equal-length vectors</h2>
-<p>In <a href="ch04-vectors.html#sec-meet-penguins" class="quarto-xref"><span>Section 4.7</span></a> we used the version of <code>penguins</code> that comes with R. The <code>palmerpenguins</code> package includes units in the column names (<code>bill_length_mm</code> for <code>bill_len</code>). It supplies the data as a tibble, which we’ll convert to a plain data frame:</p>
+<p>In <a href="ch04-vectors.html#sec-meet-penguins" class="quarto-xref"><span>Section 4.7</span></a> we used the version of <code>penguins</code> that comes with R. The <code>palmerpenguins</code> package includes units in the column names (<code>bill_length_mm</code> for <code>bill_len</code>). It supplies the data as a tibble, which we’ll convert to a plain data frame. If you don’t have the package yet, install it with <code>install.packages("palmerpenguins")</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>penguins <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(palmerpenguins<span class="sc">::</span>penguins)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1142,7 +1142,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-df-putting-together" class="level2" data-number="11.8">
 <h2 data-number="11.8" class="anchored" data-anchor-id="sec-df-putting-together"><span class="header-section-number">11.8</span> Putting it together</h2>
-<p><code>$</code>, <code>[[</code>, and <code>[</code> are the list accessors from <a href="ch10-lists.html" class="quarto-xref"><span>Chapter 10</span></a>; the second index and the <code>drop</code> behaviour are what the rectangle adds on top.</p>
+<p><code>$</code>, <code>[[</code>, and <code>[</code> are the list accessors from <a href="ch10-lists.html" class="quarto-xref"><span>Chapter 10</span></a>; the second index and the <code>drop</code> behavior are what the rectangle adds on top.</p>
 <p>R stores a data frame column by column, each column a separate vector in memory. <code>mean(measurements$mass_g)</code> reads one block from start to finish. <code>apply(mtcars, 1, sum)</code> first converts the whole data frame to a matrix and then visits every column for every row. When there is a choice, work by column.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">

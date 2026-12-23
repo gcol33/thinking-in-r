@@ -5,7 +5,7 @@
 source(here::here("_common.R"))
 ```
 
-You have a data frame with population figures for three countries, and the years are column names: `pop_2020`, `pop_2021`, `pop_2022`. You want to plot population over time, so you try mapping `year` to the x-axis. There is no `year` column. The years are there, but they live in the column headers. Try grouping the rows by year and dplyr can't find `year` either. The dplyr verbs from @sec-data-transformation, ggplot2, and model formulas are easiest to use when each variable lives in its own column. Getting data into that shape takes more of a working analyst's time than any model or plot.
+You have a data frame with population figures for three countries, and the years are column names: `pop_2020`, `pop_2021`, `pop_2022`. You want to plot population over time, so you try mapping `year` to the x-axis. There is no `year` column. The years are there, but they live in the column headers. Try grouping the rows by year and dplyr can't find `year` either. The dplyr verbs from @sec-data-transformation, ggplot2, and model formulas are easiest to use when each variable lives in its own column. Getting data into that shape is often the longest part of an analysis.
 
 
 ## What tidy means {#sec-what-tidy-means}
@@ -69,7 +69,7 @@ data.frame(
 
 2. Sketch (on paper or in a comment) what the tidy version of that table would look like. How many rows? How many columns?
 
-3. A data frame has columns `name`, `date`, and `temperature`. One row per city per day. Is this tidy? Why or why not?
+3. A data frame has columns `city`, `date`, and `temperature`, with one row per city per day. Is this tidy? Why or why not?
 
 
 ## `pivot_longer()`: columns to rows {#sec-pivot-longer}
@@ -88,7 +88,7 @@ pop_wide |>
   )
 ```
 
-The nine population values are all still there, one per row instead of three per row. For this table, `pivot_longer()` and `pivot_wider()` are inverses: apply one and then the other and you are back where you started, up to column order. A pair of reversible transformations like this is called an *isomorphism*, two structures holding the same information in different arrangements, so neither wide nor long is "more correct."
+The nine population values are all still there, one per row instead of three per row. For this table the step can be undone: `pivot_wider()` (@sec-pivot-wider) turns the long table back into the wide one, up to column order. A pair of reversible transformations like this is called an *isomorphism*, two structures holding the same information in different arrangements, so neither wide nor long is "more correct."
 
 What changes when you pivot is the *alignment* between the data's shape and your next tool's expectations. A report reader wants wide, because scanning countries across years in a single row is easier than scrolling. A `ggplot()` call to plot population over time wants long, because you can map `year` to one axis and `population` to the other. Grouped summaries need the grouping variable to be a column, not a set of column names baked into the header.
 
@@ -176,7 +176,7 @@ incomplete |>
   )
 ```
 
-If nobody measured the humidity at site B, leave it as `NA`. A zero here would look like a measurement.
+Here a zero is the wrong choice: nobody measured the humidity at site B, and the 0 looks like a measurement. `values_fill = 0` fits counts, where a missing combination means that nothing was counted.
 
 ::: callout-tip
 ## Opinion
@@ -197,7 +197,7 @@ Tidy data is the shape for analysis. A table also gets read, printed, and typed 
 
 Wide tables are easier for humans to scan: a table with countries as rows and years as columns fits on a screen, while the same data in long form might scroll for hundreds of rows. Wide format is also what some matrix operations, correlation computations, and model interfaces expect when they want one column per predictor.
 
-Data entry follows the same logic. If you're recording daily temperatures for three cities, a spreadsheet with cities as rows and dates as columns feels natural; nobody fills in a three-column long-form table by hand (and anyone who tells you they do is lying, or masochistic, or both).
+Data entry follows the same logic. If you're recording daily temperatures for three cities, a spreadsheet with cities as rows and dates as columns feels natural; nobody fills in a three-column long-form table by hand.
 
 So reshape to tidy when you need dplyr and ggplot, reshape to wide when you need a human to read the table. Do not get religious about it.
 

@@ -34,7 +34,7 @@ The second call works because `*` is vectorized (@sec-vectorized-ops): `x * 2` m
 describe <- function(x) {
   n <- length(x)
   m <- mean(x)
-  paste("n =", n, ", mean =", round(m, 2))
+  paste0("n = ", n, ", mean = ", round(m, 2))
 }
 
 describe(c(72, 85, 61, 90, 78))
@@ -250,9 +250,9 @@ You can also create a function and call it without assigning it a name:
 (function(x) x + 1)(10)
 ```
 
-The expression `function(x) x + 1` creates the function. The surrounding parentheses group that expression, and the following `(10)` calls the resulting function with the argument `10`. A function used without a name is called an *anonymous function*. This example corresponds to applying `λx. x + 1` to `10`; in @sec-iteration-without-loops, we will pass anonymous functions to other functions.
+The expression `function(x) x + 1` creates the function. The surrounding parentheses group that expression, and the following `(10)` calls the resulting function with the argument `10`. A function used without a name is called an *anonymous function*. This example corresponds to applying `λx. x + 1` to `10`; in @sec-anonymous-functions, we will pass anonymous functions to other functions.
 
-Functions can also be returned as results. Together, these uses make functions *first-class values*: they can be stored, passed, and returned just like numbers or strings. When a function runs, its parameters and local variables need bindings of their own.
+Functions can also be returned as results. Together, these uses make functions *first-class values*: they can be stored, passed, and returned just like numbers or strings.
 
 
 ### Exercises {.unnumbered}
@@ -308,7 +308,7 @@ increment()
 n
 ```
 
-`increment` created its own local `n`, set it to 1, and returned it, but the `n` in the workspace is still 0. The function read the outer `n` without modifying it; it created a new local binding with the same name. This is R's copy-on-modify philosophy: values do not change, you create new values.
+`increment` created its own local `n`, set it to 1, and returned it, but the `n` in the workspace is still 0. The function read the outer `n` without modifying it; it created a new local binding with the same name. Assignment with `<-` always binds a name in the environment where it runs, here the function's own.
 
 The full machinery behind this (environments, closures, and the scope chain) is in @sec-closures-and-scope.
 
@@ -387,7 +387,7 @@ A function that fails immediately with a clear message saves you from chasing wr
 
 ## Recursion {#sec-recursion-preview}
 
-A function can call other functions, including itself:
+A function can call other functions, including itself. The *factorial* of `n`, written `n!`, is the product of the whole numbers from 1 to `n`, and `0!` is defined as 1:
 
 ```{r}
 factorial <- function(n) {
@@ -411,11 +411,11 @@ factorial(5)
 = 120
 ```
 
-A function calling itself is called *recursion*\index{recursion}. Each call has its own local environment and its own binding for `n`. The call with `n = 5` waits for the result of the call with `n = 4`, which waits for the next. At `n = 0`, the function returns `1` directly. This is the *base case*, where the recursive calls stop. The waiting calls then finish their multiplications in reverse order, returning `1`, `2`, `6`, `24`, and finally `120`.
+(R has its own `factorial()`. The definition above hides it in your session until you run `rm(factorial)`.)
+
+A function calling itself is called *recursion*\index{recursion}. Each call has its own local environment and its own binding for `n`. The call with `n = 5` waits for the result of the call with `n = 4`, which waits for the next. At `n = 0`, the function returns `1` directly. This is the *base case*, where the recursive calls stop. The waiting calls then finish their multiplications in reverse order, returning `1`, `2`, `6`, `24`, and finally `120` (@fig-factorial-stack).
 
 ![Recursive calls for `factorial(5)`. Each call holds its own `n` and waits for the next call to return.](../images/factorial_stack.png){#fig-factorial-stack width=100%}
-
-The expansion above lets us follow the calculation by replacing each call with the expression its body computes.
 
 ::: {.callout-note collapse="true"}
 ## Factorial in lambda calculus
@@ -478,7 +478,7 @@ fibonacci_fast(10)
 fibonacci_fast(50)
 ```
 
-The naive version needs an exponential number of calls, so `fibonacci(50)` would not finish in any reasonable time. `fibonacci_fast(50)` returns immediately, because each call makes a single recursive call. Here is `fibonacci_fast(4)` expanded:
+The naive version needs an exponential number of calls, so `fibonacci(50)` would run for hours. `fibonacci_fast(50)` returns immediately, because each call makes a single recursive call. Here is `fibonacci_fast(4)` expanded:
 
 ```
 fibonacci_fast(4, 0, 1)
@@ -491,11 +491,11 @@ fibonacci_fast(4, 0, 1)
 
 Each call passes new values of `n`, `a`, and `b` to the next call, and no variable is modified along the way. Because the recursive call is the last thing the function does, this form is called *tail recursion*.
 
-Many functions with several recursive calls can be rewritten as one call that carries extra arguments. For Fibonacci, the extra arguments hold the last two numbers. For a tree traversal, they might hold an accumulator list.
+Some functions with several recursive calls can be rewritten as one call that carries extra arguments. For Fibonacci, the extra arguments hold the last two numbers.
 
 R does not turn tail calls into loops, so every call still counts toward the nesting limit set by `options(expressions = )`, which is 5000 by default. For most everyday R work, vectorized operations and functions like `map()` (@sec-iteration-without-loops) are better tools.
 
-A recursive function can be checked by reasoning in the same two parts it is written in. The base case returns the correct value, `0! = 1`. For the recursive step, assume that `factorial(n - 1)` correctly returns `(n - 1)!`; multiplying by `n` then gives `n!`. Each call reduces a positive integer by one, so the calculation eventually reaches zero. This is a proof by mathematical induction\index{proof by induction}. @sec-programs-and-proofs writes it out in full and shows what it has to do with types.
+You can check `factorial` line by line. The first line is right, because `0! = 1`. For the second, suppose `factorial(n - 1)` returns `(n - 1)!`; multiplying by `n` then gives `n!`. If you start from a whole number that is not negative, each call lowers it by one, so the calculation reaches zero. This argument is a proof by mathematical induction\index{proof by induction}. @sec-programs-and-proofs writes it out in full and shows what it has to do with types.
 
 
 ### Exercises {.unnumbered}

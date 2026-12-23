@@ -703,7 +703,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>No numbers, no booleans, no <code>if</code>, no loops, and Turing showed that the three are enough to express any computation, the same class of functions Turing’s machine computes (<a href="ch09-complexity-and-algorithms.html#sec-computability" class="quarto-xref"><span>Section 9.6</span></a>).</p>
+<p>There are no numbers, no booleans, no <code>if</code>, and no loops among them, and yet Turing proved that they compute exactly the functions his machine computes (<a href="ch09-complexity-and-algorithms.html#sec-computability" class="quarto-xref"><span>Section 9.6</span></a>).</p>
 <p>The translation works because of a decision about scoping. When the inner <code>function(y) x + y</code> runs, it looks up <code>x</code> in the environment where it was <em>created</em>, not where it was called, which is what the lambda calculus requires: a variable refers to the nearest enclosing abstraction that binds it. R inherited that rule from Scheme (<a href="ch02-family-tree.html#sec-what-r-inherited" class="quarto-xref"><span>Section 2.5</span></a>).</p>
 <section id="exercises" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises">Exercises</h3>
@@ -769,7 +769,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Church booleans show that R’s <code>if/else</code> is redundant. Conditional logic can be built from functions alone, even though R implements <code>if</code> as a primitive. A language whose core primitive is powerful enough to subsume its own control flow has a different character from one that added lambdas later.</p>
+<p>Church booleans show that R’s <code>if/else</code> is redundant. Conditional logic can be built from functions alone, even though R implements <code>if</code> as a primitive.</p>
 </div>
 </div>
 <section id="exercises-1" class="level3 unnumbered">
@@ -918,7 +918,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
-<li>Write a <code>length_of</code> function that counts the elements in a Church-encoded list. Use <code>to_int</code> and Church numerals, or use R’s integers for simplicity.</li>
+<li>Write a <code>length_of</code> function that counts the elements in a Church-encoded list. Use <code>to_int</code> and Church numerals, or use R’s integers for simplicity. (Hint: <code>is_nil(l)(a)(b)</code> returns <code>a</code> for the empty list and <code>b</code> otherwise.)</li>
 <li>Write <code>map_list</code> that applies a function to every element of a Church list and returns a new Church list.</li>
 <li>Implement <code>reverse_list</code>. (Hint: fold from the left, consing onto an accumulator that starts as <code>nil</code>.)</li>
 </ol>
@@ -1028,7 +1028,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Pairs and lists: <code>pair</code>, <code>fst</code>, <code>snd</code>, <code>cons</code>, <code>nil</code></li>
 <li>Recursion: the Z combinator</li>
 </ul>
-<p>The encodings themselves use no R numbers, no R booleans, no <code>if</code>, and no <code>list()</code>. Two examples borrowed from R to stay readable: <code>church_sum</code> added ordinary R numbers, and <code>from_int</code> counted with one. The sum works without them too:</p>
+<p>The encodings themselves use no R numbers, no R booleans, no <code>if</code>, and no <code>list()</code>. The examples around them borrowed from R to stay readable: <code>fact</code>, <code>fib</code>, and <code>from_int</code> use R’s numbers and <code>if</code>, and <code>church_sum</code> adds R numbers. The sum works without any of that:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>pure_sum <span class="ot">&lt;-</span> <span class="fu">Z</span>(<span class="cf">function</span>(self) <span class="cf">function</span>(l)</span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">is_nil</span>(l)(zero)(<span class="fu">add</span>(<span class="fu">head_of</span>(l))(<span class="fu">self</span>(<span class="fu">tail_of</span>(l)))))</span>
@@ -1036,7 +1036,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="fu">to_int</span>(<span class="fu">pure_sum</span>(<span class="fu">cons</span>(one)(<span class="fu">cons</span>(two)(<span class="fu">cons</span>(three)(nil)))))</span>
 <span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>In 1936 Church proposed that anything we can calculate mechanically can be expressed in the lambda calculus. When <a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a> said that R descends from Church’s model of computation, this is what that means concretely: <code>function()</code> and function application together are enough to express any computation. The requirements are specific: first-class functions, closures, and anonymous functions that can return other functions. R has all three from Scheme. Python’s one-expression <code>lambda</code> is enough for Church numerals too. A C function pointer alone carries no environment.</p>
+<p>In 1936 Church proposed that anything we can calculate mechanically can be expressed in the lambda calculus. When <a href="ch01-two-models.html" class="quarto-xref"><span>Chapter 1</span></a> said that R descends from Church’s model of computation, this is what that means concretely: <code>function()</code> and function application together are enough to express any computation. The requirements are specific: first-class functions, closures, and anonymous functions that can return other functions. R has all three from Scheme. Python’s one-expression <code>lambda</code> meets them too. C does not: a function pointer carries no environment, so <code>succ</code> would have nowhere to keep its <code>n</code>.</p>
 </section>
 <section id="sec-programs-and-proofs" class="level2" data-number="30.7">
 <h2 data-number="30.7" class="anchored" data-anchor-id="sec-programs-and-proofs"><span class="header-section-number">30.7</span> Programs and proofs</h2>
@@ -1091,8 +1091,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>In this system, when you write a function with signature <code>A -&gt; B</code> that returns a result for every input, you are constructing a proof that if you have an <code>A</code>, you can produce a <code>B</code>. A function <code>integer -&gt; character</code> proves that given an integer, you can produce a string, even if it is always the same string. If no function of type <code>A -&gt; B</code> can be written, the proposition “A implies B” has no proof.</p>
-<p>A proof by induction fits the same table. It is a recursive function that builds the evidence for <code>k + 1</code> from the evidence for <code>k</code>.</p>
+<p>Read a type as the claim that a value of this type exists; any value of the type then proves the claim. In this system, when you write a function with signature <code>A -&gt; B</code> that returns a result for every input, you are constructing a proof that if you have an <code>A</code>, you can produce a <code>B</code>. A function <code>integer -&gt; character</code> proves that given an integer, you can produce a string, even if it is always the same string. If no function of type <code>A -&gt; B</code> can be written, the proposition “A implies B” has no proof.</p>
+<p>A proof by induction fits the same picture. It is a recursive function that builds the evidence for <code>k + 1</code> from the evidence for <code>k</code>.</p>
 <p>R’s type system is too loose to enforce this correspondence strictly (an R function can error, which is like a proof that cheats). Haskell too allows functions that never return. Agda and Coq take it seriously enough to use programs as machine-checked proofs of theorems.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
@@ -1108,19 +1108,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="callout-body-container callout-body">
 <p>Coq, developed at INRIA since the 1980s and now called Rocq, is one of the best-known tools built on the correspondence. You state a theorem as a type and write a program of that type; if the proof has a gap, the file does not compile.</p>
 <p>In 2013, Leonardo de Moura at Microsoft Research started Lean, a newer proof assistant with a growing library of formalized mathematics called Mathlib. In Lean, a proof that zero plus any natural number gives back the same number looks like this:</p>
-<pre><code>theorem zero_add (n : Nat) : 0 + n = n := by
+<pre><code>theorem zero_add' (n : Nat) : 0 + n = n := by
   induction n with
   | zero =&gt; rfl
   | succ n ih =&gt; exact congrArg Nat.succ ih</code></pre>
-<p>It has the shape of <code>fact</code>: a base case (<code>zero</code>), a step (<code>succ n</code>), and the result for the smaller number (<code>ih</code>, the induction hypothesis).</p>
-<p>The seL4 microkernel has a machine-checked proof, written in the proof assistant Isabelle/HOL, that its C code does what its specification says. The CompCert C compiler has a proof in Coq that the programs it produces behave like the source it was given. Testing covers the inputs you thought of; these proofs cover all of them, as long as the specification and the assumptions behind it are right.</p>
+<p>It has the shape of <code>fact</code>: a base case (<code>zero</code>), a step (<code>succ n</code>), and the result for the smaller number (<code>ih</code>, the induction hypothesis). <code>rfl</code> says that both sides compute to the same value, and the last line applies <code>succ</code> to both sides of <code>ih</code>.</p>
+<p>The seL4 microkernel has a machine-checked proof, written in Isabelle/HOL, a proof assistant of a different design, that its C code does what its specification says. The CompCert C compiler has a proof in Coq that the programs it produces behave like the source it was given. Testing covers the inputs you thought of; these proofs cover all of them, as long as the specification and the assumptions behind it are right.</p>
 </div>
 </div>
 </div>
 </section>
 <section id="sec-category-connections" class="level2" data-number="30.9">
 <h2 data-number="30.9" class="anchored" data-anchor-id="sec-category-connections"><span class="header-section-number">30.9</span> Functors, monoids, and friends</h2>
-<p>Two of the patterns in this book already carry names from category theory: the functor from <a href="ch19-iteration-without-loops.html#sec-purrr-map" class="quarto-xref"><span>Section 19.3</span></a> and the monoid from <a href="ch04-vectors.html#sec-atomic-vectors" class="quarto-xref"><span>Section 4.2</span></a>.</p>
+<p>Three patterns in this book carry names from category theory: the functor from <a href="ch19-iteration-without-loops.html#sec-purrr-map" class="quarto-xref"><span>Section 19.3</span></a>, the monoid from <a href="ch04-vectors.html#sec-atomic-vectors" class="quarto-xref"><span>Section 4.2</span></a>, and a third that connects two functors.</p>
 <p>Run <code>lapply()</code> over a list:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="dv">1</span>, <span class="dv">4</span>, <span class="dv">9</span>, <span class="dv">16</span>)</span>
@@ -1151,7 +1151,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>A function that mapped elements but scrambled their relationships would break pipelines; chains of <code>lapply()</code> with pure functions work reliably because both laws hold.</p>
+<p>A mapping function that also reversed the list would break the first law. Because both hold for <code>lapply()</code> with pure functions, you can split one call into two, or merge two into one, and get the same result.</p>
 <p>A monoid is a set with an associative operation and an identity element: addition with 0, string concatenation with <code>""</code>. <code>Reduce()</code> (<a href="ch21-reduce-and-accumulate.html" class="quarto-xref"><span>Chapter 21</span></a>) can collapse a vector of values using either operation:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Reduce</span>(paste0, <span class="fu">c</span>(<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>))</span>
@@ -1182,7 +1182,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>The order does not matter. A conversion between containers that commutes with mapping in this way for every element-wise function is a <em>natural transformation</em>, and the commuting itself is the naturality condition: <code>as.list()</code> changes the container without disturbing the relationship between the function and the data inside.</p>
 <p><code>pivot_longer()</code> and <code>pivot_wider()</code> (<a href="ch16-tidy-data.html#sec-pivot-longer" class="quarto-xref"><span>Section 16.2</span></a>) can go further. For a fixed table layout with one value per row and column key, reshaping commutes with mapping over the values and is invertible, making the two pivots natural <em>isomorphisms</em>. Reversibility is a stronger property than naturality alone; it means no information is lost in the reshaping. You can pivot long and then pivot wide and arrive back where you started, provided you keep the keys and their order. If several readings share a key, say the same site and year, and we use <code>values_fn = mean</code> in <code>pivot_wider()</code>, the individual readings are lost.</p>
-<p>None of this requires learning category theory.</p>
+<p>You have used all three without the names; the names help when you want to look the ideas up.</p>
 <section id="exercises-5" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-5">Exercises</h3>
 <ol type="1">
@@ -1255,14 +1255,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>R 4.1 (2021) introduced two changes. The first was <code>\(x) x + 1</code> as shorthand for <code>function(x) x + 1</code>. Church wrote λ; R now writes <code>\</code>, and the one-character form makes anonymous functions cheap enough to use anywhere: inside <code>lapply()</code>, inside <code>Reduce()</code>, as arguments to <code>Map()</code>. Before R 4.1, the eight letters of <code>function</code> were a tax on every lambda expression.</p>
 <p>The second was the native pipe <code>|&gt;</code>. Before R 4.1 the pipe came from the magrittr package (<code>%&gt;%</code>), a function that rewrote the call. The native pipe is syntax: <code>x |&gt; f()</code> is parsed as <code>f(x)</code> before evaluation begins. Chaining function calls is now part of R’s grammar.</p>
 <p>R 4.4 (2024) added <code>%||%</code>, which rlang had provided for years. <code>x %||% y</code> returns <code>x</code> unless <code>x</code> is <code>NULL</code>, in which case it returns <code>y</code>: a null-coalescing operator like those in C#, Swift, and Kotlin, and a shorter spelling of <code>if (is.null(x)) y else x</code>.</p>
-<p>Between 2021 and 2024, base R gained shorthand for anonymous functions, the native pipe, and an ordinary function for null handling.</p>
 </section>
 <section id="sec-math-history" class="level2" data-number="30.12">
 <h2 data-number="30.12" class="anchored" data-anchor-id="sec-math-history"><span class="header-section-number">30.12</span> The historical thread</h2>
-<p>In 1679 the man who had just co-invented calculus, Gottfried Wilhelm Leibniz, imagined a <em>calculus ratiocinator</em>, a formal system that would make thinking mechanical. The dream was premature by two centuries. By the 1870s mathematicians had spent decades making their own foundations rigorous, formalizing limits, infinity, and the number line, and Gottlob Frege, a mathematician in Jena, saw that logic could be next. His <em>Begriffsschrift</em> (1879) gave logicians a way to combine quantifiers such as “for every” and “there exists” in a single statement. Modern mathematical logic begins there. The pure lambda calculus in Church’s system of the 1930s has three constructs, variable, abstraction, and application, and the Church numerals and Church booleans in this chapter demonstrate how arithmetic and conditional logic can be built from them.</p>
+<p>In 1679 the man who had just co-invented calculus, Gottfried Wilhelm Leibniz, imagined a <em>calculus ratiocinator</em>, a formal system that would make thinking mechanical. The dream was premature by two centuries. By the 1870s mathematicians had spent decades making their own foundations rigorous, formalizing limits, infinity, and the number line, and Gottlob Frege, a mathematician in Jena, saw that logic could be next. His <em>Begriffsschrift</em> (1879) gave logicians a way to combine quantifiers such as “for every” and “there exists” in a single statement. Modern mathematical logic begins there. Fifty years later Church, working in that tradition, needed only three constructs: variable, abstraction, and application. The Church numerals and booleans in this chapter show how arithmetic and conditional logic are built from them.</p>
 <p>In 1960 McCarthy published his account of LISP (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>), where <code>(lambda (x) (+ x 1))</code> was a direct encoding of Church’s <code>λx. x + 1</code>. But early LISP had dynamic scoping, which meant closures did not work the way the theory said they should. Steele and Sussman gave Scheme lexical scoping and first-class closures in 1975. Their 1976 paper <em>Lambda: The Ultimate Imperative</em> showed how lambda expressions could replace <code>goto</code> and simple assignments.</p>
 <p>In the 1970s, a statistician at Bell Labs who wanted to run a regression still had to write a Fortran program, compile it, and wait. S (<a href="ch02-family-tree.html#sec-s-language" class="quarto-xref"><span>Section 2.3</span></a>) let them type an expression and see the result, with functions and expressions at its core and a computational style borrowed from Fortran. When Ihaka and Gentleman announced R in 1993, the language they had built in Auckland had S’s syntax and Scheme’s lexical scoping in place of S’s rules (<a href="ch02-family-tree.html#sec-what-r-inherited" class="quarto-xref"><span>Section 2.5</span></a>). That choice is why closures work in R, why function factories work, and why every Church encoding in this chapter runs without modification.</p>
-<p>Church showed it was possible, John McCarthy and Steve Russell made it run, and Ihaka and Gentleman, by choosing Scheme’s scoping rules, made it run in R without anyone asking them to.</p>
+<p>Church showed that functions are enough. John McCarthy and Steve Russell made them run on a machine (<a href="ch02-family-tree.html#sec-lisp" class="quarto-xref"><span>Section 2.1</span></a>). Ihaka and Gentleman kept Scheme’s scoping rule, and that is why they run in R.</p>
 </section>
 <section id="references-and-sources" class="level2" data-number="30.13">
 <h2 data-number="30.13" class="anchored" data-anchor-id="references-and-sources"><span class="header-section-number">30.13</span> References and sources</h2>

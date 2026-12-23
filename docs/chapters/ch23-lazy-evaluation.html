@@ -669,7 +669,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The function body started running before its argument had been evaluated. When you call <code>f(x + 1)</code>, R does not compute <code>x + 1</code> and pass the result. It bundles the expression <code>x + 1</code> together with the environment where that expression should be evaluated (your calling environment), and that bundle, a <em>promise</em>, travels into <code>f</code> unevaluated.</p>
 <p>The first time <code>f</code> actually touches the argument, R opens the promise: it takes the stored expression, evaluates it in the stored environment, and caches the result. If the argument is never used, the promise is never evaluated, and side effects inside it never happen. If the argument is used twice, the second access returns the cached value. One evaluation, at most.</p>
 <p>When you pass arguments on with <code>...</code> (<a href="ch05-first-function.html#sec-arguments-defaults" class="quarto-xref"><span>Section 5.2</span></a>), they travel as promises too.</p>
-<p>Evaluating a promise is called <em>forcing</em> it. Promises are almost invisible from R code. Base R has no <code>is.promise()</code>, <code>str()</code> on an argument forces the promise it was asked to inspect, and you can build one by hand with <code>delayedAssign()</code>. Inspecting a promise’s value means evaluating it, which can change program behavior.</p>
+<p>Evaluating a promise is called <em>forcing</em> it. Promises are almost invisible from R code. Base R has no <code>is.promise()</code>, and <code>str()</code> on an argument forces the promise it was asked to inspect. (You can build a promise by hand with <code>delayedAssign()</code>.) Inspecting a promise’s value means evaluating it, which changes program behavior.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -781,13 +781,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
 <li><p>Predict: does <code>quiet(log(-1))</code> produce a warning? Why or why not? (Use the <code>quiet</code> function defined above.)</p></li>
-<li><p>Write a function <code>greet(name = "stranger")</code> that returns <code>paste("Hello,", name)</code>. Call it with and without an argument. Explain which default mechanism makes this work.</p></li>
+<li><p>Write a function <code>greet(name = "stranger")</code> that returns <code>paste("Hello,", name)</code>. Call it with and without an argument. When is the default <code>"stranger"</code> evaluated, and when is it not?</p></li>
 </ol>
 </section>
 </section>
 <section id="sec-nse" class="level2" data-number="23.3">
 <h2 data-number="23.3" class="anchored" data-anchor-id="sec-nse"><span class="header-section-number">23.3</span> What is non-standard evaluation?</h2>
-<p>Because arguments travel as unevaluated promises, a function can look at the expression before R reduces it to a value. Ordinarily it does not. When you write <code>mean(c(1, 2, 3))</code>, R passes a promise to <code>mean</code>, which needs the vector <code>[1] 1 2 3</code> and so forces the promise.</p>
+<p>Because arguments travel as unevaluated promises, a function can look at the expression before R reduces it to a value. Ordinarily it does not. When you write <code>mean(c(1, 2, 3))</code>, R passes a promise to <code>mean</code>, which needs the values and so forces the promise.</p>
 <p>Now try <code>subset(df, x &gt; 3)</code>. If R evaluated <code>x &gt; 3</code> in your environment before passing it to <code>subset</code>, the call would fail: there is no <code>x</code> in your workspace. Instead, <code>subset</code> reaches into the promise, extracts the <em>expression</em> before evaluation, and decides for itself where that expression should run:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>, <span class="dv">50</span>))</span>
@@ -838,7 +838,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p><code>filter</code> looks for a column named <code>col</code> in <code>penguins</code>, doesn’t find one, then finds <code>col</code> in your environment (the string <code>"species"</code>), and compares that string to <code>"Adelie"</code>. No error, and zero rows.</p>
 <p>To look up the column whose name is stored in <code>col</code>, use <code>filter(penguins, .data[[col]] == "Adelie")</code>.</p>
-<p>To see the mechanism concretely, here is a simplified <code>filter()</code> you could write yourself in about ten lines:</p>
+<p>To see the mechanism concretely, here is a simplified <code>filter()</code> you could write yourself in a few lines:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>my_filter <span class="ot">&lt;-</span> <span class="cf">function</span>(.data, expr) {</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  e <span class="ot">&lt;-</span> <span class="fu">substitute</span>(expr)                    <span class="co"># capture the caller's expression</span></span>
@@ -854,7 +854,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 5 5 50</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>substitute(expr)</code> captures the caller’s expression (<code>x &gt; 3</code>) without evaluating it, exactly as a promise holds an unevaluated expression (<a href="#sec-promises" class="quarto-xref"><span>Section 23.1</span></a>). <code>list2env(.data, parent = parent.frame())</code> creates a new environment whose bindings are the columns of the data frame, with the caller’s environment as the parent so that variables not in the data frame are still found. <code>eval(e, envir = env)</code> evaluates the expression in that constructed environment, where <code>x</code> resolves to the column rather than to anything in the global environment. <code>dplyr::filter()</code> uses the same lookup order, with more machinery for tidy evaluation, error handling, and grouped data frames layered on top.</p>
-<p>Data masking is optimized for the common case (interactive analysis) at the expense of the less common case (writing reusable functions).</p>
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
@@ -916,7 +915,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="sec-nse-tradeoffs" class="level2" data-number="23.6">
 <h2 data-number="23.6" class="anchored" data-anchor-id="sec-nse-tradeoffs"><span class="header-section-number">23.6</span> The trade-offs of NSE</h2>
 <p>Promises enable NSE, NSE enables data masking, and <code>{ }</code> makes data masking programmable. Each link adds a layer of indirection.</p>
-<p><code>filter(df, x &gt; 5)</code> is concise and readable, but if a variable <code>x</code> exists in your environment <em>and</em> a column <code>x</code> exists in your data frame, the column wins without a message. When that’s wrong, nothing tells you.</p>
+<p><code>filter(df, x &gt; 5)</code> is concise and readable, but if a variable <code>x</code> exists in your environment <em>and</em> a column <code>x</code> exists in your data frame, the column wins without a message.</p>
 <p>NSE is optimized for the console, where you type <code>select(penguins, species, island)</code> and it works. Writing a function that wraps <code>select</code> often involves <code>{ }</code>, an extra concept that sits between you and the dplyr you already know. The interactive user pays nothing; the programmer pays, and the price scales with the complexity of the interface you’re building.</p>
 <p>“object ‘species’ not found” could be a typo, a missing column, or a masking scope problem. The error message can be the same in all three cases.</p>
 <p>In base R, <code>subset()</code>, <code>with()</code>, <code>transform()</code>, and the formula interface (<code>lm(y ~ x, data = df)</code>) all capture expressions. The formula interface goes back to S. The tidyverse applies the idea more systematically and more pervasively.</p>

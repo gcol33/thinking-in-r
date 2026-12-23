@@ -39,6 +39,17 @@ The book uses base R throughout; several chapters also use tidyverse packages. I
 install.packages("tidyverse")
 ```
 
+Some chapters add packages of their own. You can install those now as well:
+
+```r
+install.packages(c(
+  "palmerpenguins", "lobstr", "memoise", "sloop", "S7", "bench",
+  "arrow", "writexl", "RSQLite", "duckdb"
+))
+```
+
+The chapters on performance, internals, and other languages name anything else they need where they use it.
+
 ::: {.content-visible when-format="html"}
 This book is free and open source, licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The source code is available on [GitHub](https://github.com/gcol33/thinking-in-r).
 

@@ -692,7 +692,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In lambda calculus, <code>(λx. x + 1)(3)</code> reduces to 4; we can also quote the term <code>(λx. x + 1)(3)</code> itself, something you can pull apart and study without triggering the reduction (<a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>). Lisp built that distinction into the language: <code>(quote (+ 1 2))</code> returns the list <code>(+ 1 2)</code> instead of computing 3, and since Lisp programs are themselves lists, code and data share one representation. A language with that property is called <em>homoiconic</em>. R has it too: call objects are R data. In Python, you can get at the structure of the addition by passing the string <code>"1 + 2"</code> to <code>ast.parse()</code>.</p>
+<p>In lambda calculus, <code>(λx. x + 1)(3)</code> reduces to 4; we can also quote the term <code>(λx. x + 1)(3)</code> itself, something you can pull apart and study without triggering the reduction (<a href="ch01-two-models.html#sec-church" class="quarto-xref"><span>Section 1.2</span></a>). Lisp built that distinction into the language: <code>(quote (+ 1 2))</code> returns the list <code>(+ 1 2)</code> instead of computing 3, and since Lisp programs are themselves lists, code and data share one representation. A language with that property is called <em>homoiconic</em>. R has it too: call objects are R data. Python is not homoiconic in this sense: to get at the structure of <code>1 + 2</code> you pass it as a string to <code>ast.parse()</code>.</p>
 </div>
 </div>
 </div>
@@ -814,7 +814,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="fu">my_lm</span>(y <span class="sc">~</span> x, <span class="at">data =</span> mtcars)</span>
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; my_lm(formula = y ~ x, data = mtcars)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Many modeling functions use <code>match.call()</code> to record the call for reproducibility. When you print a fitted model and see <code>Call: lm(formula = mpg ~ wt, data = mtcars)</code>, that string came from <code>lm()</code> stashing the result of <code>match.call()</code>.</p>
+<p>Many modeling functions use <code>match.call()</code> to record the call for reproducibility. When you print a fitted model and see <code>Call: lm(formula = mpg ~ wt, data = mtcars)</code>, that line is the call object <code>lm()</code> stored from <code>match.call()</code>.</p>
 <section id="exercises-1" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-1">Exercises</h3>
 <ol type="1">
@@ -870,7 +870,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">bquote</span>(<span class="fu">mean</span>(.(my_var)))</span>
 <span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; mean(body_mass_g)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>It works, but <code>bquote()</code> is less common in practice. It supports splicing too: <code>bquote(group_by(penguins, ..(vars)), splice = TRUE)</code>. <code>!!</code>, <code>bquote()</code> and <code>expr()</code> all solve the problem Lisp macros have solved since the 1960s: writing code that writes code without falling back to pasting strings together. The expressions you build this way have the same tree structure that <code>quote()</code> gives you by hand.</p>
+<p><code>bquote()</code> supports splicing too: <code>bquote(group_by(penguins, ..(vars)), splice = TRUE)</code>. <code>!!</code>, <code>bquote()</code> and <code>expr()</code> all solve the problem Lisp macros have solved since the 1960s: writing code that writes code without falling back to pasting strings together. The expressions you build this way have the same tree structure that <code>quote()</code> gives you by hand.</p>
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
@@ -923,7 +923,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>The design came from formulas, which had been carrying an environment alongside their expressions in R’s modelling functions long before tidy evaluation existed. A quosure still inherits from the formula class: <code>class(rlang::quo(x))</code> is <code>c("quosure", "formula")</code>.</p>
+<p>The design came from formulas, which had been carrying an environment alongside their expressions in R’s modeling functions long before tidy evaluation existed. A quosure still inherits from the formula class: <code>class(rlang::quo(x))</code> is <code>c("quosure", "formula")</code>.</p>
 </div>
 </div>
 </div>
@@ -959,7 +959,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 data-number="26.6" class="anchored" data-anchor-id="sec-when-metaprogramming"><span class="header-section-number">26.6</span> When to use metaprogramming</h2>
 <p>Metaprogramming lets you generate code, build DSLs, and eliminate boilerplate.</p>
 <p>It pays when the interface is the product. Model formulas, ggplot2 aesthetics and dplyr pipelines are all DSLs built on metaprogramming, and a package with an interactive interface gains the same concise syntax from the same tools. It pays for code generation: building model specifications programmatically, creating batches of test cases, generating reports from templates. And it pays for inspection, where <code>substitute()</code> shows what was passed and <code>match.call()</code> records the matched call for reproducibility.</p>
-<p>It does not pay when an ordinary function would do: if <code>f(x)</code> solves the problem, <code>eval(substitute(...))</code> only adds a layer to debug. Nor does it automatically make anything faster; metaprogramming is more flexible, which is a different axis. Code that manipulates code is hard to read and hard to debug, so use it when the benefit (a concise user interface) outweighs the cost (a complex implementation), not before.</p>
+<p>It does not pay when an ordinary function would do: if <code>f(x)</code> solves the problem, <code>eval(substitute(...))</code> only adds a layer to debug. Code that manipulates code is hard to read and hard to debug, so use it when the benefit (a concise user interface) outweighs the cost (a complex implementation), not before.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -976,7 +976,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sec-metaprogramming-landscape" class="level2" data-number="26.7">
 <h2 data-number="26.7" class="anchored" data-anchor-id="sec-metaprogramming-landscape"><span class="header-section-number">26.7</span> The metaprogramming toolkit</h2>
-<p>The tools in this chapter fall into two families. Base R has <code>quote()</code>, <code>substitute()</code>, <code>eval()</code>, <code>match.call()</code>, <code>sys.call()</code> and <code>bquote()</code>; they predate rlang and still power much of R’s own infrastructure, and <code>substitute()</code> with <code>eval()</code> is the pair every R programmer should know. rlang’s tidy evaluation adds <code>expr()</code>, <code>enquo()</code>, <code>eval_tidy()</code>, <code>!!</code>, <code>!!!</code> and <code>{ }</code>, the system behind dplyr, tidyr and ggplot2. For seeing what you have built, <code>lobstr::ast()</code> draws the tree. Wickham’s <em>Advanced R</em> (second edition) devotes chapters 17 to 21 to metaprogramming, and Mailund’s <em>Metaprogramming in R</em> (Apress, 2017) is a book-length treatment that goes on to domain-specific languages and code generation.</p>
+<p>The tools in this chapter fall into two families. Base R has <code>quote()</code>, <code>substitute()</code>, <code>eval()</code>, <code>match.call()</code> and <code>bquote()</code>; they predate rlang and still power much of R’s own infrastructure, and <code>substitute()</code> with <code>eval()</code> is the pair every R programmer should know. rlang’s tidy evaluation adds <code>expr()</code>, <code>enquo()</code>, <code>eval_tidy()</code>, <code>!!</code>, <code>!!!</code> and <code>{ }</code>, the system behind dplyr, tidyr and ggplot2. For seeing what you have built, <code>lobstr::ast()</code> draws the tree. Wickham’s <em>Advanced R</em> (second edition) devotes chapters 17 to 21 to metaprogramming, and Mailund’s <em>Metaprogramming in R</em> (Apress, 2017) is a book-length treatment. His <em>Domain-Specific Languages in R</em> (Apress, 2018) takes up the subject of the next chapter.</p>
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">
