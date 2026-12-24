@@ -155,8 +155,7 @@ penguins |>
 
 For academic writing, Quarto supports citations natively. Place a `.bib` file in your project and reference entries with `@key`:
 
-```{r}
-#| eval: false
+```markdown
 ---
 title: "My Analysis"
 bibliography: references.bib
@@ -280,8 +279,7 @@ Commit code, documentation, `renv.lock`, `_targets.R`, `.gitignore`, Quarto sour
 
 `.gitignore` tells Git which untracked files to ignore. A good starting point for R projects:
 
-```{r}
-#| eval: false
+```text
 .Rhistory
 .RData
 .Rproj.user

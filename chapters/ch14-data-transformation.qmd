@@ -335,7 +335,7 @@ head(pull(penguins, species))
 relocate(penguins, sex, year)
 ```
 
-Finally, `across()`\index{across()} applies a function to multiple columns at once. Summarise all numeric columns by their mean:
+Finally, `across()`\index{across()} applies a function to multiple columns at once. Summarize all numeric columns by their mean:
 
 ```{r}
 summarise(penguins, across(where(is.numeric), \(x) mean(x, na.rm = TRUE)))

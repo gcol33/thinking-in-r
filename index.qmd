@@ -44,7 +44,7 @@ Some chapters add packages of their own. You can install those now as well:
 ```r
 install.packages(c(
   "palmerpenguins", "lobstr", "memoise", "sloop", "S7", "bench",
-  "arrow", "writexl", "RSQLite", "duckdb"
+  "arrow", "writexl", "RSQLite", "duckdb", "here", "checkmate"
 ))
 ```
 

@@ -118,7 +118,7 @@ penguins |>
 
 ### Exercises {.unnumbered}
 
-1. Build a pipeline that counts how many penguins of each species live on each island. Start with `penguins`, group by `species` and `island`, then summarise with `n = n()`.
+1. Build a pipeline that counts how many penguins of each species live on each island. Start with `penguins`, group by `species` and `island`, then summarize with `n = n()`.
 2. Extend your pipeline from Exercise 1: arrange the result by `n` in descending order.
 3. Write a pipeline that computes the median `bill_length_mm` per species (removing NAs), then filters to keep only species where the median exceeds 40mm.
 

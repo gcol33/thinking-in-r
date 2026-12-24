@@ -808,14 +808,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>echo: false</code> hides the code and shows only the output. <code>eval: false</code> shows the code but does not run it. <code>fig-cap</code> adds a caption. <code>cache: true</code> caches results so unchanged chunks do not re-run. If a chunk reads a CSV file, changing the file alone won’t tell Quarto to refresh the cache.</p>
 <p>For academic writing, Quarto supports citations natively. Place a <code>.bib</code> file in your project and reference entries with <code>@key</code>:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="sc">---</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>title<span class="sc">:</span> <span class="st">"My Analysis"</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>bibliography<span class="sc">:</span> references.bib</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="sc">---</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "My Analysis"</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="an">bibliography:</span><span class="co"> references.bib</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>As shown by <span class="sc">@</span>wickham2014, tidy data principles simplify analysis.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>As shown by @wickham2014, tidy data principles simplify analysis.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The citation is rendered in the output and a reference list is appended, so the reference section cannot drift from the citations. That keeps one document in sync with itself; an analysis spread over several long-running steps needs the same guarantee between the steps.</p>
 <section id="exercises-2" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
@@ -915,15 +913,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="unnumbered anchored" data-anchor-id="what-belongs-in-git">What belongs in Git</h3>
 <p>Commit code, documentation, <code>renv.lock</code>, <code>_targets.R</code>, <code>.gitignore</code>, Quarto source files, and small data files (under a few MB). Leave out large data files, generated output (figures, HTML reports, the <code>_targets/</code> cache), secrets and passwords, and the session litter R leaves behind: <code>.Rhistory</code>, <code>.RData</code>. Leave out <code>.DS_Store</code> on macOS too.</p>
 <p><code>.gitignore</code> tells Git which untracked files to ignore. A good starting point for R projects:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>.Rhistory</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>.RData</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>.Rproj.user</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>_targets<span class="sc">/</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>docs<span class="sc">/</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="er">*</span>.html</span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="sc">*</span>.pdf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<pre class="text"><code>.Rhistory
+.RData
+.Rproj.user
+_targets/
+docs/
+*.html
+*.pdf</code></pre>
 <p><code>usethis::use_git_ignore()</code> helps set it up.</p>
 </section>
 <section id="commit-messages" class="level3 unnumbered">

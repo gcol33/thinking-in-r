@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://gillescolling.com/thinking-in-r/index.html</loc>
-    <lastmod>2026-12-23T18:04:39.563Z</lastmod>
+    <lastmod>2026-12-23T23:32:31.918Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/foreword.html</loc>
@@ -62,11 +62,11 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch14-data-transformation.html</loc>
-    <lastmod>2026-12-23T18:04:23.094Z</lastmod>
+    <lastmod>2026-12-23T23:32:31.917Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch15-pipes-and-composition.html</loc>
-    <lastmod>2026-12-23T18:04:23.094Z</lastmod>
+    <lastmod>2026-12-23T23:32:31.917Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch16-tidy-data.html</loc>
@@ -74,7 +74,7 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch17-visualization.html</loc>
-    <lastmod>2026-12-23T18:04:39.557Z</lastmod>
+    <lastmod>2026-12-23T23:32:31.918Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch18-closures-and-scope.html</loc>
@@ -138,7 +138,7 @@
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/ch33-reproducibility-and-workflow.html</loc>
-    <lastmod>2026-12-23T18:31:12.335Z</lastmod>
+    <lastmod>2026-12-23T23:32:31.918Z</lastmod>
   </url>
   <url>
     <loc>https://gillescolling.com/thinking-in-r/chapters/afterword.html</loc>

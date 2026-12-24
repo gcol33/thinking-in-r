@@ -7,7 +7,7 @@ source(here::here("_common.R"))
 
 Try building a bar chart in base R, then a scatterplot, then a histogram. Each one calls a different function with different arguments, different parameter names, different assumptions about what your data looks like. ggplot2\index{ggplot2 (package)} gives you a grammar: a small vocabulary of composable pieces that describes *any* plot, and you assemble the pieces yourself. Once the grammar clicks, you stop asking "which function draws a heatmap?" and start asking "what mapping, what geometry, what coordinate system?"
 
-This chapter assumes your data is tidy (@sec-tidy-data) and that you can filter and summarise it with dplyr.
+This chapter assumes your data is tidy (@sec-tidy-data) and that you can filter and summarize it with dplyr.
 
 
 ## The grammar of graphics {#sec-grammar-of-graphics}

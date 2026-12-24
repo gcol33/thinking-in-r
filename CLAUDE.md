@@ -21,6 +21,10 @@
 ## PDF
 
 - Render separately with `quarto render --to pdf` — never commit the PDF (it's sold separately)
-- Covers: `covers/front-cover.tex` (front) and `covers/back-cover.tex` (back) are included via `_quarto.yml` (`include-before-body` / `include-after-body`)
-- Cover images: `covers/cover1/front.png` and `covers/cover1/back.png` — uses PNG because LaTeX doesn't natively support SVG
-- TikZ overlay places covers full-bleed on their own pages
+- The PDF is the interior only. The cover is a separate file for KDP, `covers/cover1/kdp_cover_spread.pdf` (`covers/` is gitignored; check it with `check_cover.py`)
+- Black-and-white interior for KDP: `./render-bw.sh`, written to `book/Thinking-in-R-BW.pdf`
+
+## Checks
+
+- Before every commit: `python check_book.py` (packages, code labels, spelling, em-dashes, references, rendered pages)
+- Before the PDF is called ready: `python check_book.py --pdf <file>` (also ISBN, margins, PDF older than the source)
