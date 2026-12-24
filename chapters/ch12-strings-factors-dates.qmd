@@ -107,7 +107,7 @@ str_extract(islands, "^[A-Za-z]+")
 str_replace(islands, "Island", "Isl.")
 ```
 
-`str_replace()` changes the first match in each string and `str_replace_all()` every match, the way `sub()` and `gsub()`\index{gsub()} do in base R. Splitting:
+The pattern `^[A-Za-z]+` matches the letters at the start of a string (@sec-regex-essentials). `str_replace()` changes the first match in each string and `str_replace_all()` every match, the way `sub()` and `gsub()`\index{gsub()} do in base R. Splitting:
 
 ```{r}
 str_split("one-two-three", "-")

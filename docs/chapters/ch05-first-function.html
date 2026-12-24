@@ -937,18 +937,18 @@ window.Quarto = {
 <p>What happens to variables created inside a function?</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>add_ten <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="dv">10</span></span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  x <span class="sc">+</span> y</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  ten <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  x <span class="sc">+</span> ten</span>
 <span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="fu">add_ten</span>(<span class="dv">5</span>)</span>
 <span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>y</code> was created inside <code>add_ten</code>. Can you access it from outside?</p>
+<p><code>ten</code> was created inside <code>add_ten</code>. Can you access it from outside?</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>y</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>ten</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; Error:</span></span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; ! object 'y' not found</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; ! object 'ten' not found</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>No.&nbsp;Variables created inside a function live in the function’s own local environment, which is normally discarded when the function finishes (<a href="ch18-closures-and-scope.html#sec-closures" class="quarto-xref"><span>Section 18.4</span></a> shows how a function can keep it alive). This is what makes functions safe: they do not leak their internal state into your workspace. A function can still read names from outside it:</p>
 <div class="cell">
@@ -1137,7 +1137,7 @@ IF    = λcond. λthen. λelse. cond(then)(else)</code></pre>
 = 3                           # n=0, return a</code></pre>
 <p>Each call passes new values of <code>n</code>, <code>a</code>, and <code>b</code> to the next call, and no variable is modified along the way. Because the recursive call is the last thing the function does, this form is called <em>tail recursion</em>.</p>
 <p>Some functions with several recursive calls can be rewritten as one call that carries extra arguments. For Fibonacci, the extra arguments hold the last two numbers.</p>
-<p>R does not turn tail calls into loops, so every call still counts toward the nesting limit set by <code>options(expressions = )</code>, which is 5000 by default. For most everyday R work, vectorized operations and functions like <code>map()</code> (<a href="ch19-iteration-without-loops.html" class="quarto-xref"><span>Chapter 19</span></a>) are better tools.</p>
+<p>R does not turn tail calls into loops, so every call still counts toward the nesting limit set by <code>options(expressions = )</code>, which is 5000 by default, and one call can count more than once. For most everyday R work, vectorized operations and functions like <code>map()</code> (<a href="ch19-iteration-without-loops.html" class="quarto-xref"><span>Chapter 19</span></a>) are better tools.</p>
 <p>You can check <code>factorial</code> line by line. The first line is right, because <code>0! = 1</code>. For the second, suppose <code>factorial(n - 1)</code> returns <code>(n - 1)!</code>; multiplying by <code>n</code> then gives <code>n!</code>. If you start from a whole number that is not negative, each call lowers it by one, so the calculation reaches zero. This argument is a proof by mathematical induction. <a href="ch30-r-as-mathematics.html#sec-programs-and-proofs" class="quarto-xref"><span>Section 30.7</span></a> writes it out in full and shows what it has to do with types.</p>
 <section id="exercises-6" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-6">Exercises</h3>

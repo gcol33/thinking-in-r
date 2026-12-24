@@ -211,7 +211,14 @@ The reason to call Python from R is access: scikit-learn, PyTorch, TensorFlow, H
 
 The `reticulate`\index{reticulate (package)}\index{Python integration} package embeds a Python interpreter inside R's process, with no inter-process communication overhead; R and Python share the same memory space.
 
-reticulate can use the system Python, a virtualenv, or a conda environment. Say which before importing anything:
+Declare the Python packages you need before importing anything, and reticulate sets up an environment that contains them:
+
+```{r}
+#| eval: false
+reticulate::py_require(c("numpy", "pandas", "scikit-learn"))
+```
+
+If you already have a Python installation, a virtualenv, or a conda environment you want to use, name it instead:
 
 ```{r}
 #| eval: false

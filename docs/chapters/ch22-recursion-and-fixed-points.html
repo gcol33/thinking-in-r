@@ -854,7 +854,7 @@ window.Quarto = {
 </div>
 <p>That second call goes through 1,000 iterations without growing the stack at all. The result is <code>Inf</code> because 1,000 factorial is too large to fit in a double.</p>
 <p>Each “recursive” step returns a closure and the <code>while</code> loop calls it, so control bounces between the two like a ball on a trampoline. The zero-argument function is a <em>thunk</em>, the loop is the <em>trampoline</em>, and stack depth stays at O(1) no matter how deep the logical recursion goes.</p>
-<p>The pattern works for tail-recursive functions like this one: rewrite the tail call as a thunk and let the trampoline do the looping. The cost is one closure allocation per step. The <code>trampoline</code> package on R-universe uses <em>generators</em>, functions that can pause and resume, to handle recursive calls.</p>
+<p>The pattern works for tail-recursive functions like this one: rewrite the tail call as a thunk and let the trampoline do the looping. The cost is one closure allocation per step. The <code>trampoline</code> package on R-universe uses <em>generators</em>, functions that can pause and resume, to handle recursive calls even when they are not tail calls.</p>
 <div class="callout callout-style-simple callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -865,7 +865,7 @@ window.Quarto = {
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Trampolining is clever, but if you catch yourself trampolining in production R code, pause and ask whether a <code>for</code> loop or <code>Reduce()</code> would be simpler. The trampoline rescues recursive algorithms from the stack limit; it does not replace straightforward iteration. Save it for cases where you genuinely need recursion (tree traversal of unknown depth, for instance) but the depth could be large.</p>
+<p>Trampolining is clever, but if you catch yourself trampolining in production R code, pause and ask whether a <code>for</code> loop or <code>Reduce()</code> would be simpler. The trampoline rescues recursive algorithms from the stack limit; it does not replace straightforward iteration. Save it for cases where you genuinely need recursion (two functions that call each other, for instance) but the depth could be large.</p>
 </div>
 </div>
 <section id="exercises-3" class="level3 unnumbered">
@@ -1010,7 +1010,7 @@ window.Quarto = {
 </section>
 <section id="sec-fixed-point-combinators" class="level2" data-number="22.8">
 <h2 data-number="22.8" class="anchored" data-anchor-id="sec-fixed-point-combinators"><span class="header-section-number">22.8</span> Fixed-point combinators</h2>
-<p>Every recursive function so far reaches itself through a name; <code>is_even</code> and <code>is_odd</code> reach each other that way. Does recursion need names?</p>
+<p>Apart from the <code>Recall()</code> example, every recursive function so far reaches itself through a name; <code>is_even</code> and <code>is_odd</code> reach each other that way. Does recursion need names?</p>
 <p>Start with a factorial that does not call itself. Instead, it takes the function to call as an argument:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>fact_step <span class="ot">&lt;-</span> <span class="cf">function</span>(f) <span class="cf">function</span>(n) {</span>

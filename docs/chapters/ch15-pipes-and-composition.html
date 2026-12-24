@@ -819,7 +819,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 Gentoo        5076.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Wrapping a pipeline in a function gives the chain a name. <code>clean_and_summarise</code> is one function built from three steps, and you can pass it around, store it in a list, or use it inside another pipeline. Applying one function and then another to its result is <em>function composition</em>, written (g ∘ f)(x) = g(f(x)), and the pipe is R’s notation for it.</p>
-<p>The dplyr verbs all follow one contract so that they can be composed this way: take a data frame as the first argument, return a data frame. Functions that follow this contract compose via the pipe; functions that don’t (first argument is a formula, a filename, a model object) require workarounds. The convention exists so that verbs snap together like sections of garden hose.</p>
+<p>The dplyr verbs in this pipeline follow one contract: take a data frame as the first argument, return a data frame. Functions that follow this contract compose via the pipe; functions that don’t (first argument is a formula, a filename, a model object) require workarounds. The convention exists so that verbs snap together like sections of garden hose.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">

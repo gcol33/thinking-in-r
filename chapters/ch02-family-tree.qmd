@@ -32,7 +32,7 @@ Church's lambda calculus (@sec-church) offered part of the foundation: a way to 
 
 In Lisp, a function was a piece of data like any other. A program could build one, store it in a variable, pass it to another function, or return it as a result, which was almost unheard of in 1958. A Lisp program was itself a list, the same structure the language manipulated, so a program could read and rewrite other programs (@sec-metaprogramming does this in R). And Lisp managed memory on its own: the programmer never had to say "I'm done with this value, free it," because the language noticed when nothing referred to a value any more and reclaimed the space. That mechanism, garbage collection\index{garbage collection}, runs in every R session you have ever started.
 
-McCarthy had written a mathematical description of how Lisp should evaluate expressions (a function called `eval`), intending it purely as a theoretical exercise. His graduate student Steve Russell read the paper and realized he could translate `eval` directly into machine code for the IBM 704. McCarthy later recalled: "Steve Russell said, look, why don't I program this eval... and I said to him, ho, ho, you're confusing theory with practice, this eval is intended for reading, not for computing. But he went ahead and did it." The result was the first working Lisp interpreter.
+McCarthy had written a mathematical description of how Lisp should evaluate expressions (a function called `eval`), intending it purely as a theoretical exercise. Steve Russell, whom McCarthy had hired at MIT, read the paper and realized he could translate `eval` directly into machine code for the IBM 704. McCarthy later recalled: "Steve Russell said, look, why don't I program this eval... and I said to him, ho, ho, you're confusing theory with practice, this eval is intended for reading, not for computing. But he went ahead and did it." The result was the first working Lisp interpreter.
 
 What does this look like in R?
 
@@ -98,7 +98,7 @@ S eventually became the basis of the commercial product S-PLUS. In 1998, it won 
 
 ## R starts in Auckland {#sec-r-auckland}
 
-In 1991, Ross Ihaka\index{Ihaka, Ross} and Robert Gentleman\index{Gentleman, Robert}, two lecturers in the Department of Statistics at the University of Auckland, were looking for better software for their Macintosh teaching lab. The available programs made data analysis feel like filing taxes, and they could not find a suitable commercial replacement. A corridor conversation about the problem grew into a decision to try building something themselves.
+In 1991, Ross Ihaka\index{Ihaka, Ross} and Robert Gentleman\index{Gentleman, Robert}, two statistics lecturers at the University of Auckland, were looking for better software for their Macintosh teaching lab. The available programs made data analysis feel like filing taxes, and they could not find a suitable commercial replacement. A corridor conversation about the problem grew into a decision to try building something themselves.
 
 Ihaka had studied at Berkeley and knew S well; Gentleman shared his interest in statistical computing. They began with a small interpreter inspired by Scheme, then gave it S's familiar syntax and added the tools they needed for statistics. They named it R, a play on their first initials and a nod to S.
 

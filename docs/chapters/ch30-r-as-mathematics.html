@@ -934,7 +934,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>Z(f)</code> builds a function <code>x</code> that, when called, applies <code>f</code> to a delayed version of the recursive call. <code>function(v) x(x)(v)</code> means “do not call <code>x(x)</code> yet; wait until <code>v</code> is provided.”</p>
+<p><code>Z(f)</code> applies <code>f</code> to a delayed version of the recursive call. <code>function(v) x(x)(v)</code> means “do not call <code>x(x)</code> yet; wait until <code>v</code> is provided.”</p>
 <p>Use it to define factorial without ever naming the function in its own body:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>fact <span class="ot">&lt;-</span> <span class="fu">Z</span>(<span class="cf">function</span>(self) <span class="cf">function</span>(n) {</span>

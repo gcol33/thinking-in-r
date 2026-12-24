@@ -125,7 +125,7 @@ Use `all.equal()`\index{all.equal()} to check whether two results agree within a
 all.equal(0.1 + 0.2, 0.3)
 ```
 
-The default tolerance is `sqrt(.Machine$double.eps)`, about `1.5e-8`. For numeric inputs, `all.equal()` generally measures relative differences, switching to absolute differences when the reference values are sufficiently close to zero. It returns `TRUE` when the objects agree within tolerance and a description of the differences otherwise. In an `if` condition, use `isTRUE(all.equal(x, y))` to obtain a single `TRUE` or `FALSE`. For element-by-element comparisons of numeric vectors, use `dplyr::near()`:
+The default tolerance is `sqrt(.Machine$double.eps)`, about `1.5e-8`. For numeric inputs, `all.equal()` generally measures relative differences, switching to absolute differences when the reference values are sufficiently close to zero. It returns `TRUE` when the objects agree within tolerance and a description of the differences otherwise. In an `if` condition, use `isTRUE(all.equal(x, y))` to obtain a single `TRUE` or `FALSE`. For element-by-element comparisons of numeric vectors, use the function `near()` from the dplyr package, written `dplyr::near()`:
 
 ```{r}
 dplyr::near(0.1 + 0.2, 0.3)
@@ -322,7 +322,7 @@ Here a 1% change in $b$ can change the solution by at most about 2.62%.
 
 If one row of a square matrix can be obtained by multiplying other rows by constants and adding them, the rows are *linearly dependent*. The matrix is then *singular*, and the equations no longer determine a unique solution. A matrix with a large condition number is called *ill-conditioned*.
 
-Now build a matrix whose entry in row $i$ and column $j$ is $1/(i + j - 1)$:
+Now build a matrix whose entry in row $i$ and column $j$ is $1/(i + j - 1)$. `outer()` applies a function to every pair of row and column numbers:
 
 ```{r}
 hilbert <- function(n) {
@@ -375,7 +375,7 @@ Backward stability is a property of the algorithm; conditioning is a property of
 
 ### Polynomial fitting: a practical demonstration
 
-Suppose we want to fit a degree-15 polynomial to observations of $x$ and $y$. We write the model as $y \approx \beta_0 + \beta_1 x + \beta_2 x^2 + \cdots + \beta_{15}x^{15}$, where the coefficients $\beta_0, \ldots, \beta_{15}$ are the values we want to estimate. To fit it, we build a matrix with one row per observation and one column per power of $x$. An observation at $x = 0.5$, for example, contributes the row $(1, 0.5, 0.5^2, \ldots, 0.5^{15})$. Multiplying that row by the coefficient vector gives the predicted value of $y$ for that observation. A matrix arranged this way is called a *Vandermonde matrix*:
+Suppose we want to fit a degree-15 polynomial to observations of $x$ and $y$. We write the model as $y \approx \beta_0 + \beta_1 x + \beta_2 x^2 + \cdots + \beta_{15}x^{15}$, where the coefficients $\beta_0, \ldots, \beta_{15}$ are the values we want to estimate. To fit it, we build a matrix with one row per observation and one column per power of $x$. An observation at $x = 0.5$, for example, contributes the row $(1, 0.5, 0.5^2, \ldots, 0.5^{15})$. Multiplying that row by the coefficient vector gives the predicted value of $y$ for that observation. A matrix arranged this way is called a *Vandermonde matrix*. In the code below, `rnorm()` adds random noise to the observations, and `set.seed()` makes the noise the same on every run:
 
 ```{r}
 set.seed(42)
@@ -401,7 +401,7 @@ Two columns are *orthogonal* if the products of their corresponding entries sum 
 
 The condition number is now about 7.07. The intercept column has length $\sqrt{50}$ and the polynomial columns have length approximately 1, which accounts for this value. The new basis gives us a well-conditioned design matrix for estimating its coefficients.
 
-A *least-squares* fit chooses the coefficients that minimize the sum of the squared differences between the observed and predicted values of `y`. We leave the first column out of `X_raw` in the fit because `lm()` supplies the intercept.
+A *least-squares* fit chooses the coefficients that minimize the sum of the squared differences between the observed and predicted values of `y`. `lm()` computes one: the formula `y ~ X` tells it to predict `y` from the columns of `X`. We leave the first column out of `X_raw` in the fit because `lm()` supplies the intercept.
 
 In exact arithmetic, both bases span the same space of polynomials through degree 15 and give the same least-squares fitted values. We can compare what R computes:
 

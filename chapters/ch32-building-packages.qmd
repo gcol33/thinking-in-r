@@ -55,7 +55,7 @@ Description: A longer description of what the package does. This can
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.1
+Config/roxygen2/version: 8.1.0
 ```
 
 `NAMESPACE`\index{NAMESPACE} lists what users can see (exports) and what you borrow from other packages (imports). Never edit it by hand; roxygen2\index{roxygen2 (package)} generates it from comments in your code, as @sec-roxygen2 shows.
@@ -73,7 +73,7 @@ A package namespace is the enclosing environment of the closures defined there. 
 
 ## Creating a package {#sec-creating-package}
 
-One function call scaffolds everything:
+Install the tools first with `install.packages(c("devtools", "usethis", "roxygen2", "testthat"))`. One function call then scaffolds everything:
 
 ```{r}
 #| eval: false
@@ -330,7 +330,7 @@ Run `check()` often during development, not just at the end. Each run should the
 
 ## Sharing your package {#sec-sharing-package}
 
-Push your package to GitHub, and users install it with one line, `pak::pak("user/mypackage")` or `devtools::install_github("user/mypackage")`.
+Push your package to GitHub, and users install it with one line, `pak::pak("user/mypackage")`, which devtools now recommends over its own `install_github()`.
 
 pkgdown\index{pkgdown (package)} builds a website from your documentation, README, and vignettes; `usethis::use_pkgdown_github_pages()` sets it up with automatic deployment through GitHub Actions.
 

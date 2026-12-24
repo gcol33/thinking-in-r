@@ -1012,7 +1012,7 @@ Figure&nbsp;4.1: R’s coercion hierarchy: mixing types promotes everything to t
 </div>
 <div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In Haskell, the possibility of absence is built into the type system as <code>Maybe</code>. A value is either <code>Just 42</code> or <code>Nothing</code>, and any operation on <code>Nothing</code> propagates <code>Nothing</code> forward. <code>1 + NA</code> returning <code>NA</code> in R is the same logic as Haskell’s <code>Nothing &gt;&gt;= f</code> returning <code>Nothing</code>.</p>
+<p>In Haskell, the possibility of absence is built into the type system as <code>Maybe</code>. A value is either <code>Just 42</code> or <code>Nothing</code>, and operations chained with <code>&gt;&gt;=</code> propagate <code>Nothing</code> forward. <code>1 + NA</code> returning <code>NA</code> in R is the same logic as Haskell’s <code>Nothing &gt;&gt;= f</code> returning <code>Nothing</code>.</p>
 <p>Rust adopted the same idea. Its equivalent of <code>Maybe</code> is called <code>Option</code>: a value is <code>Some(42)</code> or <code>None</code>, and <code>None.map(f)</code> returns <code>None</code>. The compiler rejects any code that forgets to check whether a value is present.</p>
 <p>R’s approach is looser: nothing stops you from ignoring <code>NA</code>, and you will not find out until your results look wrong.</p>
 </div>

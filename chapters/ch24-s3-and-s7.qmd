@@ -179,7 +179,7 @@ Keep inheritance shallow. One or two levels is usually enough. Deep hierarchies 
 ### Exercises {.unnumbered}
 
 1. Create a `"fiction_book"` class that inherits from `"book"` (from the previous exercise) and adds a `genre` field. Write a `print.fiction_book` method that uses `NextMethod()` and appends the genre.
-2. Use `sloop::s3_dispatch()` on `print(your_fiction_book)` to see the dispatch chain.
+2. Use `sloop::s3_dispatch()` on `print(your_fiction_book)` to see the dispatch chain. (`->` marks a method reached through `NextMethod()`.)
 
 
 ## Why S3 works {#sec-why-s3-works}
@@ -276,7 +276,7 @@ p@name
 greet(p)
 ```
 
-The constructor `penguin(...)` was generated for you, with named arguments matching the properties, the validator ran on construction, and each property was checked against its declared type. That is the three-function pattern from @sec-s3-classes-properly, written once by the package instead of once per class. Against S4, the difference is ceremony: no `setClass`/`setGeneric`/`setMethod` triplet, and dispatch that builds on the S3 mechanism itself. You can register methods for S3 classes on S7 generics and for S7 classes on S3 generics.
+The constructor `penguin(...)` was generated for you, with named arguments matching the properties, the validator ran on construction, and each property was checked against its declared type. That is the three-function pattern from @sec-s3-classes-properly, written once by the package instead of once per class. Against S4, the difference is that S7 builds on S3: every S7 object carries an ordinary S3 class vector. You can register methods for S3 classes on S7 generics and for S7 classes on S3 generics.
 
 Try `greet(x)` on the S3 penguin from the start of the chapter. Both classes are called `"penguin"`, so the new method tries to read `x@name` from a list that stores the name in `x$name`.
 
@@ -307,6 +307,6 @@ For new code, use S7 if you want validated properties and formal structure. Use 
 
 ### Exercises {.unnumbered}
 
-1. Rewrite the `"book"` class from the earlier exercise as an S7 class with properties `title` (character), `pages` (integer), and `year` (integer). Add a validator that checks `pages > 0` and `year > 0`. (Pass the integers as `300L`, with the `L`.)
+1. Rewrite the `"book"` class from the earlier exercise as an S7 class with properties `title` (character), `pages` (integer), and `year` (integer). Add a validator that checks `pages > 0` and `year > 0`. (Pass the integers as `300L`, with the `L`. If your S3 `print.book` still exists, remove it first with `rm(print.book)`, because the S7 class has the same name.)
 2. Create an S7 generic `describe` and a method for your `book` class that returns `"Title (Year, N pages)"`.
 3. Create a child class `"ebook"` with an additional `format` property (character, e.g. `"epub"` or `"pdf"`). Verify that the `describe` method is inherited.

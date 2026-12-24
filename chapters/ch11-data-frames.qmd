@@ -12,7 +12,7 @@ That structure is the data frame\index{data frame}: a list in which every elemen
 
 ## A list of equal-length vectors {#sec-list-of-vectors}
 
-In @sec-meet-penguins we used the version of `penguins` that comes with R. The `palmerpenguins` package includes units in the column names (`bill_length_mm` for `bill_len`). It supplies the data as a tibble, which we'll convert to a plain data frame. If you don't have the package yet, install it with `install.packages("palmerpenguins")`:
+In @sec-meet-penguins we used the version of `penguins` that comes with R. The `palmerpenguins` package includes units in the column names (`bill_length_mm` for `bill_len`). It supplies the data as a tibble (@sec-tibbles), which we'll convert to a plain data frame. If you don't have the package yet, install it with `install.packages("palmerpenguins")`:
 
 ```{r}
 penguins <- as.data.frame(palmerpenguins::penguins)
@@ -108,7 +108,7 @@ Some built-in datasets store labels as row names:
 head(mtcars, 3)
 ```
 
-The car names ("Mazda RX4", etc.) are row names, not a column. They look like data, they smell like data, but they live in a separate metadata slot that can't contain duplicates, gets silently dropped by many functions, and behaves nothing like a real column. You can't filter by row name without extra syntax.
+The car names ("Mazda RX4", etc.) are row names, not a column. They look like data, they smell like data, but they live in a separate metadata slot that can't contain duplicates, gets silently dropped by many functions, and behaves nothing like a real column.
 
 ::: callout-tip
 ## Opinion
@@ -171,7 +171,7 @@ All rows, first column, and the result is a vector rather than a data frame:
 class(penguins[, 1])
 ```
 
-With two indices, R drops the data frame structure whenever the result has a single column. To keep it, use `drop = FALSE`:
+The class is `"factor"`: a vector whose values come from a fixed set (@sec-why-factors). With two indices, R drops the data frame structure whenever the result has a single column. To keep it, use `drop = FALSE`:
 
 ```{r}
 class(penguins[, 1, drop = FALSE])
@@ -239,16 +239,16 @@ head(df2[, c("mass_kg", "bill_ratio")])
 
 `within()` evaluates the expressions in a temporary environment built from the data frame, so you can refer to columns by name without the `df$` prefix, and the result is a new data frame. `dplyr::mutate()` (@sec-data-transformation) often takes the place of `within()` in modern R. You will still see it in older scripts.
 
+Assigning `NULL` removes a column:
+
 ```{r}
-#| include: false
-# Clean up the column we added
 penguins$mass_kg <- NULL
 ```
 
 
 ### Exercises {.unnumbered}
 
-1. Add a column `bill_area` to `penguins` that multiplies `bill_length_mm` by `bill_depth_mm`. What is `mean(penguins$bill_area, na.rm = TRUE)`?
+1. Add a column `bill_area` to `penguins` that multiplies `bill_length_mm` by `bill_depth_mm`. What is `mean(penguins$bill_area, na.rm = TRUE)`? Remove the column when you are done.
 2. What happens if you assign a vector of the wrong length to a new column? Try `penguins$test <- 1:10`.
 
 
@@ -332,6 +332,8 @@ Convert between them with `as_tibble()`\index{as\_tibble()} and `as.data.frame()
 ```{r}
 as_tibble(mtcars)
 ```
+
+The car names are gone, because `as_tibble()` drops row names. `as_tibble(mtcars, rownames = "model")` keeps them as a column.
 
 ::: callout-tip
 ## Opinion

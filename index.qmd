@@ -14,7 +14,7 @@ This is the website for **Thinking in R**.
 
 :::
 
-R descends from the lambda calculus, by way of Scheme and a Bell Labs language called S. That ancestry shaped every part of the language. All of it traces back to a single design decision made in the 1970s.
+R descends from the lambda calculus, by way of Scheme and a Bell Labs language called S. That ancestry shaped every part of the language.
 
 You'll learn R from scratch: how to store and manipulate data, write your own functions, transform messy tables into clean results, and build visualizations. You'll also learn *why* R works the way it does. By the end, you'll understand functional programming, know how to work with real data, and see ideas (closures, composition, immutability) that show up in every modern language. No prior programming experience is required.
 
@@ -44,11 +44,12 @@ Some chapters add packages of their own. You can install those now as well:
 ```r
 install.packages(c(
   "palmerpenguins", "lobstr", "memoise", "sloop", "S7", "bench",
-  "arrow", "writexl", "RSQLite", "duckdb", "here", "checkmate"
+  "arrow", "writexl", "RSQLite", "duckdb", "here", "checkmate",
+  "R.utils"
 ))
 ```
 
-The chapters on performance, internals, and other languages name anything else they need where they use it.
+The chapters in Part V name anything else they need where they use it.
 
 ::: {.content-visible when-format="html"}
 This book is free and open source, licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The source code is available on [GitHub](https://github.com/gcol33/thinking-in-r).

@@ -656,9 +656,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(x)</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "Date"</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(x)</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "2026-12-23"</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "2026-12-24"</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">unclass</span>(x))</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 20810</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 20811</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>unclass()</code> removes the <code>"Date"</code> class and leaves the number of days since 1970-01-01 (<a href="ch12-strings-factors-dates.html#sec-dates-times" class="quarto-xref"><span>Section 12.6</span></a>).</p>
 <p><code>print</code> is a <em>generic</em>: a function that inspects its input and delegates to a specialized <em>method</em>. <code>print.data.frame</code>, <code>print.Date</code>, <code>print.lm</code>: each is a method. The generic <code>print</code> finds the right one based on <code>class(x)</code>.</p>
@@ -820,7 +820,7 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 <h3 class="unnumbered anchored" data-anchor-id="exercises-2">Exercises</h3>
 <ol type="1">
 <li>Create a <code>"fiction_book"</code> class that inherits from <code>"book"</code> (from the previous exercise) and adds a <code>genre</code> field. Write a <code>print.fiction_book</code> method that uses <code>NextMethod()</code> and appends the genre.</li>
-<li>Use <code>sloop::s3_dispatch()</code> on <code>print(your_fiction_book)</code> to see the dispatch chain.</li>
+<li>Use <code>sloop::s3_dispatch()</code> on <code>print(your_fiction_book)</code> to see the dispatch chain. (<code>-&gt;</code> marks a method reached through <code>NextMethod()</code>.)</li>
 </ol>
 </section>
 </section>
@@ -914,7 +914,7 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 <span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="fu">greet</span>(p)</span>
 <span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "Hello, Adelie"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The constructor <code>penguin(...)</code> was generated for you, with named arguments matching the properties, the validator ran on construction, and each property was checked against its declared type. That is the three-function pattern from <a href="#sec-s3-classes-properly" class="quarto-xref"><span>Section 24.3</span></a>, written once by the package instead of once per class. Against S4, the difference is ceremony: no <code>setClass</code>/<code>setGeneric</code>/<code>setMethod</code> triplet, and dispatch that builds on the S3 mechanism itself. You can register methods for S3 classes on S7 generics and for S7 classes on S3 generics.</p>
+<p>The constructor <code>penguin(...)</code> was generated for you, with named arguments matching the properties, the validator ran on construction, and each property was checked against its declared type. That is the three-function pattern from <a href="#sec-s3-classes-properly" class="quarto-xref"><span>Section 24.3</span></a>, written once by the package instead of once per class. Against S4, the difference is that S7 builds on S3: every S7 object carries an ordinary S3 class vector. You can register methods for S3 classes on S7 generics and for S7 classes on S3 generics.</p>
 <p>Try <code>greet(x)</code> on the S3 penguin from the start of the chapter. Both classes are called <code>"penguin"</code>, so the new method tries to read <code>x@name</code> from a list that stores the name in <code>x$name</code>.</p>
 <p>Inheritance uses the <code>parent</code> argument:</p>
 <div class="cell">
@@ -953,7 +953,7 @@ Figure&nbsp;24.1: S3 dispatch: R constructs a method name from the generic and t
 <section id="exercises-3" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-3">Exercises</h3>
 <ol type="1">
-<li>Rewrite the <code>"book"</code> class from the earlier exercise as an S7 class with properties <code>title</code> (character), <code>pages</code> (integer), and <code>year</code> (integer). Add a validator that checks <code>pages &gt; 0</code> and <code>year &gt; 0</code>. (Pass the integers as <code>300L</code>, with the <code>L</code>.)</li>
+<li>Rewrite the <code>"book"</code> class from the earlier exercise as an S7 class with properties <code>title</code> (character), <code>pages</code> (integer), and <code>year</code> (integer). Add a validator that checks <code>pages &gt; 0</code> and <code>year &gt; 0</code>. (Pass the integers as <code>300L</code>, with the <code>L</code>. If your S3 <code>print.book</code> still exists, remove it first with <code>rm(print.book)</code>, because the S7 class has the same name.)</li>
 <li>Create an S7 generic <code>describe</code> and a method for your <code>book</code> class that returns <code>"Title (Year, N pages)"</code>.</li>
 <li>Create a child class <code>"ebook"</code> with an additional <code>format</code> property (character, e.g.&nbsp;<code>"epub"</code> or <code>"pdf"</code>). Verify that the <code>describe</code> method is inherited.</li>
 </ol>

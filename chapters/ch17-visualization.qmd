@@ -383,7 +383,7 @@ Many ggplot2 errors come from structure: the data is in the wrong shape, the map
 ggsave("penguins_scatter.png", width = 8, height = 5, dpi = 300)
 ```
 
-The file format is inferred from the extension: `.png`, `.pdf`, `.svg`, `.jpg`. For publication, PDF or SVG gives you vector graphics that scale cleanly at any size. For slides and web, what matters is the size of the PNG in pixels. At 300 pixels per inch, the example above gives you 2400 by 1500 pixels.
+The file format is inferred from the extension: `.png`, `.pdf`, `.jpg`, or, with the svglite package installed, `.svg`. For publication, PDF or SVG gives you vector graphics that scale cleanly at any size. For slides and web, what matters is the size of the PNG in pixels. At 300 pixels per inch, the example above gives you 2400 by 1500 pixels.
 
 You can also pass a stored plot object explicitly:
 

@@ -273,7 +273,7 @@ Z <- function(f) {
 }
 ```
 
-`Z(f)` builds a function `x` that, when called, applies `f` to a delayed version of the recursive call. `function(v) x(x)(v)` means "do not call `x(x)` yet; wait until `v` is provided."
+`Z(f)` applies `f` to a delayed version of the recursive call. `function(v) x(x)(v)` means "do not call `x(x)` yet; wait until `v` is provided."
 
 Use it to define factorial without ever naming the function in its own body:
 

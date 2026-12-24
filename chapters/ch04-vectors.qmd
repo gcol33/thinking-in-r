@@ -336,7 +336,7 @@ Some operations can still give a definite answer: `FALSE & NA` returns `FALSE`, 
 
 ::: {.callout-note collapse="true"}
 ## The same rule in Haskell and Rust
-In Haskell, the possibility of absence is built into the type system as `Maybe`. A value is either `Just 42` or `Nothing`, and any operation on `Nothing` propagates `Nothing` forward. `1 + NA` returning `NA` in R is the same logic as Haskell's `Nothing >>= f` returning `Nothing`.
+In Haskell, the possibility of absence is built into the type system as `Maybe`. A value is either `Just 42` or `Nothing`, and operations chained with `>>=` propagate `Nothing` forward. `1 + NA` returning `NA` in R is the same logic as Haskell's `Nothing >>= f` returning `Nothing`.
 
 Rust adopted the same idea. Its equivalent of `Maybe` is called `Option`: a value is `Some(42)` or `None`, and `None.map(f)` returns `None`. The compiler rejects any code that forgets to check whether a value is present.
 

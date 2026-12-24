@@ -30,7 +30,7 @@ Read the line left to right: a memory address, a type code (`14`) and its name (
 
 The struct has two parts. The header is the same for every object: a type tag\index{type tag} (the SEXPTYPE, an integer saying whether this is an integer vector, a closure, an environment, and so on), the flags the garbage collector uses to track whether the object is reachable, the reference count\index{reference counting} that copy-on-modify consults, and a pointer to a pairlist\index{pairlist}\index{LISTSXP} of attributes (names, class, dim). The payload varies by type. For our vector it is a contiguous block of C `double` values; for a closure it is three pointers (formals, body, environment); for an environment it is a frame of bindings plus a pointer to the parent.
 
-![The SEXPREC struct: a fixed-size header followed by a contiguous data array. `x + y` walks two arrays in lockstep with no pointer chasing.](../images/sexprec_layout.png){#fig-sexprec width=100%}
+![The SEXPREC struct: a fixed-size header followed by a contiguous data array, which C code reads in sequence with no pointer chasing.](../images/sexprec_layout.png){#fig-sexprec width=100%}
 
 You can see the type tag from R with `typeof()`:
 

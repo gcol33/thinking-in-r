@@ -27,7 +27,7 @@ This is called a REPL\index{REPL} (Read-Eval-Print Loop). There is no "compile" 
 
 ::: {.callout-note collapse="true"}
 ## Interpreted or compiled?
-In compiled languages such as C, Java, or Go, you write the whole program first and a compiler translates it into machine code before anything runs. R, like Python and JavaScript, is *interpreted*: it reads and evaluates one expression at a time. A compiler can optimize the whole program in advance, so compiled code usually runs faster, but an interpreter lets you see results as you go, which is why interpreted languages dominate data analysis.
+In compiled languages such as C, Rust, or Go, you write the whole program first and a compiler translates it into machine code before anything runs. R, like Python and JavaScript, is *interpreted*: it reads and evaluates one expression at a time. A compiler can optimize the whole program in advance, so compiled code usually runs faster, but an interpreter lets you see results as you go, which is why interpreted languages dominate data analysis.
 
 The line is blurry in practice. R itself is written in C, and many R functions are thin wrappers around compiled C or Fortran code. When you type `sum(x)`, the arithmetic happens in compiled machine code underneath. You get the interactive interface; the heavy computation still runs at full speed.
 :::

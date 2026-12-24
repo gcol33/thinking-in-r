@@ -5,7 +5,7 @@
 source(here::here("_common.R"))
 ```
 
-> "You know, people think mathematics is complicated. Mathematics is the simple bit. It's the stuff we can understand. It's cats that are complicated."
+> "You know, people think that mathematics is complicated. Mathematics is the simple bit. It's the stuff we can understand. It's cats that are complicated."
 >
 > --- John Horton Conway
 

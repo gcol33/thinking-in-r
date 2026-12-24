@@ -699,7 +699,7 @@ Description: A longer description of what the package does. This can
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.1</code></pre>
+Config/roxygen2/version: 8.1.0</code></pre>
 <p><code>NAMESPACE</code> lists what users can see (exports) and what you borrow from other packages (imports). Never edit it by hand; roxygen2 generates it from comments in your code, as <a href="#sec-roxygen2" class="quarto-xref"><span>Section 32.4</span></a> shows.</p>
 <p>Two hooks, <code>.onLoad()</code> and <code>.onAttach()</code>, let you run code when the namespace loads and when the package is attached, respectively; for the details, see R Packages (2e), chapter 6.</p>
 <p>The namespace is an environment (<a href="ch18-closures-and-scope.html#sec-environments" class="quarto-xref"><span>Section 18.1</span></a>), and <code>NAMESPACE</code> defines which names the package exports. When you call <code>dplyr::filter()</code>, R looks in dplyr’s namespace environment; when you call just <code>filter()</code>, R searches the environment chain, and which <code>filter</code> it finds depends on what is attached.</p>
@@ -722,7 +722,7 @@ RoxygenNote: 7.3.1</code></pre>
 </section>
 <section id="sec-creating-package" class="level2" data-number="32.3">
 <h2 data-number="32.3" class="anchored" data-anchor-id="sec-creating-package"><span class="header-section-number">32.3</span> Creating a package</h2>
-<p>One function call scaffolds everything:</p>
+<p>Install the tools first with <code>install.packages(c("devtools", "usethis", "roxygen2", "testthat"))</code>. One function call then scaffolds everything:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>usethis<span class="sc">::</span><span class="fu">create_package</span>(<span class="st">"path/to/mypackage"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -948,7 +948,7 @@ RoxygenNote: 7.3.1</code></pre>
 </section>
 <section id="sec-sharing-package" class="level2" data-number="32.9">
 <h2 data-number="32.9" class="anchored" data-anchor-id="sec-sharing-package"><span class="header-section-number">32.9</span> Sharing your package</h2>
-<p>Push your package to GitHub, and users install it with one line, <code>pak::pak("user/mypackage")</code> or <code>devtools::install_github("user/mypackage")</code>.</p>
+<p>Push your package to GitHub, and users install it with one line, <code>pak::pak("user/mypackage")</code>, which devtools now recommends over its own <code>install_github()</code>.</p>
 <p>pkgdown builds a website from your documentation, README, and vignettes; <code>usethis::use_pkgdown_github_pages()</code> sets it up with automatic deployment through GitHub Actions.</p>
 <p>CRAN is the official repository, reached through <code>devtools::submit_cran()</code>; it normally expects 0 errors and 0 warnings, ideally 0 notes, and human reviewers can check the CRAN policies on top.</p>
 <p>R-universe (<code>r-universe.dev</code>) sits between GitHub and CRAN: point it at your GitHub repository and it builds Windows and macOS binaries without CRAN review.</p>

@@ -379,7 +379,7 @@ Church's paper was "An Unsolvable Problem of Elementary Number Theory"; Turing's
 
 ### Practical workarounds
 
-You cannot solve the halting problem in general, but you can set time limits:
+You cannot solve the halting problem in general, but you can set time limits. When the limit is reached, R stops with an error, and `tryCatch()` (@sec-trycatch) lets you respond to it:
 
 ```{r}
 #| eval: false
@@ -454,6 +454,6 @@ In @sec-lists we'll use lists like the ones that held the keys and values in our
 
 ### Exercises {.unnumbered}
 
-1. Write a function that takes another function `f` and an argument `x`, calls `f(x)` with a 2-second time limit, and returns `NA` on timeout. (Hint: `R.utils::withTimeout()` signals a `TimeoutException`.)
+1. Write a function that takes another function `f` and an argument `x`, calls `f(x)` with a 2-second time limit, and returns `NA` on timeout. (Hint: `R.utils::withTimeout()` signals a `TimeoutException`, which `tryCatch()` can handle with the argument `TimeoutException = function(e) NA`.)
 2. Can a program determine whether a given R function is pure (no side effects)? Why or why not?
 3. Is deciding whether a vector is sorted in P or NP, or both? What about deciding whether a traveling salesman tour exists within a given distance?

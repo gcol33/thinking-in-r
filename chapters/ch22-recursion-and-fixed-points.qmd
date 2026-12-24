@@ -193,11 +193,11 @@ That second call goes through 1,000 iterations without growing the stack at all.
 
 Each "recursive" step returns a closure and the `while` loop calls it, so control bounces between the two like a ball on a trampoline. The zero-argument function is a *thunk*\index{thunk}, the loop is the *trampoline*\index{trampoline}, and stack depth stays at O(1) no matter how deep the logical recursion goes.
 
-The pattern works for tail-recursive functions like this one: rewrite the tail call as a thunk and let the trampoline do the looping. The cost is one closure allocation per step. The `trampoline` package on R-universe uses *generators*, functions that can pause and resume, to handle recursive calls.
+The pattern works for tail-recursive functions like this one: rewrite the tail call as a thunk and let the trampoline do the looping. The cost is one closure allocation per step. The `trampoline` package on R-universe uses *generators*, functions that can pause and resume, to handle recursive calls even when they are not tail calls.
 
 ::: callout-tip
 ## Opinion
-Trampolining is clever, but if you catch yourself trampolining in production R code, pause and ask whether a `for` loop or `Reduce()` would be simpler. The trampoline rescues recursive algorithms from the stack limit; it does not replace straightforward iteration. Save it for cases where you genuinely need recursion (tree traversal of unknown depth, for instance) but the depth could be large.
+Trampolining is clever, but if you catch yourself trampolining in production R code, pause and ask whether a `for` loop or `Reduce()` would be simpler. The trampoline rescues recursive algorithms from the stack limit; it does not replace straightforward iteration. Save it for cases where you genuinely need recursion (two functions that call each other, for instance) but the depth could be large.
 :::
 
 
@@ -331,7 +331,7 @@ The stack cost is the same as ordinary recursion: each round trip consumes two f
 
 ## Fixed-point combinators {#sec-fixed-point-combinators}
 
-Every recursive function so far reaches itself through a name; `is_even` and `is_odd` reach each other that way. Does recursion need names?
+Apart from the `Recall()` example, every recursive function so far reaches itself through a name; `is_even` and `is_odd` reach each other that way. Does recursion need names?
 
 Start with a factorial that does not call itself. Instead, it takes the function to call as an argument:
 

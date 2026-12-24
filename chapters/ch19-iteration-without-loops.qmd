@@ -87,7 +87,7 @@ John McCarthy's 1960 paper on Lisp defined `maplist`, which applies a function t
 sapply(penguins_split, \(df) mean(df$body_mass_g, na.rm = TRUE))
 ```
 
-When every call to `f` returns a single value, `sapply()` hands you a vector with the names of `x`, if it has any. But if `f` returns different lengths for different elements, `sapply()` falls back to a list. You cannot predict the return type without knowing the output of `f` for every element of `x`. Fine at the console; unreliable inside a function that other code depends on.
+When every call to `f` returns a single value, `sapply()` hands you a vector with the names of `x`, if it has any; if `x` is a character vector without names, its values become the names. When every call returns the same number of values, two or more, you get a matrix. But if `f` returns different lengths for different elements, `sapply()` falls back to a list. You cannot predict the return type without knowing the output of `f` for every element of `x`. Fine at the console; unreliable inside a function that other code depends on.
 
 `vapply()`\index{vapply()} solves this by making you declare the expected type:
 

@@ -138,7 +138,7 @@ penguins |> clean_and_summarise()
 
 Wrapping a pipeline\index{pipeline} in a function gives the chain a name. `clean_and_summarise` is one function built from three steps, and you can pass it around, store it in a list, or use it inside another pipeline. Applying one function and then another to its result is *function composition*\index{function composition}, written (g ∘ f)(x) = g(f(x)), and the pipe is R's notation for it.
 
-The dplyr verbs all follow one contract so that they can be composed this way: take a data frame as the first argument, return a data frame. Functions that follow this contract compose via the pipe; functions that don't (first argument is a formula, a filename, a model object) require workarounds. The convention exists so that verbs snap together like sections of garden hose.
+The dplyr verbs in this pipeline follow one contract: take a data frame as the first argument, return a data frame. Functions that follow this contract compose via the pipe; functions that don't (first argument is a formula, a filename, a model object) require workarounds. The convention exists so that verbs snap together like sections of garden hose.
 
 ::: {.callout-note collapse="true"}
 ## Point-free style

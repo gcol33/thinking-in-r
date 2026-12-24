@@ -107,7 +107,7 @@ bench::mark(
 )
 ```
 
-On this machine the loop takes well over fifty times longer. Both versions visit every element; the difference is where the loop runs. `x * 2` dispatches to a C routine that walks the block of doubles in compiled code, while the `for` loop steps through R's interpreter once per element, paying for a variable lookup, an index computation, and an assignment each time.\index{vectorization!performance} Both versions benefit from the way R stores vectors: the doubles sit next to each other in memory, so the processor can fetch the next block of numbers before the loop asks for it (@sec-memory-layout shows the layout).
+On this machine the loop takes more than fifty times longer. Both versions visit every element; the difference is where the loop runs. `x * 2` dispatches to a C routine that walks the block of doubles in compiled code, while the `for` loop steps through R's interpreter once per element, paying for a variable lookup, an index computation, and an assignment each time.\index{vectorization!performance} Both versions benefit from the way R stores vectors: the doubles sit next to each other in memory, so the processor can fetch the next block of numbers before the loop asks for it (@sec-memory-layout shows the layout).
 
 ::: {.callout-note collapse="true"}
 ## Where vectorization comes from
@@ -290,7 +290,7 @@ On this machine (data.table 1.18.4 on 16 threads, dplyr 1.2.1) the medians were 
 ### Exercises {.unnumbered}
 
 1. Install `data.table` and convert `mtcars` to a data.table with `as.data.table()`. Compute the mean `mpg` grouped by `cyl` using the `dt[i, j, by]` syntax. Verify your result matches `mtcars |> group_by(cyl) |> summarise(mean(mpg))`.
-2. Use `fread()` to read a CSV file (any file you have, or write one with `fwrite(mtcars, "test.csv")` first). Compare its speed against `read.csv()` using `bench::mark()`. Set `data.table = FALSE` in `fread()` so both functions return a data frame.
+2. Use `fread()` to read a CSV file (any large file you have, or write one with `fwrite(data.frame(id = 1:1e5, x = rnorm(1e5)), "test.csv")` first). Compare its speed against `read.csv()` using `bench::mark()`. Set `data.table = FALSE` in `fread()` so both functions return a data frame.
 
 
 ## Columnar engines: Arrow and DuckDB {#sec-columnar-engines}
@@ -322,7 +322,7 @@ dbGetQuery(con, "SELECT region, SUM(revenue) FROM sales GROUP BY region")
 dbDisconnect(con)
 ```
 
-duckplyr removes the SQL: it is a drop-in replacement for dplyr that routes computation through DuckDB's engine. In June 2025 duckplyr formally joined the tidyverse. Existing dplyr code runs unchanged; duckplyr intercepts the verbs, routes what it can through DuckDB, and falls back to dplyr for anything DuckDB does not support.
+duckplyr removes the SQL: it is a drop-in replacement for dplyr that routes computation through DuckDB's engine. In June 2025 duckplyr formally joined the tidyverse. Existing dplyr code runs unchanged, though the rows may come back in a different order; duckplyr intercepts the verbs, routes what it can through DuckDB, and falls back to dplyr for anything DuckDB does not support.
 
 The stack looks like this: Parquet files on disk, Arrow or DuckDB as the engine, dplyr verbs as the interface, results collected into R. In the Arrow example, the filter passes batches of matching rows to the next step without building a second table of all the sales for 2024. An engine can also combine several operations in a single loop, a technique called *operator fusion*.
 

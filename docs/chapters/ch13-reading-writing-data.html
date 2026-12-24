@@ -1056,7 +1056,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(df, <span class="st">"cache/processed.rds"</span>)</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">"cache/processed.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>RDS is fast, compact, and preserves R types exactly: factors, dates, attributes, nested lists. The catch is that it was designed for R. Excel can’t read it, and Python needs an extra package, pyreadr, which reads data frames only.</p>
+<p>RDS is fast, compact, and preserves R types exactly: factors, dates, attributes, nested lists. The catch is that it was designed for R. Excel can’t read it, and Python needs an extra package, pyreadr, which reads data frames but not lists.</p>
 <p>CSV is human-readable, which is wonderful for debugging and terrible for performance. A CSV stores one row after another, so reading a single column means scanning every row and throwing away the rest. Parquet divides the table into groups of rows and stores each column as its own contiguous block within each group:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(arrow)</span>
@@ -1064,7 +1064,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">read_parquet</span>(<span class="st">"output/penguins.parquet"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A query that needs three columns of a fifty-column Parquet file reads only those three, and because similar values sit next to each other, the file compresses far better than the same table as CSV. For large tables, Parquet files are typically a fraction of the size of the equivalent CSV, and R, Python, Spark, DuckDB, and dozens of other tools read them.</p>
-<p>Arrow’s Feather format reads and writes faster than Parquet and produces larger files. It uses LZ4 compression by default when available. Use Parquet for storage and sharing; use Feather for speed-critical intermediate files where disk space is cheap:</p>
+<p>Arrow’s Feather format reads and writes faster than Parquet and usually produces larger files. It uses LZ4 compression by default when available. Use Parquet for storage and sharing; use Feather for speed-critical intermediate files where disk space is cheap:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_feather</span>(df, <span class="st">"cache/fast_cache.feather"</span>)</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>df <span class="ot">&lt;-</span> <span class="fu">read_feather</span>(<span class="st">"cache/fast_cache.feather"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1102,7 +1102,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td>Feather</td>
 <td>Very fast read/write</td>
-<td>Larger than Parquet, less adopted</td>
+<td>Usually larger than Parquet, less adopted</td>
 </tr>
 </tbody>
 </table>

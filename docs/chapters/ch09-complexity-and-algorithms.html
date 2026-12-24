@@ -1063,7 +1063,7 @@ Figure&nbsp;9.1: Common complexity classes: how operations scale with input size
 </section>
 <section id="practical-workarounds" class="level3" data-number="9.6.2">
 <h3 data-number="9.6.2" class="anchored" data-anchor-id="practical-workarounds"><span class="header-section-number">9.6.2</span> Practical workarounds</h3>
-<p>You cannot solve the halting problem in general, but you can set time limits:</p>
+<p>You cannot solve the halting problem in general, but you can set time limits. When the limit is reached, R stops with an error, and <code>tryCatch()</code> (<a href="ch25-contracts-and-defensive-code.html#sec-trycatch" class="quarto-xref"><span>Section 25.6</span></a>) lets you respond to it:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  {</span>
@@ -1123,7 +1123,7 @@ Figure&nbsp;9.1: Common complexity classes: how operations scale with input size
 <section id="exercises-4" class="level3 unnumbered">
 <h3 class="unnumbered anchored" data-anchor-id="exercises-4">Exercises</h3>
 <ol type="1">
-<li>Write a function that takes another function <code>f</code> and an argument <code>x</code>, calls <code>f(x)</code> with a 2-second time limit, and returns <code>NA</code> on timeout. (Hint: <code>R.utils::withTimeout()</code> signals a <code>TimeoutException</code>.)</li>
+<li>Write a function that takes another function <code>f</code> and an argument <code>x</code>, calls <code>f(x)</code> with a 2-second time limit, and returns <code>NA</code> on timeout. (Hint: <code>R.utils::withTimeout()</code> signals a <code>TimeoutException</code>, which <code>tryCatch()</code> can handle with the argument <code>TimeoutException = function(e) NA</code>.)</li>
 <li>Can a program determine whether a given R function is pure (no side effects)? Why or why not?</li>
 <li>Is deciding whether a vector is sorted in P or NP, or both? What about deciding whether a traveling salesman tour exists within a given distance?</li>
 </ol>

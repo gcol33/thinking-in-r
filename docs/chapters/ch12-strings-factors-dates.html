@@ -788,7 +788,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="fu">str_replace</span>(islands, <span class="st">"Island"</span>, <span class="st">"Isl."</span>)</span>
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "Biscoe Isl."    "Dream Isl."     "Torgersen Isl."</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>str_replace()</code> changes the first match in each string and <code>str_replace_all()</code> every match, the way <code>sub()</code> and <code>gsub()</code> do in base R. Splitting:</p>
+<p>The pattern <code>^[A-Za-z]+</code> matches the letters at the start of a string (<a href="#sec-regex-essentials" class="quarto-xref"><span>Section 12.3</span></a>). <code>str_replace()</code> changes the first match in each string and <code>str_replace_all()</code> every match, the way <code>sub()</code> and <code>gsub()</code> do in base R. Splitting:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str_split</span>(<span class="st">"one-two-three"</span>, <span class="st">"-"</span>)</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [[1]]</span></span>
@@ -1052,11 +1052,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>today <span class="ot">&lt;-</span> <span class="fu">Sys.Date</span>()</span>
 <span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>today</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "2026-12-23"</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "2026-12-24"</span></span>
 <span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(today)</span>
 <span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] "double"</span></span>
 <span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="fu">unclass</span>(today)</span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 20810</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 20811</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>A <code>Date</code> is a double counting days since 1970-01-01. This starting date, called the <em>epoch</em>, comes from Unix, which measured time in seconds from that date, and R, Python, and JavaScript inherit it. For a date with a time of day, R has <code>POSIXct</code>, seconds since the same epoch and the class to use in data frames, and <code>POSIXlt</code>, the same instant stored as a named list of components, which you will rarely need.</p>
 <div class="callout callout-style-simple callout-note callout-titled">
